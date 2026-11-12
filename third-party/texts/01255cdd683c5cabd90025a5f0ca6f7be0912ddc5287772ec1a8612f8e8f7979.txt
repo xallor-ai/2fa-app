@@ -1,0 +1,1 @@
+Kotlin JVM standard library includes code derived from GWT (Copyright 2007-08 Google Inc.), Guava (Copyright 2011 The Guava Authors), Boost special math functions (Copyright Eric Ford & Hubert Holin 2001), and ThreeTen backport (Copyright 2007-present Stephen Colebourne & Michael Nascimento Santos).

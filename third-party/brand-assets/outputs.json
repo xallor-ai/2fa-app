@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "app/src/main/res/drawable/brand_amazonwebservices.xml",
+      "sha256": "1a79443eeb7e21318dffceb0b9135649b51f4a2385cde7c85176ffa2468d0921"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_bitwarden.xml",
+      "sha256": "f2ea33bb6b7b738cd562d6beac2bbfbe53a0406ffa92a26252905cc487267ba8"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_cloudflare.xml",
+      "sha256": "6d640d4ff18043051df34e8cc235ab0ee55d922a45467f7fca3e41442c0082e1"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_discord.xml",
+      "sha256": "d58f2095770483aa96a00bf35015e3db18180b3b76fb0a6fe6ad61030e829e28"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_dropbox.xml",
+      "sha256": "e51c111425cfa2f6d5abb624813a4c7c6bc6e68a751b6acd6549df9e73376f9d"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_figma.xml",
+      "sha256": "655437da0ac0895587291ad2e9473f05a34d4567ee858788eb48b12988da0712"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_github.xml",
+      "sha256": "76005f5a5ee8c8b42eb4206d0dc218775698639bdefa7570f09a92bab6bdfe05"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_gitlab.xml",
+      "sha256": "0992807f87e3dd2b8876c996e564dc1032272cc395bfd3804d12c03e1cf54fbc"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_linear.xml",
+      "sha256": "25eb4da58cf81194f378cfba288385ec457f618dc27c3d8800c9d2056c22b76d"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_notion.xml",
+      "sha256": "00ed6842df1f0c48cf7aec2f910d46adb318a41462c55a7dbe340ae9193909d1"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_proton.xml",
+      "sha256": "6adb51e6b4c5304270203adbca3d8e321fe5cf14e5eefd2e971695ad053cd42f"
+    },
+    {
+      "path": "app/src/main/res/drawable/brand_slack.xml",
+      "sha256": "fe9ff28a0d6b65f8f7f01de1b788247cb5833700f55eabf7da1ae32e343033fb"
+    },
+    {
+      "path": "app/src/main/res/drawable-night/brand_amazonwebservices.xml",
+      "sha256": "4053052e9bb54eb62f4af39d9cbd8ee94b35198e6381bd88f6dc17bf0d1439d2"
+    },
+    {
+      "path": "app/src/main/res/drawable-night/brand_github.xml",
+      "sha256": "583ba5fd38a35bf920a486fa3244ec76c24f46eb8dada5d22bd53d9e0ddb2c00"
+    },
+    {
+      "path": "app/src/main/res/drawable-night/brand_notion.xml",
+      "sha256": "7252102753a463f41d0b4ba7b04d4b6282d5f2cab1dd1e349bb41a5dc25ebfbc"
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/brand_google.png",
+      "sha256": "3018914645871672d21401d64f0a734accb93ddf7381a63ac2c1b2a3204364b8"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+"""Engineering counterexamples; actual cloud recovery uses installed Android + CIO."""
+import copy
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from android_backend_fixture import BackendFixture
+from android_cloud_cut import validate_quiet,validate_final
+
+
+class CloudCutWitnessTest(unittest.TestCase):
+    def audit(self,entries):return dict(events=[],requests=entries,lastRequestSequence=entries[-1]['sequence'] if entries else 0)
+    def test_disabled_or_unselected_rejects_any_new_app_sync(self):
+        validate_quiet(self.audit([dict(sequence=1,method='GET',path='/v1/sync/head')]),1,True)
+        with self.assertRaises(AssertionError):validate_quiet(self.audit([dict(sequence=2,method='GET',path='/v1/sync/head')]),1,True)
+        with self.assertRaises(AssertionError):validate_quiet(self.audit([dict(sequence=4,method='GET',path='/v1/sync/head')]),1,False)
+
+    def test_enabled_quiet_window_allows_only_read_or_authorization_not_write_clear(self):
+        for method,path in [('GET','/v1/sync/head'),('GET','/v1/sync/snapshot'),('POST','/v1/sync/authorize')]:
+            validate_quiet(self.audit([dict(sequence=2,method=method,path=path)]),1,False)
+        for method,path in [('PUT','/v1/sync/snapshot'),('POST','/v1/sync/clear'),('DELETE','/v1/sync/authorize')]:
+            with self.assertRaises(AssertionError):validate_quiet(self.audit([dict(sequence=2,method=method,path=path)]),1,False)
+
+    def test_cloud_changes_only_after_explicit_resumed_ui_upload(self):
+        before=dict(scope={'accountId':'public'},version=dict(generation='public',epoch=1,revision=1),enabled=True,requiresConfirmation=False,ciphertextSha256='a')
+        validate_final(before,copy.deepcopy(before),'before')
+        after=copy.deepcopy(before);after['version']['revision']=2;after['ciphertextSha256']='b';validate_final(before,after,'after')
+        for version,digest in [(1,'b'),(2,'a'),(3,'b')]:
+            bad=copy.deepcopy(after);bad['version']['revision']=version;bad['ciphertextSha256']=digest
+            with self.assertRaises(AssertionError):validate_final(before,bad,'after')
+        with self.assertRaises(AssertionError):validate_final(before,after,'before')
+
+    def test_terminate_error_does_not_skip_owned_escalation_or_credential_input_cleanup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);stopped=Mock();fixture=BackendFixture(out,out,stopped,0)
+            fixture.runtime.mkdir();(fixture.runtime/'input.json').write_text('public test input')
+            fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=None
+            fixture.process.terminate.side_effect=OSError('fixture termination refusal')
+            errors=[];fixture.close(errors)
+            stopped.assert_called_once();self.assertTrue(errors);self.assertTrue(fixture.stream.closed)
+            self.assertFalse((fixture.runtime/'input.json').exists())
+
+
+if __name__=='__main__':unittest.main()

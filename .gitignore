@@ -1,0 +1,31 @@
+.gradle/
+.kotlin/
+.tools/
+**/build/
+local.properties
+.idea/
+*.iml
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.secret
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.apk
+*.aab
+runtime/
+# Historical evidence includes APKs, test databases and ephemeral credentials.
+# Preserve it locally; publish only explicitly reviewed evidence bundles.
+/evidence/*
+!/evidence/README.md
+/work/
+deliverables/
+__pycache__/
+

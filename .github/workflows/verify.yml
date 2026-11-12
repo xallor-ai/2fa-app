@@ -1,0 +1,574 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android-min-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install minimum-supported Android AOSP image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build application and instrumentation APKs
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :server:deviceHarnessClasspath --console=plain
+      - name: Verify generated QR provider and debug-only fixture boundaries
+        run: python3 scripts/audit-qr-manifests.py --output evidence/local/api30-qr-manifests.json
+      - name: Verify notices in the actual APK
+        run: python3 scripts/verify-packaged-notices.py --apk app/build/outputs/apk/debug/app-debug.apk --output evidence/local/api30-notices.json
+      - name: Audit actual minified release manifest and packaged notices
+        run: |
+          python3 scripts/audit-release-apk.py --apk app/build/outputs/apk/release/app-release-unsigned.apk --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2" --output evidence/local/release-apk.json
+          python3 scripts/verify-packaged-notices.py --apk app/build/outputs/apk/release/app-release-unsigned.apk --apk-variant release --output evidence/local/release-notices.json
+      - name: Prepare isolated emulator
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_api30 --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Installed Android HTTP platform honors system network policy
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite network --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-network
+      - name: Sign separate release copy with a temporary local-test key
+        run: python3 scripts/prepare-release-test.py --output evidence/local/release-signing
+      - name: Minified release UI and real process restart
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release
+      - name: Local Android suite and cold-start recovery
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite local --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-local
+      - name: Clipboard producer death and same-process foreground expiry
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite clipboard-process --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-clipboard-process
+      - name: Actual system credential and immediate application lock
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite auth --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-auth
+      - name: Locked deletion expiry and new-process system PIN
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite locked-undo --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-locked-undo
+      - name: Real PIN return and UI Undo within the original window
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite locked-undo-window --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-locked-undo-window
+      - name: Real journal read lock rejects deletion after application lock
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite delete-inflight --deletion-case before-lock --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-delete-before-lock
+      - name: Committed deletion survives lock before its UI continuation
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite delete-inflight --deletion-case after-lock --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-delete-after-lock
+      - name: Kill deletion after staging before atomic journal replacement
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite delete-cut --deletion-cut before --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-delete-cut-before
+      - name: Kill committed deletion before its UI continuation
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite delete-cut --deletion-cut after --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-delete-cut-after
+      - name: Actual system lock cancels in-flight sync and unlock resumes merge
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite lock-sync --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-lock-sync
+      - name: Actual device-key loss backup recovery and different-process unlock
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite key-recovery --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-key-recovery
+      - name: Recovered vault account login cloud edits and cold-process synchronization
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite recovery-account --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-recovery-account
+      - name: Cloud-only key-loss recovery with real PIN and cold-process synchronization
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite cloud-key-recovery --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-cloud-key-recovery
+      - name: Corrupt and missing vault selector backup and cloud recovery
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite selection-recovery --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-selection-recovery
+      - name: Original immediate detail-edit sequence without an IME wait
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite groups --detail-input-mode immediate --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-groups-immediate
+      - name: Advanced manual form and independent-process parameter recovery
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite manual --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-manual
+      - name: About dialogs clipboard and absent-handler behavior
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite about --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-about
+      - name: QR expiry across actual provider process death and another UID
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite qr-expiry --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-qr-expiry
+      - name: Sensitive input with an actual separate-UID system IME
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite ime --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-sensitive-input
+      - name: Brand resources and persisted native icon choice
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite brand --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-brands
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-min-api-evidence
+          path: |
+            evidence/local/api30-network/
+            evidence/local/api30-release/
+            evidence/local/release-signing/
+            evidence/local/api30-local/
+            evidence/local/api30-clipboard-process/
+            evidence/local/api30-locked-undo/
+            evidence/local/api30-locked-undo-window/
+            evidence/local/api30-delete-before-lock/
+            evidence/local/api30-delete-after-lock/
+            evidence/local/api30-delete-cut-before/
+            evidence/local/api30-delete-cut-after/
+            evidence/local/api30-auth/
+            evidence/local/api30-lock-sync/
+            evidence/local/api30-key-recovery/
+            evidence/local/api30-recovery-account/
+            evidence/local/api30-cloud-key-recovery/
+            evidence/local/api30-selection-recovery/
+            evidence/local/api30-groups-immediate/
+            evidence/local/api30-manual/
+            evidence/local/api30-about/
+            evidence/local/api30-qr-expiry/
+            evidence/local/api30-sensitive-input/
+            evidence/local/api30-brands/
+            evidence/local/api30-qr-manifests.json
+            evidence/local/api30-notices.json
+            evidence/local/release-apk.*
+            evidence/local/release-notices.json
+            app/build/outputs/apk/
+            app/build/outputs/mapping/release/
+            app/build/reports/lint-results-release.*
+            app/build/test-results/testReleaseUnitTest/
+            app/build/reports/tests/testReleaseUnitTest/
+          if-no-files-found: error
+  android-without-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install Android image for extension-free verification
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build without optional profile dependencies
+        run: bash ./gradlew --dependency-verification strict -PprofileExtensions=false --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --console=plain
+      - name: Verify optional modules are absent from APK
+        run: python3 scripts/audit-profile-artifact.py --mode disabled app/build/outputs/apk/debug/app-debug.apk > profile-packaging.json
+      - name: Verify notices match the extension-free runtime graph
+        run: python3 scripts/verify-packaged-notices.py --apk app/build/outputs/apk/debug/app-debug.apk --output profile-notices.json
+      - name: Prepare isolated offline emulator
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_without_profile --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Full local suite and cold recovery with radios disabled
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_without_profile --suite local --offline --reset-test-data --output evidence/local/without-profile-offline
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-without-profile
+          path: |
+            profile-packaging.json
+            profile-notices.json
+            build/reports/third-party/inventory.json
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+            app/build/outputs/apk/
+            evidence/local/without-profile-offline/
+  android-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install Android layout test image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build actual application and instrumentation
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+      - name: Create dedicated layout emulator
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_layout --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Actual UI width theme and font matrix
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_layout --suite layout --reset-test-data --output evidence/local/android-layout
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-layout-evidence
+          path: |
+            evidence/local/android-layout/
+            app/build/outputs/apk/
+          if-no-files-found: error
+  android-large-vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install Android large-vault test image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build application and instrumentation
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+      - name: Prepare dedicated emulator
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_large --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Encrypted thousand-token interaction and timing characterization
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_large --suite large-vault --reset-test-data --output evidence/local/android-large-vault
+      - name: Failed encrypted reload discards presentation and owned secrets
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_large --suite read-failure --reset-test-data --output evidence/local/android-read-failure
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-large-vault-evidence
+          path: |
+            evidence/local/android-large-vault/
+            evidence/local/android-read-failure/
+            app/build/outputs/apk/
+          if-no-files-found: error
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+      - name: Verify and collect coverage
+        shell: bash
+        run: bash ./gradlew --dependency-verification strict -PcoreOnly thirdPartyInventory check jacocoTestReport :server:installDist :server:distZip --console=plain
+      - name: Check dependency lock and checksum policy against runtime inventory
+        run: python scripts/check-dependencies.py --inventory build/reports/third-party/inventory.json --output evidence/local/dependency-policy.json
+      - name: Reject actual artifact tampering and version drift in isolated Gradle probes
+        run: python scripts/test-dependency-guards.py --output evidence/local/dependency-guards
+      - name: Verify notices and corresponding source in the server ZIP
+        run: python scripts/verify-packaged-notices.py --server server/build/distributions/server-0.1.0-dev.zip --output packaged-server-notices.json
+      - name: Test emulator observation policy
+        run: python -m unittest discover -s scripts/tests -p 'test_*.py'
+      - name: Check module and source handoff boundaries
+        run: python scripts/check-repository.py --output evidence/local/repository-policy.json
+      - name: Reject tests silently omitted by invalid JVM signatures
+        run: python scripts/audit-junit-discovery.py > junit-discovery.json
+      - name: Upload actual reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: core-reports-${{ matrix.os }}
+          path: |
+            junit-discovery.json
+            packaged-server-notices.json
+            evidence/local/repository-policy.json
+            evidence/local/dependency-policy.json
+            evidence/local/dependency-guards/
+            core/**/build/reports/
+            core/**/build/test-results/
+            extension/**/build/reports/
+            extension/**/build/test-results/
+            provider/**/build/reports/
+            provider/**/build/test-results/
+            protocol/build/reports/
+            protocol/build/test-results/
+            server/build/reports/
+            server/build/test-results/
+            server/build/distributions/
+          if-no-files-found: error
+
+  android-concurrent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [edit-delete, cloud-reset]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install minimum Android image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build real apps and backend harness
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+      - name: Prepare two independent Android installations
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_online_a --package 'system-images;android-30;default;x86_64' --device pixel_2
+          echo no | avdmanager create avd --name xallor_ci_online_b --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Simultaneously online edits and offline edit versus deletion
+        run: python3 scripts/android-concurrent-tests.py --avd-a xallor_ci_online_a --avd-b xallor_ci_online_b --scenario '${{ matrix.scenario }}' --memory 1536 --reset-test-data --output evidence/local/concurrent
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-concurrent-evidence-${{ matrix.scenario }}
+          path: |
+            evidence/local/concurrent/
+            !evidence/local/concurrent/runtime-test/**
+            app/build/outputs/apk/
+          if-no-files-found: error
+
+  android-sync-process-death:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install minimum Android image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build app and real backend response barrier
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:test --tests com.xallor.server.HeldHeadProxyTest :server:deviceHarnessClasspath --console=plain
+      - name: Prepare dedicated Android installation
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_sync_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Kill after committed upload before acknowledgement and verify exact replay
+        run: python3 scripts/android-sync-crash-tests.py --avd xallor_ci_sync_death --gpu swiftshader --reset-test-data --output evidence/local/sync-process-death
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-sync-process-death-evidence
+          path: |
+            evidence/local/sync-process-death/
+            !evidence/local/sync-process-death/runtime-test/**
+            app/build/outputs/apk/
+            server/build/test-results/test/
+          if-no-files-found: error
+
+  android-recovery-process-death:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cut: [before, after]
+        selector_state: [legacy, damaged, missing]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install minimum Android image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build app and test-only recovery gates
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+      - name: Prepare dedicated Android installation
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_recovery_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Kill immediately before or after real atomic recovery selection
+        run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_recovery_death --cut '${{ matrix.cut }}' --selector-state '${{ matrix.selector_state }}' --gpu swiftshader --reset-test-data --output evidence/local/recovery-process-death
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-recovery-process-death-${{ matrix.selector_state }}-${{ matrix.cut }}
+          path: |
+            evidence/local/recovery-process-death/
+            app/build/outputs/apk/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: error
+
+  android-cloud-recovery-cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cut: [before, after]
+        sync: [enabled, disabled]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install minimum Android image
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+      - name: Build real app and backend fixture
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
+      - name: Prepare dedicated Android installation
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_cloud_cut --package 'system-images;android-30;default;x86_64' --device pixel_2
+      - name: Cloud account and baseline atomic recovery interruption
+        run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_cloud_cut --recovery-source cloud --cloud-sync '${{ matrix.sync }}' --cut '${{ matrix.cut }}' --gpu swiftshader --reset-test-data --output evidence/local/cloud-recovery-cut
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-cloud-recovery-cut-${{ matrix.sync }}-${{ matrix.cut }}
+          path: |
+            evidence/local/cloud-recovery-cut/
+            !evidence/local/cloud-recovery-cut/runtime-test/**
+            app/build/outputs/apk/
+          if-no-files-found: error
+
+  android-two-device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 30
+            image: system-images;android-30;default;x86_64
+            device: pixel_2
+          - api: 35
+            image: system-images;android-35;google_apis;x86_64
+            device: pixel_6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install Android SDK components
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          image='${{ matrix.image }}'
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' "${image//;/\/}"
+      - name: Build application and actual device tests
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+      - name: Create independent device data disks
+        run: |
+          bash ./gradlew --dependency-verification strict --stop
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci_a --package '${{ matrix.image }}' --device '${{ matrix.device }}'
+          echo no | avdmanager create avd --name xallor_ci_b --package '${{ matrix.image }}' --device '${{ matrix.device }}'
+      - name: Real two-device recovery and cold-start convergence
+        run: python3 scripts/android-two-device-tests.py --avd-a xallor_ci_a --avd-b xallor_ci_b --reset-test-data
+      - name: Upload actual two-device evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-two-device-evidence-${{ matrix.api }}
+          path: |
+            evidence/local/android-two-device/summary.json
+            evidence/local/android-two-device/server.log
+            evidence/local/android-two-device/apk-hashes.json
+            evidence/local/android-two-device/run-receipt.json
+            evidence/local/android-two-device/backend-receipt.json
+            evidence/local/android-two-device/adb-server.log
+            evidence/local/android-two-device/seed/
+            evidence/local/android-two-device/recover/
+            evidence/local/android-two-device/delete/
+            evidence/local/android-two-device/verify/
+            evidence/local/android-two-device/password/
+            app/build/outputs/apk/
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+      - name: Install Android SDK components
+        run: |
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-35/google_apis/x86_64'
+      - name: Build real APKs and lint
+        run: bash ./gradlew --dependency-verification strict :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:lintDebug :app:testDebugUnitTest :server:deviceHarnessClasspath --console=plain
+      - name: Verify enabled optional modules are packaged
+        run: python3 scripts/audit-profile-artifact.py --mode enabled app/build/outputs/apk/debug/app-debug.apk
+      - name: Release build daemon memory before device tests
+        run: bash ./gradlew --dependency-verification strict --stop
+      - name: Start dedicated emulator
+        shell: bash
+        run: |
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --name xallor_ci --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd xallor_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 > emulator.log 2>&1 &
+          booted=false
+          for attempt in $(seq 1 90); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=true; break; fi
+            sleep 2
+          done
+          test "$booted" = true
+      - name: Device tests and cold-start recovery
+        run: python3 scripts/android-device-tests.py --serial emulator-5554 --reset-test-data
+      - name: Android account transport against real local backend
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554
+      - name: Native account UI and persisted session lifecycle
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --ui --reset-test-data --output evidence/local/android-account-ui
+      - name: Encrypted snapshot transport against real local backend
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --sync --output evidence/local/android-sync-http
+      - name: Sync reconciliation on ART against real local backend
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --runner --output evidence/local/android-sync-runner
+      - name: Native automatic sync and lifecycle cancellation
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --auto --reset-test-data --output evidence/local/android-auto-sync
+      - name: Native conflict selection and explicit approval
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --conflicts --reset-test-data --output evidence/local/android-conflicts
+      - name: Native cloud-copy management and local preservation
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --cloud --reset-test-data --output evidence/local/android-cloud-copies
+      - name: Native pending-cloud retry and explicit abandon
+        run: python3 scripts/android-account-http-tests.py --serial emulator-5554 --cloud-recovery --reset-test-data --output evidence/local/android-cloud-recovery
+      - name: Real system credential and application lock
+        run: python3 scripts/android-auth-tests.py --serial emulator-5554 --reset-test-data
+      - name: Durable undo across app processes
+        run: python3 scripts/android-undo-tests.py --serial emulator-5554 --reset-test-data
+      - name: Upload APKs and actual device evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-apks-and-evidence
+          path: |
+            app/build/outputs/apk/
+            device-tests/build/outputs/apk/
+            device-tests/build/reports/
+            app/build/reports/lint-results-debug.*
+            app/build/test-results/testDebugUnitTest/
+            evidence/local/android-conflicts/*.json
+            evidence/local/android-conflicts/*.log
+            evidence/local/android-conflicts/*.png
+            evidence/local/android-cloud-copies/*.json
+            evidence/local/android-cloud-copies/*.log
+            evidence/local/android-cloud-copies/*.png
+            evidence/local/android-cloud-recovery/*.json
+            evidence/local/android-cloud-recovery/*.log
+            evidence/local/android-cloud-recovery/*.png
+            evidence/local/android/
+            evidence/local/android-auth/
+            evidence/local/android-undo-restart/
+            evidence/local/android-account-http/*.json
+            evidence/local/android-account-http/*.log
+            evidence/local/android-account-ui/*.json
+            evidence/local/android-account-ui/*.log
+            evidence/local/android-account-ui/*.png
+            evidence/local/android-sync-http/*.json
+            evidence/local/android-sync-runner/*.json
+            evidence/local/android-sync-runner/*.log
+            evidence/local/android-auto-sync/*.json
+            evidence/local/android-auto-sync/*.log
+            evidence/local/android-sync-http/*.log
+            emulator.log
+          if-no-files-found: error
+

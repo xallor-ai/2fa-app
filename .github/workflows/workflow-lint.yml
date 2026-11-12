@@ -1,0 +1,23 @@
+name: Workflow lint
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate every workflow with checksum-pinned actionlint
+        run: python3 scripts/check-workflows.py --output evidence/local/workflow-lint
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: workflow-lint-evidence
+          path: evidence/local/workflow-lint/
+          if-no-files-found: error

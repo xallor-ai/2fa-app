@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.xallor.app.debug.permission.QR_EXPIRY_FIXTURE" />
+    <queries>
+        <package android:name="com.xallor.app.debug" />
+        <package android:name="com.xallor.app" />
+    </queries>
+    <application>
+        <activity android:name=".ClipboardReceiverActivity" android:exported="false" />
+        <service android:name=".ProbeIme" android:label="Xallor public fixture IME" android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/probe_ime" />
+        </service>
+    </application>
+</manifest>

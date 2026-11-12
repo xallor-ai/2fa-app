@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "review": null,
+  "communities": [
+    {"id": "wechat", "title": "微信群", "kind": "qr", "link": null, "qrAsset": null},
+    {"id": "douyin", "title": "抖音", "kind": "link", "link": null, "qrAsset": null}
+  ]
+}

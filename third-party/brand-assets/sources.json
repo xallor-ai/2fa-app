@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "file": "aws_dark.svg",
+      "sha256": "413381b8958578c3e32e5c3fb3e851ed782bdeddec824f22e35d50328cce1bdb",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "aws_light.svg",
+      "sha256": "c1fb8aee6d30937b2dfd3282d74a1e509f8ff15ce948107dd31f891cd2e6d890",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "bitwarden.svg",
+      "sha256": "92d554bcdc4981607cef2abed2449608ec5de70ed0ea6a26bcc3f5c444a1cd98",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "cloudflare.svg",
+      "sha256": "b8dff311e8041942b6006c907fd44c5f3ae941bd88ec650e552fe3f727f5139c",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "discord.svg",
+      "sha256": "6634cc2f915db66df7a5237cac0c1b98016289e86a2bb4b7bf6408ec2b95265c",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "dropbox.svg",
+      "sha256": "4c1275ae23465799964f56343e7fac8636ac7194466ab996b65a1864692b3569",
+      "origin": "Simple Icons 16.36.0 paths + reviewed brand color"
+    },
+    {
+      "file": "figma.svg",
+      "sha256": "bc48d445f26ef37c710efe4517d8176c4d15d5bf08e52a8afe6b3abed9a86a9c",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "github.svg",
+      "sha256": "ac3a7b4110ad9f234cdacc50d53293f09f224efbc8941eb16b8802dc51736e46",
+      "origin": "Simple Icons 16.36.0 paths + reviewed brand color"
+    },
+    {
+      "file": "gitlab.svg",
+      "sha256": "8b9f2ed2234756823eb85c22a367f7bbe1e2600df11dfc52affe301285c9b259",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "google.svg",
+      "sha256": "a60266dab17c1c00981c7077fa025aa84c92782e0657ca2f78b7f70cbb8d5a56",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "linear.svg",
+      "sha256": "e669549bf9917d616f3ae10ace5ba9af6e84966ec12cadd13459489cded34ccf",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    },
+    {
+      "file": "notion.svg",
+      "sha256": "6a36f8805304ae51f98dfe9200d911655c0be89f44cf64580ba9c60132e76a64",
+      "origin": "Simple Icons 16.36.0 paths + reviewed brand color"
+    },
+    {
+      "file": "proton.svg",
+      "sha256": "7170a09eb27d3a8c71de75f417e5907515ecdbc851561d529a7e189464e7ff5f",
+      "origin": "Simple Icons 16.36.0 paths + reviewed brand color"
+    },
+    {
+      "file": "slack.svg",
+      "sha256": "8d8da9607b0f28875e47165c5ae41dcd9ea0431609bb66e3b27662b382e65a6f",
+      "origin": "SVGL c0ec7ab121354ac1096b17b3aebbb293c8ce5600"
+    }
+  ]
+}

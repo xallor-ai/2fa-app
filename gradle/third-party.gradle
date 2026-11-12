@@ -1,0 +1,94 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.security.MessageDigest
+
+def sha256 = { byte[] bytes -> MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() }
+def registerNotices = { String variant, String configurationName, boolean androidAssets ->
+    def source = rootProject.file('third-party')
+    def destination = layout.buildDirectory.dir("generated/thirdParty/${variant}")
+    def artifacts = providers.provider {
+        configurations.getByName(configurationName).resolvedConfiguration.resolvedArtifacts
+            .findAll { it.id.componentIdentifier instanceof ModuleComponentIdentifier }
+            .sort { it.moduleVersion.id.toString() + it.file.name }
+    }
+    def task = tasks.register("generate${variant.capitalize()}ThirdPartyNotices") {
+        group = 'verification'
+        inputs.file(new File(source, 'catalog.json'))
+        inputs.dir(new File(source, 'texts'))
+        if (!androidAssets) inputs.dir(new File(source, 'source-archives'))
+        inputs.property('runtimeConfiguration', configurationName)
+        outputs.dir(destination)
+        // Audit resolved coordinates and bytes on each package/check invocation;
+        // keep dependency resolution out of Gradle's configuration phase.
+        outputs.upToDateWhen { false }
+        doLast {
+            def catalog = new JsonSlurper().parse(new File(source, 'catalog.json'), 'UTF-8')
+            if (catalog.version != 1) throw new GradleException('Unknown third-party catalog version')
+            def components = artifacts.get().collect { artifact ->
+                def id = artifact.moduleVersion.id
+                def coordinate = "${id.group}:${id.name}:${id.version}".toString()
+                def notice = catalog.components[coordinate]
+                if (notice == null || notice.documents.isEmpty()) throw new GradleException("Missing reviewed notice: $coordinate")
+                if (sha256(artifact.file.bytes) != notice.sha256) throw new GradleException("Artifact hash changed: $coordinate")
+                notice
+            }.unique { it.coordinate }
+            if (androidAssets) {
+                components += catalog.androidAssets
+                def marks = new JsonSlurper().parse(new File(source, 'brand-assets/outputs.json'), 'UTF-8')
+                marks.files.each { entry ->
+                    if (!(entry.path ==~ /app\/src\/main\/res\/drawable(?:-night|-nodpi)?\/brand_[a-z]+\.(xml|png)/)) {
+                        throw new GradleException('Invalid brand resource path')
+                    }
+                    def file = rootProject.file(entry.path)
+                    if (!file.isFile() || sha256(file.bytes) != entry.sha256) throw new GradleException("Brand resource hash changed: ${entry.path}")
+                }
+            }
+            def documents = components.collectMany { it.documents }.collect { it.id }.unique().sort()
+            documents.each { id ->
+                if (!(id ==~ /[a-f0-9]{64}/)) throw new GradleException('Invalid notice document ID')
+                def file = new File(source, "texts/${id}.txt")
+                if (!file.isFile() || sha256(file.bytes) != id) throw new GradleException("Missing or changed notice text: $id")
+            }
+            def output = destination.get().asFile
+            def buildRoot = layout.buildDirectory.get().asFile.canonicalFile
+            if (!output.canonicalFile.toPath().startsWith(buildRoot.toPath())) throw new GradleException('Notice output escaped build directory')
+            // Only generated task output; remove stale texts after dependency removal.
+            if (output.exists() && !output.deleteDir()) throw new GradleException('Unable to clear generated notice output')
+            def legal = new File(output, 'legal')
+            new File(legal, 'texts').mkdirs()
+            documents.each { id -> new File(legal, "texts/${id}.txt").bytes = new File(source, "texts/${id}.txt").bytes }
+            new File(legal, 'notices.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson([version:1, components:components]))+'\n', 'UTF-8')
+            if (!androidAssets) {
+                def sourceManifest = new File(source, 'source-archives/manifest.json')
+                def archive = new JsonSlurper().parse(sourceManifest, 'UTF-8')
+                if (!components.any { it.coordinate == archive.coordinate } || !(archive.file ==~ /[A-Za-z0-9._-]+\.jar/)) {
+                    throw new GradleException('Invalid corresponding-source archive')
+                }
+                def jar = new File(source, "source-archives/${archive.file}")
+                if (!jar.isFile() || sha256(jar.bytes) != archive.sha256) throw new GradleException('Corresponding-source archive hash changed')
+                new File(legal, 'sources').mkdirs()
+                new File(legal, "sources/${archive.file}").bytes = jar.bytes
+                new File(legal, 'sources/manifest.json').bytes = sourceManifest.bytes
+                new File(legal, 'README.txt').setText('Third-party runtime components are listed in notices.json. Full license and notice texts are in texts/. Unmodified corresponding source for the bundled Eclipse Angus Jakarta Mail component is included in sources/, with its upstream URL and SHA-256. Third-party licenses do not license Xallor itself.\n', 'UTF-8')
+            }
+        }
+    }
+    if (androidAssets) {
+        android.sourceSets.getByName(variant).assets.srcDir(files(destination).builtBy(task))
+        tasks.matching {
+            it.name == "merge${variant.capitalize()}Assets" ||
+                (it.name.contains(variant.capitalize()) && it.name.toLowerCase(Locale.ROOT).contains('lint'))
+        }.configureEach { dependsOn(task) }
+    } else {
+        distributions.main.contents.from(task) { into 'third-party' }
+    }
+    tasks.named('check').configure { dependsOn(task) }
+}
+
+if (plugins.hasPlugin('com.android.application')) {
+    registerNotices('debug', 'debugRuntimeClasspath', true)
+    registerNotices('release', 'releaseRuntimeClasspath', true)
+} else {
+    registerNotices('server', 'runtimeClasspath', false)
+}
