@@ -810,3 +810,18 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 device-validated host轮产品PID2489 RenderThread SIGABRT（SkiaOpenGLPipeline swapBuffers GL errors，模拟器Intel Translator glPixelStorei0x501）189.84s/host110.58/native85.122拒绝；wrong/preview之后第二restore选择返回失败。当前am_crash不混旧DropBox SystemUI ANR，不证明唯一根因，不修改产品规避绘制/放宽健康。单改软件GPU配置后software-renderer日志实际GoogleSwiftShader/GLES3/Vulkan，native1项125.908/host142.86/外层248.11通过；UID10132/10133，三PID2265→2444→2557、9PIN、独立实际文件SHA15c6a231…与全部参数/metadata/wrong密码控制通过，文档删除/生产安装卸载/PIN和原disabled=true恢复/自有模拟器ADB退出/宿主共享设置保留通过。
 
 host native crash仍是未关闭P2，不因software成功称host/真机或完整T03通过。旧两release-suite不继承为新driver已回归，未重跑App/JVM/全部设备；源码/输入/原始四轮、文件子oracle/完整oracle、缓存治理/依赖元数据/有限独立审查见release-backup-validation.md和evidence/release-backup-2026-11-12。当前公共账号/SMTP按用户要求暂缓，无真机、API35未验；完整目标active。
+
+
+## 2026-11-12：本地生产分发并发准入、会话所有权与SMTP容量
+
+用户确认账号注销暂不加入第一版，当前产品规范v0.38/架构职责表/后端说明明确为未实现的后续能力，退出/清云/本地保留不混同，没有新增UI或接口。治理时同步架构的当前规范版本，避免把规划写成已有功能。
+
+抽取Ops测试MainProcess为共享DistributionServerProcess，实际安装分发JAR主进程、bounded输出/ready/结束；清除继承operator的XALLOR与JVM配置（最终大小写不敏感），只配临时库/公开秘密和loopback SMTP。SmtpInbox增加默认null的真实DATA回复闸门与accepted连接计数，不替换生产MailSender或哈希/存储。新3过程：48错误password同邮箱只10入门，38个429、2个401、8个503busy，原A会话仍可读，B另行登录/跨accountId查询仍只B包；128health=119ok9limit加ready1，SQLcount120及新PID仍429；2条MIME DATA已到/回复held时第三503且无第3TCP，health200，释放前174ms，两真实码verify后容量可恢复。不是KDF峰值独立测量/生产SLO/公网压力。
+
+targeted3/34.421秒、4m5构建通过，初输入/XML/测量保留；补重启检查now>=started且<start+60s，排除时钟回退作为429替代解释。完整最终server15类43项0fail/error/skip（新增3项54.785s），9m31严格单worker通过，所有旧40含抽取后的Ops同时回归。真实password流程3195ms/PID40436→36364；Root时间不延长、不造FakeClock。自有进程/输出reader/requestexecutor与SMTP按use/finally清理；仅本地Windows/固定小批量，其他负载/多IP/代理/外网投递不继承。
+
+实际类路径lib28 JAR与旧发行相同。初始比较错误地用旧ZIP all29对仅lib28，误写sources.jar缺失；事实该源JAR仍位于third-party/legal/sources。完整相对路径纠正版验证all29逐字节相同、增删变化为空，原错误JSON与纠正版并列保留。未改生产业务JAR/APK，没有新backend运行包，既有CI发现新server测试但远端未执行；不重跑无改动Python/App/设备/全核心覆盖率。静态模块源码边界通过，非秘密扫描/功能证书。
+
+GPU P2继续源级诊断：已安装37.2.13，官方该版OpenGL资源泄漏修复不等于本次GL错误已修。AOSP Android11候选pipeline swapBuffers入口GL_CHECKPOINT及宏fatal既有错误说明该栈并不独立定位错误生成处；候选源尚未与安装Build ID映射，gfxstream精确源读取未获，不推唯一根因，不新跑模拟器/盲目升级/禁硬件加速。源/许可/hash记录graphics-source，P2不关闭。
+
+详见server-admission-validation.md及evidence/server-admission-2026-11-12，43原始JUnit/最终源与运行输入/metrics/有限独立审查单独冻结。T06本地子集推进，公网SMTP/TLS与代理/长稳压力/全部安全复核仍待；用户公网环境暂缓/无真机继续遵守，完整目标active。

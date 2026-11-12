@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-12 后端本地准入：** T06部分路径通过，真实安装分发JVM/CIO/SQLite/loopback Angus。48错误密码=38限流+2无效+8busy，A现有会话保持/B另登录仅得B包；原窗口内新PID仍受持久10预算。128health=119OK/9限流加ready1恰120，SQLcounter/重启一致；2条真实DATA持有174ms时第三503且0额外TCP，health200，释放后两码可验证并恢复发送。最终全server15类43项0fail/skip，3新增54.785秒；静态源码检查通过，不是SLO/公网/全安全验收，见[专项](server-admission-validation.md)。用户确认账号注销暂不首版，v0.38明确为未来；未因缺失实现误称完成。
+
 **2026-11-12 R8保护备份：** T03限定子集在API30 SwiftShader通过，8a5237…产品未改/228ebf…驱动，1项JUnit125.908秒/整体248.11秒；真实SAF导出、独立UID单文件授权/读取、OpenSSL scrypt/AES-GCM独立解密核对SHA512/8/45、原账号/别名/组/图标，删除撤销自然到期后冷缺失、错误密码/取消不恢复、正常恢复/重复拒绝及PID2265→2444→2557的冷PIN/OTP/完整URI。健康与公开文档/PIN/生产安装/自有AVD/ADB清理通过。工程159中158通过/1权限skip。**host轮产品RenderThread GL错误native crash仍P2未解，拒绝不得被软件通过覆盖**；未执行其他release-suite新driver回归/真实GPU/全release/公网/高OS，见[专项](release-backup-validation.md)。
 
 **2026-11-12 R8应用锁：** T03限定子集通过。8a5237…复用产品/3d2a8d…独立UID驱动，API30错误PIN/取消无敏感表面、正确PIN恢复、迁移预览清除、强停新PID，以及取消关闭保护后的第三PID仍须PIN/OTP一致/设置ON。新1项外层122.45秒、原OFF真实跨UID URI/PNG/冷启动1项70.75秒均健康/自有资源清理通过，保护PIN移除与原锁屏状态恢复。RL1 UI-only持久证明缺口已补；初始取消失败与磁盘零测试失败保留。工程153中152通过/1权限skip，CI语法通过未远端执行；无新产品构建、私有数据oracle、完整网络/恢复/生物识别/高OS验收，见[专项](release-lock-validation.md)。

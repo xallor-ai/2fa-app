@@ -33,7 +33,7 @@ Cursor 不启动 Gradle、模拟器或 ADB，不修改产品源码或占用开�
 | T03 | P1 | 当前R8本地UI/独立OTP/冷启动/删除撤销、真实跨UID URI/PNG自动授权与只读接收已限定通过；开启锁后的错误/取消/冷PID/取消关闭持久门禁已验。应用锁ON的真实SAF导出/独立文件解密/删除冷缺失与恢复冷OTP在API30 SwiftShader限定通过，见release-backup-validation.md；host GL native crash P2未解。完整账号/网络/密钥失效恢复、其余锁/renderer组合与正式签名仍待验 | 稳定候选；正式签名另需用户提供 |
 | T04 | P1 | 高版本 Android 与真机的系统认证、生物识别、物理扫码及 Google 官方多码迁入。11-12相同R8包API35四轮均未接受，两轮native完成仍被系统ANR拒绝，详见android-api35-current.md | 健康高版本执行环境；暂无真机，继续模拟器 |
 | T05 | P1 | 应用锁下撤销到期/旧回调/冷进程已限定通过（android-locked-undo.md）；窗口内解锁再撤销及原窗口自然到期也已限定通过；删除事务读取前/提交后UI继续前的锁定及冷进程已限定通过（android-delete-inflight-lock.md）；本地删除暂存未换索引/提交后UI前实际强杀也已限定通过（android-delete-commit-cut.md）；资料响应后实际写回等待时锁定已限定通过，真实TLS资源关闭缺陷已修（android-profile-lock.md）；导入、备份恢复、网络响应锁后到达/身份切换等其余组合；文本剪贴板新/同进程返回补清理API30限定矩阵已通过（text-clipboard-lifetime.md），停止/后台准时清除不保证 | 定向设备测试 |
-| T06 | P1 | 真实 SMTP 投递、域名/TLS/代理配置、会话隔离与限流压力、安全复核 | 测试/部署环境及邮件服务 |
+| T06 | P1 | 本地真实分发的48密码预算/会话包隔离、128HTTP预算、重启持久限流、2SMTP真实连接占满/第三拒绝及释放恢复已限定通过，见server-admission-validation.md。公网SMTP投递、域名/TLS/代理IP、多IP/长稳/更大压力、KDF峰值独立测量与完整安全复核仍待验 | 测试/部署环境及邮件服务；公网按用户要求暂缓 |
 | T07 | P1 | 本地分发ops调度入口/保留已补，生产JVM在线WAL同步备份/隔离恢复/旧凭据和代次拒绝、v1结构夹具启动迁移已限定通过，见server-operations.md。实际部署/TLS、OS定时任务与告警、加密介质/独立秘密备份、历史二进制升级回滚/目标主机灾难演练仍待验 | 明确部署授权和环境 |
 | T08 | P2 | 真机 release 的启动、1000 条令牌、搜索、周期刷新和帧性能；区分缓存命中与全量计算 | 性能基线与真机 |
 | T09 | P2 | 全页面大字体、横/短屏、键盘、TalkBack 与对比度检查 | 人工体验与设备矩阵 |

@@ -52,33 +52,6 @@ class ServerOperationsProcessTest {
         command(java, "-Xmx256m", "-cp", runtimeClasspath, "com.xallor.server.ServerMainKt",
             "--restore", source.toString(), target.toString(), secret.toString())
     }
-    private inner class MainProcess(database: Path, secret: Path, smtp: Int): AutoCloseable {
-        private val log = ByteArrayOutputStream()
-        val process = ProcessBuilder(java, "-Xmx256m", "-cp", runtimeClasspath, "com.xallor.server.ServerMainKt")
-            .redirectErrorStream(true).apply {
-                environment().putAll(mapOf("XALLOR_DATABASE" to database.toString(), "XALLOR_SERVER_SECRET_FILE" to secret.toString(),
-                    "XALLOR_SMTP_HOST" to "127.0.0.1", "XALLOR_SMTP_PORT" to smtp.toString(), "XALLOR_SMTP_STARTTLS" to "false",
-                    "XALLOR_ALLOW_LOCAL_SMTP" to "true", "XALLOR_BIND" to "127.0.0.1", "XALLOR_PORT" to "0"))
-            }.start()
-        private val reader = Thread({ process.inputStream.use { input ->
-            val buffer = ByteArray(2048)
-            while (true) { val n=input.read(buffer); if(n<0) break; if(log.size()+n<262144) log.write(buffer,0,n) }
-        } }, "ops-main-output").apply { isDaemon=true; start() }
-        fun ready(): ApiClient {
-            repeat(300) {
-                assertTrue(process.isAlive, "Production process exited before ready")
-                Regex("Xallor server ready on 127\\.0\\.0\\.1:([0-9]+)").find(log.toString(Charsets.UTF_8))?.let {
-                    return ApiClient(it.groupValues[1].toInt()).also { api -> api.raw("GET", "/health").ok() }
-                }
-                Thread.sleep(100)
-            }
-            error("Production process readiness timed out")
-        }
-        override fun close() {
-            if(process.isAlive) process.destroyForcibly()
-            assertTrue(process.waitFor(10,TimeUnit.SECONDS)); reader.join(5000); assertFalse(reader.isAlive)
-        }
-    }
     private fun proof(user: TestAccount) = user.enrollment.vaultKey.managementProof().use { it.useBytes(WireBytes::encode) }
     private fun write(user: TestAccount, head: SyncHead, text: String) = SyncWrite(head.version,UUID.randomUUID().toString(),
         SyncPayload.encode(user.enrollment.vaultKey.sealSnapshot(text.toByteArray(),head.version.epoch,head.version.revision+1)))
@@ -90,7 +63,7 @@ class ServerOperationsProcessTest {
             val set=Files.createDirectory(directory.resolve("backup set & literal"))
             val retained=directory.resolve("retained-checkpoint.db")
             val restored=directory.resolve("restored.db")
-            MainProcess(database,secret,inbox.port).use { original ->
+            DistributionServerProcess(database,secret,inbox.port).use { original ->
                 val api=original.ready()
                 register(api,inbox,"backup-drill@example.test").use { user ->
                     val token=user.session.accessToken
@@ -125,7 +98,7 @@ class ServerOperationsProcessTest {
                     api.json("POST","/v1/auth/email/verify",EmailVerify(challenge.challengeId,oldCode)).ok()
                     user.enrollment.authentication.useBytes { api.json("POST","/v1/auth/password",PasswordLogin(user.email,WireBytes.encode(it))).ok() }
                     restore(retained,restored,secret)
-                    MainProcess(restored,secret,inbox.port).use { replacement ->
+                    DistributionServerProcess(restored,secret,inbox.port).use { replacement ->
                         assertNotEquals(original.process.pid(),replacement.process.pid())
                         val recovered=replacement.ready()
                         assertTrue(System.currentTimeMillis()<challenge.expiresAt)
@@ -162,7 +135,7 @@ class ServerOperationsProcessTest {
         SmtpInbox().use { inbox ->
             val secret=directory.resolve("public.secret"); Files.write(secret,ByteArray(32) { (it+13).toByte() })
             val database=directory.resolve("legacy.db")
-            val user=MainProcess(database,secret,inbox.port).use { original -> register(original.ready(),inbox,"upgrade-drill@example.test") }
+            val user=DistributionServerProcess(database,secret,inbox.port).use { original -> register(original.ready(),inbox,"upgrade-drill@example.test") }
             user.use {
                 DriverManager.getConnection("jdbc:sqlite:$database").use { db ->
                     for(table in listOf("sync_receipts","sync_authorizations","sync_families","sync_vaults")) db.update("DROP TABLE $table")
@@ -172,7 +145,7 @@ class ServerOperationsProcessTest {
                 val first=ops("backup",set,database,secret)
                 val archived=set.resolve(first.getValue("backup").jsonPrimitive.content)
                 val before=Files.readAllBytes(archived)
-                MainProcess(database,secret,inbox.port).use { upgraded ->
+                DistributionServerProcess(database,secret,inbox.port).use { upgraded ->
                     val api=upgraded.ready(); val token=user.session.accessToken
                     assertEquals(user.session.account,AuthJson.json.decodeFromString<AccountInfo>(api.raw("GET","/v1/account",token=token).ok()))
                     assertEquals(user.enrollment.bundle,AuthJson.json.decodeFromString<KeyBundleReply>(api.raw("GET","/v1/account/keys",token=token).ok()).bundle)

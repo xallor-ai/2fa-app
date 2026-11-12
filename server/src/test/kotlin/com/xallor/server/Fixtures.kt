@@ -14,15 +14,18 @@ import java.util.Properties
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
 
 /** A loopback SMTP receiver, exercising the real Angus transport and MIME bytes. */
-internal class SmtpInbox : Closeable {
+internal class SmtpInbox(private val beforeDataReply: (() -> Unit)? = null) : Closeable {
     data class Received(val recipient: String, val code: String, val text: String)
     private val listener = ServerSocket(0,20,InetAddress.getByName("127.0.0.1"))
     private val stopped = AtomicBoolean(false)
     val rejectData = AtomicBoolean(false)
     private val messages = LinkedBlockingQueue<Received>()
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val accepted = AtomicInteger()
+    val acceptedConnections get() = accepted.get()
     private val executor = Executors.newCachedThreadPool { Thread(it,"test-smtp").apply { isDaemon=true } }
     val port get() = listener.localPort
     val sender = SmtpMailSender(SmtpSettings("127.0.0.1",port,"support@example.test",startTls=false,allowLocalPlaintext=true))
@@ -30,6 +33,7 @@ internal class SmtpInbox : Closeable {
         executor.execute {
             while (!stopped.get()) {
                 val socket = try { listener.accept() } catch (_: Exception) { break }
+                accepted.incrementAndGet()
                 sockets += socket
                 executor.execute { handle(socket) }
             }
@@ -59,6 +63,7 @@ internal class SmtpInbox : Closeable {
                             val message = MimeMessage(Session.getInstance(Properties()),data.toString().toByteArray(Charsets.ISO_8859_1).inputStream())
                             val text = message.content as String
                             messages.put(Received(message.allRecipients.single().toString(),Regex("code: ([0-9]{6})").find(text)!!.groupValues[1],text))
+                            beforeDataReply?.invoke()
                             reply(if (rejectData.get()) "550 Rejected by test receiver" else "250 Accepted")
                         }
                         line == "QUIT" -> { reply("221 Bye"); break }
