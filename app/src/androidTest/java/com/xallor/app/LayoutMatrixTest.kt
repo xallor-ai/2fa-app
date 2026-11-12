@@ -1,6 +1,7 @@
 package com.xallor.app
 
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import android.view.WindowManager
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.*
@@ -13,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.xallor.model.OtpAlgorithm
 import com.xallor.otp.Base32
+import com.xallor.app.scanner.QrFrames
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONArray
@@ -29,7 +31,14 @@ import kotlin.math.abs
 class LayoutMatrixTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
     companion object {
-        @JvmStatic @BeforeClass fun fixture()=BackupFlowTest.resetDedicatedDebugFixture()
+        @JvmStatic @BeforeClass fun fixture() {
+            val instrumentation=InstrumentationRegistry.getInstrumentation()
+            val context=instrumentation.targetContext
+            check(InstrumentationRegistry.getArguments().getString("publicLayoutFixture")=="fresh-reset")
+            check(BuildConfig.DEBUG && BuildConfig.ACCOUNT_ORIGIN.isEmpty())
+            check(context.noBackupFilesDir.listFiles().orEmpty().isEmpty()) { "Requires host reset before every public layout case" }
+            BackupFlowTest.resetDedicatedDebugFixture()
+        }
         private const val LONG_ISSUER="GitHub Engineering Workspace"
         private const val LONG_ACCOUNT="layout.user.with.a.very.long.account.name@example.com"
         private const val SHORT_ACCOUNT="layout-six-digit"
@@ -67,8 +76,9 @@ class LayoutMatrixTest {
                 layout.getLineBottom(line)<=layout.size.height+1f} &&
             layout.getLineEnd(layout.lineCount-1,visibleEnd=false)==layout.layoutInput.text.length
     }
-    private fun readable(text:String,allowEllipsis:Boolean=false):Rect {
-        val node=rule.onNodeWithText(text,useUnmergedTree=true)
+    private fun readable(text:String,allowEllipsis:Boolean=false):Rect =
+        readableNode(rule.onNodeWithText(text,useUnmergedTree=true),text,allowEllipsis)
+    private fun readableNode(node:SemanticsNodeInteraction,text:String,allowEllipsis:Boolean=false):Rect {
         val bounds=node.fetchSemanticsNode().boundsInWindow
         val layout=textLayout(node)
         observations.put(JSONObject().put("text",text).put("bounds",rectJson(bounds))
@@ -76,6 +86,33 @@ class LayoutMatrixTest {
         checkLayout(bounds.width>0 && bounds.height>0,"Invisible text: $text")
         if(!allowEllipsis) checkLayout(glyphsFit(layout) && bounds.height+1>=layout.size.height,"Clipped text: $text")
         return bounds
+    }
+    private fun control(label:String) {
+        rule.onNode(hasText(label) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        readableNode(rule.onNode(hasText(label) and hasAnyAncestor(hasClickAction()),useUnmergedTree=true),label)
+    }
+    private fun accountPages() {
+        // These are the real logged-out screens. No send-code/login action is
+        // invoked and the build has no service origin; this is layout, not auth.
+        assertTrue(BuildConfig.ACCOUNT_ORIGIN.isEmpty())
+        assertNull(model().accounts.state.value.info)
+        rule.onNode(hasText("登录/注册") and hasClickAction()).performScrollTo().performClick()
+        waitFor {rule.onAllNodesWithText("密码登录").fetchSemanticsNodes().isNotEmpty()}
+        control("密码登录");control("验证码登录");control("登录")
+        rule.onNodeWithContentDescription("密码").performScrollTo().assertIsDisplayed()
+        capture("login-password")
+        rule.onNode(hasText("验证码登录") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithContentDescription("验证码").performScrollTo().assertIsDisplayed()
+        control("获取验证码");capture("login-code")
+        rule.onNode(hasText("创建账号") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithContentDescription("昵称").performScrollTo().assertIsDisplayed()
+        control("获取验证码");control("创建账号");capture("register")
+        val device=UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.pressBack()
+        waitFor {rule.onAllNodesWithText("密码登录").fetchSemanticsNodes().isNotEmpty()}
+        device.pressBack()
+        waitFor {rule.onAllNodesWithText("分组管理").fetchSemanticsNodes().isNotEmpty()}
+        assertNull(model().accounts.state.value.info)
     }
     private fun nav(label:String) {
         rule.onNode(hasText(label) and hasClickAction()).assertIsDisplayed().performClick()
@@ -88,12 +125,73 @@ class LayoutMatrixTest {
         checkLayout(node.config.getOrNull(SemanticsProperties.Role)==Role.Tab,"Navigation tab role: $label")
         checkLayout(node.boundsInWindow.height/context.resources.displayMetrics.density>=47.5f,"Navigation target below 48dp: $label")
     }
-    private fun capture(page:String) {
+    private fun capture(page:String,expectedQr:String?=null) {
         rule.waitForIdle()
-        rule.activityRule.scenario.onActivity {it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)}
-        try { captureVisibleScreenshot(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()),
-            context.testEvidenceDirectory().resolve("ui-layout-$case-$page.png")) }
-        finally {rule.activityRule.scenario.onActivity {it.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)}}
+        var secured=false
+        rule.activityRule.scenario.onActivity {secured=it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE!=0;it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)}
+        try {
+            val device=UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            val file=context.testEvidenceDirectory().resolve("ui-layout-$case-$page.png")
+            if(expectedQr==null) captureVisibleScreenshot(device,file)
+            else {
+                var decoded=false
+                // A legitimate QR can have a black center pixel. Decode the
+                // actual compositor frame rather than treating that as black-out.
+                for(attempt in 0 until 20) {
+                    if(device.takeScreenshot(file)) {
+                        val bitmap=BitmapFactory.decodeFile(file.path)
+                        if(bitmap!=null) try {
+                            val pixels=IntArray(bitmap.width*bitmap.height)
+                            bitmap.getPixels(pixels,0,bitmap.width,0,0,bitmap.width,bitmap.height)
+                            val y=ByteArray(pixels.size) {i->val c=pixels[i];(((c shr 16 and 255)*299+(c shr 8 and 255)*587+(c and 255)*114)/1000).toByte()}
+                            decoded=QrFrames.decode(y,bitmap.width,bitmap.height)==expectedQr
+                            y.fill(0);pixels.fill(0)
+                        } finally {bitmap.recycle()}
+                    }
+                    if(decoded) break
+                    Thread.sleep(150)
+                }
+                assertTrue("Rendered QR must be completely visible and decode to the original URI",decoded)
+                observations.put(JSONObject().put("renderedQrDecoded",true))
+            }
+        }
+        finally {rule.activityRule.scenario.onActivity {if(secured) it.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)}}
+    }
+    private fun transferPanel(uri:String) {
+        var secured=false
+        rule.activityRule.scenario.onActivity {
+            secured=it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE!=0
+            it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        var opened=false
+        try {
+            // A public-fixture sheet inherits its flag when opened. Clearing
+            // only the Activity after it exists cannot capture that window.
+            rule.onNodeWithContentDescription("迁移此账号").performClick();opened=true
+            waitFor {rule.onAllNodesWithContentDescription("账号迁移二维码").fetchSemanticsNodes().isNotEmpty()}
+            rule.waitForIdle()
+            val initial=rule.onNodeWithContentDescription("账号迁移二维码").fetchSemanticsNode().boundsInWindow
+            observations.put(JSONObject().put("initialQrBounds",rectJson(initial)))
+            val size=240f*context.resources.displayMetrics.density
+            checkLayout(initial.width+1>=size && initial.height+1>=size,"Initial QR must be fully visible without another expansion gesture")
+            capture("transfer-qr",uri)
+            val uriText=rule.onNodeWithText(uri,useUnmergedTree=true)
+            uriText.performScrollTo().assertIsDisplayed()
+            checkLayout(glyphsFit(textLayout(uriText)),"URI text is internally clipped")
+            rule.onNode(hasText("复制") and hasClickAction()).performScrollTo().assertIsDisplayed().performClick()
+            rule.onNodeWithText("已复制",useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+            capture("transfer-uri")
+        } finally {
+            try {if(opened) UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()}
+            finally {
+                rule.activityRule.scenario.onActivity {
+                    if(secured) it.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    assertEquals(secured,it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE!=0)
+                }
+            }
+        }
+        waitFor {rule.onAllNodesWithContentDescription("账号迁移二维码").fetchSemanticsNodes().isEmpty()}
+        observations.put(JSONObject().put("publicSheetSecurityFlagRestored",true))
     }
     private fun add(issuer:String,account:String,digits:Int=6,period:String="30") {
         val count=model().state.value.tokens.size
@@ -121,6 +219,8 @@ class LayoutMatrixTest {
     @Test fun actualPagesRemainReadableAndReachable() {
         val config=context.resources.configuration
         val report=JSONObject().put("case",case).put("widthDp",config.screenWidthDp)
+            .put("proofVersion",3).put("publicFixtureFreshReset",true).put("requestedDisplayHeightDp",args.getString("layoutHeight")!!.toInt())
+            .put("resourceHeightDp",config.screenHeightDp).put("liveBackendLoginVerified",false)
             .put("fontScale",config.fontScale.toDouble()).put("night",config.uiMode and Configuration.UI_MODE_NIGHT_MASK==Configuration.UI_MODE_NIGHT_YES)
             .put("fixture","Production ViewModel + encrypted store; public deterministic seeds; application lock OFF")
         try {
@@ -145,6 +245,8 @@ class LayoutMatrixTest {
                 rule.onNodeWithText(LONG_ISSUER).assertIsDisplayed().performClick()
                 waitFor {rule.onAllNodesWithText("账号详情").fetchSemanticsNodes().size==1}
                 capture("detail")
+                val uri=checkNotNull(model().uri(model().state.value.tokens.first {it.account==LONG_ACCOUNT}.id))
+                transferPanel(uri)
                 rule.onNodeWithText("保存更改").performScrollTo().assertIsDisplayed()
                 readable("保存更改");readable("删除账号")
                 val save=rule.onNode(hasText("保存更改") and hasClickAction()).fetchSemanticsNode().boundsInWindow
@@ -171,6 +273,7 @@ class LayoutMatrixTest {
                 val bottomNav=rule.onNode(hasText("设置") and hasClickAction()).fetchSemanticsNode().boundsInWindow
                 observations.put(JSONObject().put("settingsLast",rectJson(last)).put("navigation",rectJson(bottomNav)))
                 checkLayout(last.bottom<=bottomNav.top,"Final settings row is covered by capsule navigation")
+                accountPages()
                 nav("令牌")
                 rule.runOnIdle {model().saveGroup(null,"团队协作与工作专用分组") {}}
                 waitFor {!model().state.value.busy && model().state.value.groups.size==1}

@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import time
+from android_layout_proof import verify_layout_case
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xallor.app.debug'
@@ -22,6 +23,7 @@ def main():
     parser.add_argument('--app-apk', type=Path, default=ROOT/'app/build/outputs/apk/debug/app-debug.apk')
     parser.add_argument('--case', choices=[f'{w}-{theme}-{scale}' for w in (360,390,412) for theme in ('light','dark') for scale in ('1.0','2.0')])
     parser.add_argument('--scope', choices=('home','pages'), default='pages')
+    parser.add_argument('--height',type=int,choices=(480,800),default=800,help='Portrait display height in dp at density 160')
     args = parser.parse_args()
     assert re.fullmatch(r'emulator-\d+', args.serial), 'Dedicated emulator only'
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=True)
@@ -35,6 +37,7 @@ def main():
         return result.stdout
     assert run('shell','getprop','ro.kernel.qemu').strip()=='1'
     assert run('shell','id','-u').strip()=='2000'
+    assert run('emu','avd','name').splitlines()[0].startswith('xallor_')
     def configuration():
         return dict(size=run('shell','wm','size').strip(),density=run('shell','wm','density').strip(),
                     fontScale=run('shell','settings','get','system','font_scale').strip(),
@@ -57,13 +60,14 @@ def main():
             print(f'Layout case {case}',flush=True)
             for p in apks: assert hashlib.sha256(p.read_bytes()).hexdigest()==hashes[p.name]
             run('shell','am','force-stop',PACKAGE)
-            run('shell','wm','density','160');run('shell','wm','size',f'{width}x800')
+            assert 'Success' in run('shell','pm','clear',PACKAGE), 'Each public layout case requires a fresh data reset'
+            run('shell','wm','density','160');run('shell','wm','size',f'{width}x{args.height}')
             run('shell','settings','put','system','font_scale',scale)
             run('shell','cmd','uimode','night','yes' if theme=='dark' else 'no')
             (folder/'configuration.json').write_text(json.dumps(configuration(),indent=2)+'\n',encoding='utf-8')
             log=run('shell','am','instrument','-w','-r','-e','layoutCase',case,
-                    '-e','layoutWidth',width,'-e','layoutScale',scale,'-e','layoutNight',str(theme=='dark').lower(),
-                    '-e','layoutScope',args.scope,'-e','class','com.xallor.app.LayoutMatrixTest',
+                    '-e','layoutWidth',width,'-e','layoutHeight',str(args.height),'-e','layoutScale',scale,'-e','layoutNight',str(theme=='dark').lower(),
+                    '-e','layoutScope',args.scope,'-e','publicLayoutFixture','fresh-reset','-e','class','com.xallor.app.LayoutMatrixTest',
                     f'{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner',timeout=240)
             (folder/'instrumentation.log').write_text(log,encoding='utf-8')
             names=run('shell','run-as',PACKAGE,'ls','files/test-evidence').splitlines()
@@ -83,7 +87,7 @@ def main():
             healthy=not bool(re.search(r'\bam_(anr|crash)\s*:',events))
             report_path=folder/f'ui-layout-{case}.json'
             report=json.loads(report_path.read_text(encoding='utf-8')) if report_path.exists() else {}
-            passed=bool(re.search(r'OK \(1 test\)',log)) and report.get('passed') is True and healthy
+            passed=verify_layout_case(log,report,artifacts,case,args.height,args.scope,healthy)
             results.append(dict(case=case,passed=passed,systemHealthPassed=healthy,artifacts=artifacts))
             print(f'{case}: {"PASS" if passed else "FAIL"}',flush=True)
             assert healthy, 'Android ANR/crash invalidates the remaining matrix'
@@ -112,7 +116,7 @@ def main():
         except Exception as error:
             after={};restore_errors.append(str(error))
         record=dict(passed=bool(results) and all(x['passed'] for x in results) and restored and failure is None,
-                    tests=len(results),cases=results,scope=args.scope,apkSha256=hashes,
+                    tests=len(results),cases=results,scope=args.scope,publicFixtureResetPerCase=True,requestedDisplayHeightDp=args.height,apkSha256=hashes,
                     originalConfiguration=original,restoredConfiguration=after,configurationRestored=restored,
                     configurationExactlyRestored=after==original,
                     seconds=round(time.monotonic()-started,2),talkBackManualVerified=False)

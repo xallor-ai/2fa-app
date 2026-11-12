@@ -402,7 +402,8 @@ class MainActivity : ComponentActivity() {
         transfer?.let { uri ->
             var copied by remember(uri) { mutableStateOf(false) }
             var imageCopied by remember(uri) { mutableStateOf(false) }
-            ModalBottomSheet(onDismissRequest = { transfer = null }) {
+            ModalBottomSheet(onDismissRequest = { transfer = null },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
                 Column(Modifier.padding(24.dp).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("迁移此账号", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(20.dp))

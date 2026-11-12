@@ -162,6 +162,9 @@ jobs:
             app/build/outputs/apk/
             evidence/local/without-profile-offline/
   android-layout:
+    strategy:
+      matrix:
+        height: [480, 800]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -183,11 +186,11 @@ jobs:
           sudo chmod 666 /dev/kvm
           echo no | avdmanager create avd --name xallor_ci_layout --package 'system-images;android-30;default;x86_64' --device pixel_2
       - name: Actual UI width theme and font matrix
-        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_layout --suite layout --reset-test-data --output evidence/local/android-layout
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_layout --suite layout --layout-height ${{ matrix.height }} --reset-test-data --output evidence/local/android-layout
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: android-layout-evidence
+          name: android-layout-${{ matrix.height }}-evidence
           path: |
             evidence/local/android-layout/
             app/build/outputs/apk/

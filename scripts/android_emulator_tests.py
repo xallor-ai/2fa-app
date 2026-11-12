@@ -33,6 +33,7 @@ def main(default_suite='local'):
     parser.add_argument('--deletion-cut',choices=('before','after'),default='before')
     parser.add_argument('--layout-case', help='One explicit width-theme-scale layout case; omitted runs the full matrix')
     parser.add_argument('--layout-scope', choices=('home','pages'), default='pages')
+    parser.add_argument('--layout-height',type=int,choices=(480,800),default=800)
     parser.add_argument('--app-apk', type=Path, help='Explicit APK for regression comparison; required test-signed release for the release suite')
     parser.add_argument('--detail-input-mode', choices=('settled', 'immediate'), default='settled',
                         help='Detail-edit tests: wait for actual IME or preserve original immediate actions')
@@ -136,7 +137,7 @@ def run_suite(args, adb, emulator, output, flags):
             if args.suite == 'large-vault': child = ['scripts/android-large-vault-tests.py']
             if args.suite == 'read-failure': child = ['scripts/android-large-vault-tests.py', '--mode', 'read-failure']
             if args.suite == 'layout':
-                child = ['scripts/android-ui-matrix.py', '--scope', args.layout_scope]
+                child = ['scripts/android-ui-matrix.py', '--scope', args.layout_scope, '--height', str(args.layout_height)]
                 if args.layout_case: child += ['--case', args.layout_case]
             if args.suite in ('ime', 'ime-flow'):
                 child = ['scripts/android-sensitive-input-tests.py']
