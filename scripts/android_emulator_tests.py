@@ -27,7 +27,7 @@ def main(default_suite='local'):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reset-test-data', action='store_true', required=True)
     parser.add_argument('--offline', action='store_true', help='Disable radios for the complete local suite, check no default network, then restore controls')
-    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
+    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'release-lock', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
     parser.add_argument('--allow-public-github',action='store_true',help='Explicit opt-in to public unauthenticated GitHub HTTPS for profile-lock')
     parser.add_argument('--deletion-case',choices=('before-lock','after-lock'),default='before-lock')
     parser.add_argument('--deletion-cut',choices=('before','after'),default='before')
@@ -45,7 +45,7 @@ def main(default_suite='local'):
     args = parser.parse_args()
     assert args.suite not in ('profile-lock','http-close') or args.allow_public_github,'Live public suites require --allow-public-github'
     assert not args.offline or args.suite == 'local', 'Radio isolation only supports the local suite'
-    assert args.suite != 'release' or args.app_apk, 'Release suite requires an explicit locally test-signed APK'
+    assert args.suite not in ('release','release-lock') or args.app_apk, 'Release suite requires an explicit locally test-signed APK'
     assert args.clipboard_sharing!='isolate' or args.visible,'Clipboard isolation is only for explicit visible-emulator diagnostics'
     assert re.fullmatch(r'xallor_[a-zA-Z0-9_]+', args.avd), 'Dedicated xallor_ AVD only'
     adb = shutil.which('adb')
@@ -121,6 +121,7 @@ def run_suite(args, adb, emulator, output, flags):
             if args.suite == 'qr-expiry': child = ['scripts/android-qr-expiry-tests.py']
             if args.suite == 'clipboard-process': child = ['scripts/android-clipboard-process-tests.py']
             if args.suite == 'release': child = ['scripts/android-release-tests.py']
+            if args.suite == 'release-lock': child = ['scripts/android-release-tests.py','--protected']
             if args.suite == 'auth': child = ['scripts/android-auth-tests.py']
             if args.suite == 'locked-undo': child = ['scripts/android-auth-tests.py', '--undo']
             if args.suite == 'locked-undo-window': child = ['scripts/android-auth-tests.py', '--undo-window']
@@ -177,7 +178,7 @@ def run_suite(args, adb, emulator, output, flags):
                 'crash.log': ('logcat', '-b', 'crash', '-d'),
                 'system-anr.log': ('shell', 'dumpsys', 'dropbox', '--print', 'system_app_anr'),
                 'app-anr.log': ('shell', 'dumpsys', 'dropbox', '--print', 'data_app_anr'),
-                'exit-info.log': ('shell', 'dumpsys', 'activity', 'exit-info', 'com.xallor.app' if args.suite == 'release' else 'com.xallor.app.debug'),
+                'exit-info.log': ('shell', 'dumpsys', 'activity', 'exit-info', 'com.xallor.app' if args.suite in ('release','release-lock') else 'com.xallor.app.debug'),
                 'memory.log': ('shell', 'cat', '/proc/meminfo'),
                 'reverse.log': ('reverse', '--list'),
             }.items():

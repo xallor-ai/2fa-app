@@ -786,3 +786,14 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 最终仅文档重装/打包40s，后端ZIP ed81af…对比bdaa…仅新增ops2文件+1文档，原48文件/29JAR均不变；51payload匹配installDist。初次一致性脚本把生成pycache当分发输入而FileNotFound，未发布通过；修订单列该Sync删除缓存，代码/JAR零漂移、文档2副本变化，真实JSON通过，失败摘要保留。CI既有coreOnly check与Python discovery接纳新测试但未远端跑；Android产品不变，未重跑App/设备/core全覆盖。
 
 详见server-operations.md/evidence/server-operations-2026-11-12及另建后端运维交付目录。受限独立审查与最终记录核对单独归档，不是全仓安全认证。T07本地子集推进，正式TLS/部署/OS任务与告警、加密介质/secret独立备份、历史版升级回滚/主机灾难仍待；公网环境按用户要求暂缓，无真机，Goal active。
+
+
+## 2026-11-12：T03同R8独立UID应用锁与取消保护后冷进程
+
+复用临时签名8a5237…产品，所选Android产品/构建输入相对a2229294…零变化；不重建产品、不读生产私有文件/数据、不加载hook/降低FLAG_SECURE。ReleaseUiDriver抽取原OFF UI/RFC原语，新ReleaseAppLockTest通过普通UI OFF准备公开RFC条目→ON真实PIN→别名/独立HMAC；实际迁移QR/URI在Home返回、wrongPIN/取消时无敏感表面，正确PIN回同进程后旧预览清除；真实force-stop新PID认证/OTP。RL1独立审查P2确认UI-only不能证明取消disable后的持久保护，新增再强停第三PID/PIN/OTP/设置ON，proof要求三PID和4次PIN且反例拒绝旧弱证明。
+
+初始dce273…在单次Back未取消系统PIN/IME时失败，native39.905s/host51.45s/外层104.31s，日志/XML与健康/PIN/安装/自有资源清理保留。补helper真实Back后若PIN仍在1.5s再Back，实际底层prompt存在才点击取消，仍严格要求PIN及prompt均gone；不延长业务门禁。最终driver3d2a8d…第一次重试2.41s因磁盘不足启动退出，零安装/零JUnit。仅删除已核验本工作区未完成SDK ZIP575767786B与过时Gradle8.13镜像ZIP136983045B，缓存绝对路径/普通文件/独占打开/时间/版本/摘要与空间变化记账，安装工具/镜像/AVD/源码/输出/证据/交付均保留。
+
+新目录device-validated最终1项40.22s/host56.44s/外层122.45s通过，UID10132/10133、PID2269→2382→2450，4正确PIN/1错误/2取消；两个真实cancel trace均Back+Back-after-IME，无备用背景点击分支运行声明。保护ON持久性实际第三PID验证，非私有密文oracle。原OFF同产品/新驱动1项26.928s/host32.06s/外层70.75s回归通过，包括真实URI/720PNG自动grant只读接收、读取1471ms/冷进程/编辑/OTP/删除撤销。两组健康/自有模拟器ADB退出/生产安装移除、保护PIN与原disabled=true恢复，宿主共享设置不改；驱动安装允许保留。
+
+两次严格driver构建1m56/1m22，工程153中152pass/1symlink权限skip（新增5proof反例），3workflow actionlint通过，新release-lock CI步骤/上传已接而远端未执行。限定源码/RL1修正及两组原始结果由独立窗口只读核对，非全仓安全认证。源/产物/失败/成功/proof侧车/治理记录见release-lock-validation.md与evidence/release-lock-2026-11-12；单独交付同R8与最终驱动/源码/证据，旧交付不改。完整release账号网络/备份恢复、其余锁组合、API35/真机/物理生物识别和正式签名仍待；公网账号/SMTP仍按用户要求暂缓，Goal active。

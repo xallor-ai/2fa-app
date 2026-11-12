@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-12 R8应用锁：** T03限定子集通过。8a5237…复用产品/3d2a8d…独立UID驱动，API30错误PIN/取消无敏感表面、正确PIN恢复、迁移预览清除、强停新PID，以及取消关闭保护后的第三PID仍须PIN/OTP一致/设置ON。新1项外层122.45秒、原OFF真实跨UID URI/PNG/冷启动1项70.75秒均健康/自有资源清理通过，保护PIN移除与原锁屏状态恢复。RL1 UI-only持久证明缺口已补；初始取消失败与磁盘零测试失败保留。工程153中152通过/1权限skip，CI语法通过未远端执行；无新产品构建、私有数据oracle、完整网络/恢复/生物识别/高OS验收，见[专项](release-lock-validation.md)。
+
 **2026-11-12 后端备份调度入口：** T07本地子集通过。真实分发ops→生产维护JVM/独立服务CIO/SQLite/loopback SMTP，在线WAL一致备份、保留2份、错误secret失败不prune、restore后旧凭据拒绝/邮件重新认证/密文原epoch-revision解密与新generation明确确认后写入；v1结构fixture由生产入口迁移保留账号/会话/包，归档不变。server14类40项0失败0跳过，含新2项40.297秒；Python148项中147通过/1项权限跳过。早期连接关闭、DSL和Windows测试classpath失败保留；新分发包另归档，未改Android产品或服务端JAR业务代码。不代表OS调度安装、加密介质/秘密备份、旧二进制升级回滚、公网TLS/SMTP或完整T07验收，见[运维记录](server-operations.md)。
 
 **2026-11-12 无锁屏设置PIN返回：** T10限定子集通过，6c65f9…产品未改/faa498…测试；API30真实Keyguard无凭据、Settings UI创建PIN、同一Activity自动recheck/保留锁/清旧预览、真实SAF恢复、新库完整读回及PID2216→2452再次PIN/完整读取。2项外层163.8秒，原恢复3项149.08秒同包回归通过；两组健康/PIN和锁屏状态/自有AVD与ADB清理通过。138工程测试/三份workflow语法通过，未远端执行。前置受控API guard不计全程UI，非真机/生物/云恢复同组合/release/断电验收；详见[专项](android-recovery-pin-setup.md)。

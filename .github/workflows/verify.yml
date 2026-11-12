@@ -43,6 +43,8 @@ jobs:
         run: python3 scripts/prepare-release-test.py --output evidence/local/release-signing
       - name: Minified release UI and real process restart
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release
+      - name: Minified release application lock and real system PIN lifecycle
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release-lock --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release-lock
       - name: Local Android suite and cold-start recovery
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite local --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-local
       - name: Clipboard producer death and same-process foreground expiry
@@ -94,6 +96,7 @@ jobs:
           path: |
             evidence/local/api30-network/
             evidence/local/api30-release/
+            evidence/local/api30-release-lock/
             evidence/local/release-signing/
             evidence/local/api30-local/
             evidence/local/api30-clipboard-process/
