@@ -16,4 +16,7 @@ dependencies {
     implementation("androidx.test.ext:junit:1.3.0")
     implementation("androidx.test:runner:1.7.0")
     implementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    // Decode the PNG received through the real clipboard grant, independently
+    // of production internals. Already reviewed/pinned by the app's QR path.
+    implementation("com.google.zxing:core:3.5.3")
 }

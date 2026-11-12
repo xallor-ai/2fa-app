@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import time
+from release_proof import verify_release_proof
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = 'com.xallor.app'
@@ -16,6 +17,8 @@ DRIVER = 'com.xallor.device.tests'
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError('Release proof requires Python without optimization')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
     parser.add_argument('--app-apk', type=Path, required=True)
@@ -50,7 +53,7 @@ def main():
     health('events-before.log')
     started = time.monotonic(); installed = False
     report = dict(passed=False, suite='release', productionPrivateFilesRead=False,
-                  scope='Minified release local UI/Keystore vault persistence and independent OTP; app lock disabled, no network or backend claim')
+                  scope='Minified release local UI/Keystore persistence, independent OTP, actual URI/PNG clipboard to a focused separate UID through automatic grants; app lock disabled, no public backend, camera or biometric claim')
     try:
         app_apk = args.app_apk.resolve()
         driver_apk = ROOT/'device-tests/build/outputs/apk/debug/device-tests-debug.apk'
@@ -70,9 +73,8 @@ def main():
         health('events-after.log')
         assert re.search(r'OK \(1 test\)', log) and 'FAILURES' not in log and 'INSTRUMENTATION_FAILED' not in log
         detail = json.loads((output/'release-smoke.json').read_text(encoding='utf-8'))
-        assert detail['passed'] and detail['coldRestoreVerified'] and detail['deleteUndoVerified']
-        assert detail['driverUid'] != detail['appUid'] and detail['appDebuggable'] is False
-        report.update(passed=True, tests=1, failures=0, coldStartRestored=True)
+        assert verify_release_proof(detail), 'Incomplete release/independent clipboard proof'
+        report.update(passed=True, tests=1, failures=0, coldStartRestored=True,independentClipboardTransferVerified=True)
     except Exception as error:
         report['failure'] = f'{type(error).__name__}: {error}'
         raise

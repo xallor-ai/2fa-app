@@ -33,3 +33,8 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite local -
 API 30 第五轮专项 **3/3 通过**，含真实进程终止、期限内重读、期限后权限仍在但读取被拒绝，以及重启清理。对应 27 项 App JVM 测试通过，lint 0 错误/15 警告；后续仅 debug 夹具/接收测试重建，未重跑 JVM/lint。同一最终 APK 的本地 **15/15** 回归及 force-stop 冷启动恢复通过（instrumentation 250.592 秒、flow 270.2 秒、专用 AVD 总 371.0 秒），非 root/健康/自有进程清理通过。精确构建与哈希见 [专项证据](../evidence/qr-expiry-2026-11-02/README.md)。
 
 前两次在完成种子 instrumentation、启动接收 instrumentation 后检测到授权缺失；不把这种失败当成到期保护有效。第三次将生产提供器设为导出的尝试被未授权读取负向测试拒绝，已撤回。第四次授权读取/未授权拒绝/只读检查通过，但外部 kill 命令未改变 PID，整体失败。第五次 debug 夹具自终止并验证 PID 变化后才接受跨进程结果。失败报告全部保留，不作为验收通过证据。
+
+
+## 2026-11-12 R8二维码/URI真实接收补充
+
+当前临时签名R8 8a5237…由真实UI复制URI/PNG，前台独立UID无需显式grant即可打开720px PNG并解码为同一URI；WRITE权限/写入拒绝，1531ms内读取成功。该路径不读取保险库或使用debug夹具，合法授权provider图像读取不称作私有目录绕过。成功路径清除匹配的剪贴板项，异常路径清理不保证；不继承debug的到期/SIGKILL专项为release实跑。精确证据与其他限制见[发布验证](release-validation.md)。

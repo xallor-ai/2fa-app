@@ -60,3 +60,14 @@ python scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release -
 当前R8 unsigned cceb5c…，临时测试签名c4879f…、驱动c01663…，API30非root独立UID本地界面1项通过（flow21.66s/总78.81s）：独立OTP、编辑、force-stop新PID2229→2322、删除撤销；app非debuggable、未读生产私有文件，测试安装/AVD/ADB清理完成。实际manifest、release91依赖/10许可正文及后端26依赖/14正文/邮件对应源码核对通过；临时私钥删除、546个原包内容条目不变。后端重新构建ZIP与历史89e4f2…字节一致。
 
 新目录debug c3f0e6…的11个DEX条目与上一五组通过的f46142…不同，故不继承其设备五组为新包实跑。当前release只验本地且应用锁OFF；正式账号origin未配置，公网账号/邮件、系统认证/恢复完整release、高版本真机、正式签名和远端CI仍未完成。源码目录独立但复用同一宿主/JDK/SDK/依赖缓存/TEMP，位于原工作区之下，不能当新机或独立Git检出验证。详情及精确归档/证据见[独立源码验证](independent-source-build.md)和 `evidence/source-release-refresh-2026-11-12/`。
+
+
+## 2026-11-12 R8二维码/URI真实接收补充
+
+包含首次完整二维码修复的R8产品unsigned469dac…、临时签名8a5237…和独立驱动ba7c26…，API30非root实际界面1项首次通过（flow38.23秒、总102.36秒）。手动添加RFC公开种子、独立OTP、编辑别名、force-stop冷PID2237→2328、首次QR完整及删除撤销均通过。实际URI复制保留原始账号标签；驱动Activity获焦点后读取，解析完整issuer/secret/algorithm/digits/period。真实图片复制后由系统自动授予URI读取权限（无手动grant、无debug夹具），不同UID10132/10133通过ContentResolver打开720px PNG并解码为同一URI；WRITE权限和写入被拒绝。读取发生在点击后1531ms，成功路径仅匹配本次URI才清剪贴板；测试安装、自有AVD/ADB与健康检查通过。
+
+这次扩展不是二维码原始Bitmap对照或run-as读保险库。生产provider受授权读取其私有缓存图片，是公开导出接口；记录中的privateAppFilesRead=false指未直接访问生产私有目录/保险库，不否认该合法provider读取。生产FLAG_SECURE保留，未截图生产秘密。初始完整尺寸通过实际UiAutomator可见边界核对；PNG内容通过真实接收的图片解码，二者分别验证，不声称PNG解码证明截图可见。
+
+Release严格构建13m28成功、65项release JVM单测、lint0错误18警告、工程125项与workflow语法通过；真实manifest及91依赖/10份许可正文、546原ZIP条目签名前后不变/临时私钥删除均核对。正式运行图不变，ZXing3.5.3仅加入测试驱动，enabled/disabled两种driver锁相应更新。CI现有release入口自动要求proofVersion2，不把旧smoke记录继承为新传递验收。未远端执行。
+
+不保证异常路径总能清理剪贴板；本轮release只验正常授权与原期限内读取，不继承debug的SIGKILL/到期保护为release实跑。应用锁通过UI关闭，正式账号origin未配置；用户暂缓公网账号/SMTP验收，暂无真机。未验完整release账号/恢复/系统认证、高版本、物理相机、生物识别/TalkBack和正式签名。此前c4879f…包保留为历史，新验证候选另目录，不改写旧包。证据 `evidence/release-transfer-2026-11-12/`。
