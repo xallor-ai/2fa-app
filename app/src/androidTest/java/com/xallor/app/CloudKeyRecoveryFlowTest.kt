@@ -252,6 +252,24 @@ internal class CloudKeyRecoveryChecks(private val rule: ComposeContentTestRule) 
     fun passwordPreview() {
         field("邮箱", fixture.getString("email")); field("密码", fixture.getString("password")); tap("读取云端令牌"); visible("cloud-alias")
     }
+    fun emailRecoveryPreview() {
+        tap("验证码登录"); field("邮箱", fixture.getString("email")); tap("发送验证码")
+        visible("重新发送验证码")
+        field("邮箱验证码", code()); tap("验证邮箱"); visible("使用恢复密钥")
+        assertEquals(com.xallor.app.account.RecoveryStep.UNLOCK, model().cloudRecovery.state.value.step)
+        assertTrue(model().cloudRecovery.state.value.rows.isEmpty())
+        assertTrue(model().state.value.locked); assertTrue(model().state.value.tokens.isEmpty())
+        assertNull(model().accounts.state.value.info); assertFalse(model().accounts.state.value.unlocked)
+        rule.onAllNodesWithText("恢复令牌").assertCountEquals(0)
+        val wrongRecovery="xrk1_"+WireBytes.encode(ByteArray(32) {7})
+        assertNotEquals(fixture.getString("recovery"),wrongRecovery)
+        tap("使用恢复密钥"); field("恢复密钥", wrongRecovery); tap("读取云端令牌")
+        visible("无法解密云端数据，请检查输入后重试")
+        assertEquals(com.xallor.app.account.RecoveryStep.UNLOCK, model().cloudRecovery.state.value.step)
+        assertTrue(model().cloudRecovery.state.value.rows.isEmpty())
+        field("恢复密钥", fixture.getString("recovery")); tap("读取云端令牌"); visible("cloud-alias")
+        assertEquals(com.xallor.app.account.RecoveryStep.PREVIEW, model().cloudRecovery.state.value.step)
+    }
     fun fillToken(name: String) {
         val publicSeed: Byte = when (name) { "lost-local" -> 31; "after-cloud-restore" -> 32; "after-cloud-restart" -> 33; else -> error("Unknown fixture") }
         field("服务名称", "Local Fixture"); field("账号名称", name)

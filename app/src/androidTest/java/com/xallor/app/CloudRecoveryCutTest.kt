@@ -25,6 +25,7 @@ class CloudRecoveryCutTest {
             check(context.packageName=="com.xallor.app.debug" && !context.noBackupFilesDir.resolve("vault-state").exists())
             check(RecoverySelectorFixture.state()=="legacy")
             check(InstrumentationRegistry.getArguments().getString("cloudSync") in setOf("enabled","disabled"))
+            check(InstrumentationRegistry.getArguments().getString("cloudMethod", "password") in setOf("password","email-recovery-key"))
             val fixture=JSONObject(context.filesDir.resolve("account-http-input.json").readText())
             context.getSharedPreferences("preferences",0).edit().putBoolean("app_lock",true)
                 .putString("debug_account_origin","http://127.0.0.1:${fixture.getInt("heldHeadPort")}").commit()
@@ -53,14 +54,17 @@ class CloudRecoveryCutTest {
             check(Regex("xallor-vault-[0-9a-f-]{36}").matches(alias))
             KeyStore.getInstance("AndroidKeyStore").apply {load(null);deleteEntry(alias);assertFalse(containsAlias(alias))}
             h.returnToApp();h.visible("设备密钥不可用，请从备份恢复");h.tap("知道了");h.tap("从云端恢复")
-            h.passwordPreview()
+            val method=InstrumentationRegistry.getArguments().getString("cloudMethod", "password")
+            if(method=="email-recovery-key") h.emailRecoveryPreview() else h.passwordPreview()
+            assertEquals(oldFiles,RecoveryAccountChecks.oldSnapshot(home))
             val enabled=InstrumentationRegistry.getArguments().getString("cloudSync")!="disabled"
             if(!enabled) rule.onNodeWithContentDescription("恢复后账号同步").performScrollTo().performClick()
             assertEquals(enabled,h.model().cloudRecovery.state.value.syncEnabled)
             var head:SyncHead?=null
             h.peer {api,session,_ ->head=api.syncHead(session.accessToken,session.account.scope).execute()}
             val extra=JSONObject().put("head",JSONObject(AuthJson.json.encodeToString(SyncHead.serializer(),checkNotNull(head))))
-                .put("syncEnabled",enabled)
+                .put("syncEnabled",enabled).put("method",method)
+            if(method=="email-recovery-key") extra.put("identityOnlyRejected",true).put("wrongRecoveryKeyRejected",true)
             val cut=checkNotNull(InstrumentationRegistry.getArguments().getString("recoveryCut"))
             RecoveryCutScenario.interrupt(h.context,cut,h::tap,h::pin,h::model,oldFiles,"","",UUID(0,1).toString(),UUID(0,2).toString(),
                 source="cloud",extraReady=extra,restoreAction="恢复令牌") {h.pins}

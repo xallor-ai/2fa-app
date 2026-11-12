@@ -27,6 +27,7 @@ class CloudRecoveryCutResumeTest {
             cut=checkNotNull(InstrumentationRegistry.getArguments().getString("recoveryCut"))
             ready=JSONObject(context.testEvidenceDirectory().resolve("recovery-$cut-ready.json").readText())
             assertEquals("cloud",ready.getString("recoverySource"));assertNotEquals(ready.getInt("pid"),android.os.Process.myPid())
+            assertEquals(InstrumentationRegistry.getArguments().getString("cloudMethod", "password"),ready.getJSONObject("cloud").getString("method"))
             val home=context.noBackupFilesDir;candidate=home.resolve("vault-generations").resolve(ready.getString("candidateName"))
             check(java.util.UUID.fromString(candidate.name).toString()==candidate.name)
             val old=ready.getJSONObject("oldFiles")
@@ -62,11 +63,11 @@ class CloudRecoveryCutResumeTest {
             wrapper.open(host,true) {it.fold(future::complete,future::completeExceptionally)}
         }
         h.pin();val key=future.get(15,TimeUnit.SECONDS)
-        try {CloudCutAssertions.inspect(h.context,candidate,key,head,enabled,h.fixture)} finally {key.fill(0)}
+        try {CloudCutAssertions.inspect(h.context,candidate,key,head,enabled,h.fixture,ready.getJSONObject("cloud").getString("method"))} finally {key.fill(0)}
         val marker=h.context.testEvidenceDirectory().resolve("recovery-$cut-inspected.json")
         val temporary=marker.toPath().resolveSibling(marker.name+".tmp")
         temporary.toFile().writeText(JSONObject().put("phase","recovery-$cut").put("stage","inspected").put("pid",android.os.Process.myPid())
-            .put("recoverySource","cloud").put("syncEnabled",enabled).toString())
+            .put("recoverySource","cloud").put("syncEnabled",enabled).put("method",ready.getJSONObject("cloud").getString("method")).toString())
         java.nio.file.Files.move(temporary,marker.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE)
         val started=android.os.SystemClock.elapsedRealtime()
         // Host observes a quiet window before authorizing the later UI mutation.
@@ -85,7 +86,8 @@ class CloudRecoveryCutResumeTest {
         val old=ready.getJSONObject("oldFiles")
         assertEquals(old.keys().asSequence().associateWith {old.getString(it)},RecoveryAccountChecks.oldSnapshot(h.context.noBackupFilesDir))
         h.context.testEvidenceDirectory().resolve("recovery-$cut-cloud-resume.json").writeText(JSONObject().put("passed",true)
-            .put("recoverySource","cloud").put("cut",cut).put("pid",android.os.Process.myPid()).put("previousPid",ready.getInt("pid"))
+            .put("recoverySource","cloud").put("method",ready.getJSONObject("cloud").getString("method"))
+            .put("cut",cut).put("pid",android.os.Process.myPid()).put("previousPid",ready.getInt("pid"))
             .put("restoredSyncEnabled",enabled).put("accountBundleRootSessionVerified",true).put("completeBaselineVerified",true)
             .put("actualCiphertextPreservedBeforeActivity",true).put("oldCiphertextPreserved",true)
             .put("quietWindowMillis",wait).put("continuedSync",uploaded).put("systemPins",h.pins).toString())

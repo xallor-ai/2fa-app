@@ -825,3 +825,18 @@ targeted3/34.421秒、4m5构建通过，初输入/XML/测量保留；补重启�
 GPU P2继续源级诊断：已安装37.2.13，官方该版OpenGL资源泄漏修复不等于本次GL错误已修。AOSP Android11候选pipeline swapBuffers入口GL_CHECKPOINT及宏fatal既有错误说明该栈并不独立定位错误生成处；候选源尚未与安装Build ID映射，gfxstream精确源读取未获，不推唯一根因，不新跑模拟器/盲目升级/禁硬件加速。源/许可/hash记录graphics-source，P2不关闭。
 
 详见server-admission-validation.md及evidence/server-admission-2026-11-12，43原始JUnit/最终源与运行输入/metrics/有限独立审查单独冻结。T06本地子集推进，公网SMTP/TLS与代理/长稳压力/全部安全复核仍待；用户公网环境暂缓/无真机继续遵守，完整目标active。
+
+
+## 2026-11-12—13：邮箱＋恢复密钥的云恢复提交切点与同包回归
+
+产品6c65f9…保持不变；新增邮箱切点使用真实SMTP验证码与原生UI，身份阶段必须无预览/令牌/账号安装，格式合法错误恢复密钥拒绝后才能用实际密钥预览。显式method贯穿ready/inspected/resume/host/CI，主机拒绝缺失/混用/非布尔负向证据。CloudCutAssertions按方法校验recovery保留（原assertNull仅适用于密码），加密存储密钥全值/真实解包、fixture恢复包装及密码包装均能解密完整初始云文档；没有修改生产保留策略/账号API或信任校验。
+
+初PowerShell未引用dotted -P参数导致1m1构建命令失败，未编译产品；引用后3m26首次测试编译成功未做设备执行，补方法化持久恢复密钥检查后最终2m51严格单worker测试包934515…成功。App未重建，真实backend CP54项/174文件摘要记录，4个未存在的Java/resource根显式保留不称缺JAR。
+
+API30 AOSP/非root/四核2048/实际SwiftShader八项首次全通过：邮箱disabled before194.12/after207.78、enabled before182/after131.08秒；密码disabled before168.95/after161.89、enabled before150.47/after126.86秒，总1323.15。8次预期force-stop不计JUnit成功，8个冷JUnit通过。提交前旧选择/云revision1保留，提交后冷account/root/session/完整baseline/偏好及新UI写入后revision2；六个禁止请求窗口33.486–36.908秒入口无自动同步，after四项在原冻结起点后2.029–2.958秒内强停；没有改时钟/放宽截止。
+
+同包标准云恢复两项115.269/17.073秒、flow143.91/外层199.12，PID2208→2481/10PIN通过，覆盖错误邮箱码/非法格式恢复密钥、身份不能解密、取消/Home/重建/held响应取消、邮箱及密码恢复、停同步再开与冷进程继续。独立审查的非法格式覆盖建议由当前专项另行验证，不假称错误输入能到selector切点。
+
+默认备份after控制首轮132.56秒被post-force-stop deadline拒绝，main起89712/截止101712/after95435，未保存killed_at故不推精确强停或唯一根因；清理健康通过，原始失败保留。只增加host前后uptime/耗时落盘于原断言之前，无判定/期限/ADB次序变化；诊断版默认控制131.73/冷10.638秒/PID2213→2558通过，强停观测953ms，距冻结起点3789ms、在原期限内；文档/PIN/资源清理通过。原八项inputs与诊断控制diagnostic-inputs分别冻结，不称八项已用新脚本重跑；不因复查通过关闭环境时序风险。
+
+阶段共11设备JUnit通过、9已验证切点中断与1原控制拒绝。最终工程160中159pass/1symlink权限skip，workflow三份actionlint通过、八项method×sync×cut仅配置未远端运行。原始全部日志、marker/74矩阵SHA侧车及实际密文fingerprint、源/APK/fixture CP、限定独立审查、源码和交付见android-cloud-email-cut.md/evidence/cloud-email-cut-2026-11-12。runtime临时身份/数据库不打入分享证据。当前T02只推进提交切点；响应晚到/身份切换、云损坏选择、高OS/真机、R8网络/公网、断电写满仍未全验，host GL P2不关闭，整体Goal active。

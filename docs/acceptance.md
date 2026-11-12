@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-12—13 云恢复身份与中断：** 同6c65f9…产品/934515…测试包，API30 AOSP/非root/SwiftShader实际运行密码与邮箱＋恢复密钥、同步开/关、选择提交前/后共八项，全部健康与清理通过。8次预期force-stop不计为成功JUnit，8个新PID冷JUnit通过；完整初始文档、基线、账号包/root/session/密码与恢复包装/方法对应恢复密钥保留、偏好及继续同步均核对。当前包标准云恢复2项也通过（115.269+17.073秒、外层199.12秒），含错误验证码与非法格式恢复密钥；后者不是可达selector切点。默认备份after控制首轮被原截止拒绝保留，仅补时间观测后的131.73秒执行/冷JUnit10.638秒通过，原唯一根因未证。阶段共11通过JUnit、9已验证切点中断；160工程脚本159pass/1权限skip，CI八项仅配置/语法通过，见[专项](android-cloud-email-cut.md)。不扩大为HTTP晚到/身份切换、损坏选择云恢复、真机/高OS、R8网络或完整T02。
+
 **2026-11-12 后端本地准入：** T06部分路径通过，真实安装分发JVM/CIO/SQLite/loopback Angus。48错误密码=38限流+2无效+8busy，A现有会话保持/B另登录仅得B包；原窗口内新PID仍受持久10预算。128health=119OK/9限流加ready1恰120，SQLcounter/重启一致；2条真实DATA持有174ms时第三503且0额外TCP，health200，释放后两码可验证并恢复发送。最终全server15类43项0fail/skip，3新增54.785秒；静态源码检查通过，不是SLO/公网/全安全验收，见[专项](server-admission-validation.md)。用户确认账号注销暂不首版，v0.38明确为未来；未因缺失实现误称完成。
 
 **2026-11-12 R8保护备份：** T03限定子集在API30 SwiftShader通过，8a5237…产品未改/228ebf…驱动，1项JUnit125.908秒/整体248.11秒；真实SAF导出、独立UID单文件授权/读取、OpenSSL scrypt/AES-GCM独立解密核对SHA512/8/45、原账号/别名/组/图标，删除撤销自然到期后冷缺失、错误密码/取消不恢复、正常恢复/重复拒绝及PID2265→2444→2557的冷PIN/OTP/完整URI。健康与公开文档/PIN/生产安装/自有AVD/ADB清理通过。工程159中158通过/1权限skip。**host轮产品RenderThread GL错误native crash仍P2未解，拒绝不得被软件通过覆盖**；未执行其他release-suite新driver回归/真实GPU/全release/公网/高OS，见[专项](release-backup-validation.md)。

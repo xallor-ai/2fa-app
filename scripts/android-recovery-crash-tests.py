@@ -19,7 +19,7 @@ from android_credentials import TestCredentialLease
 from android_recovery_cut import *
 from android_backend_fixture import BackendFixture
 from android_cloud_reset import cloud_state,assert_same_vault
-from android_cloud_cut import validate_quiet,validate_final
+from android_cloud_cut import validate_auth,validate_quiet,validate_final
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('recovery_device_harness',ROOT/'scripts/android-concurrent-tests.py')
@@ -32,10 +32,12 @@ def main():
     p.add_argument('--selector-state',choices=('legacy','damaged','missing'),default='legacy')
     p.add_argument('--recovery-source',choices=('backup','cloud'),default='backup')
     p.add_argument('--cloud-sync',choices=('enabled','disabled'),default='enabled')
+    p.add_argument('--cloud-method',choices=('password','email-recovery-key'),default='password')
     p.add_argument('--gpu',choices=('host','swiftshader'),default='host')
     p.add_argument('--reset-test-data',action='store_true',required=True);p.add_argument('--output',type=Path,required=True)
     args=p.parse_args();assert re.fullmatch(r'xallor_[a-zA-Z0-9_]+',args.avd)
     assert args.recovery_source=='cloud' or args.cloud_sync=='enabled','Cloud preference requires cloud source'
+    assert args.recovery_source=='cloud' or args.cloud_method=='password','Email recovery requires cloud source'
     assert args.recovery_source!='cloud' or args.selector_state=='legacy','Cloud cut currently covers real key loss only'
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);assert not any(out.iterdir())
     sdk=Path(os.environ['ANDROID_HOME']);adb=shutil.which('adb')
@@ -68,13 +70,15 @@ def main():
                     if device.worker is not None:assert device.worker.poll() is not None
                     stream=(device.output/(name+'-instrumentation.log')).open('w',encoding='utf-8');device.logs.append(stream)
                     device.worker=subprocess.Popen([adb,'-s',device.serial,'shell','am','instrument','-w','-r',
-                        '-e','recoveryCut',args.cut,'-e','selectorState',args.selector_state,'-e','cloudSync',args.cloud_sync,'-e','class','com.xallor.app.'+klass,
+                        '-e','recoveryCut',args.cut,'-e','selectorState',args.selector_state,'-e','cloudSync',args.cloud_sync,
+                        '-e','cloudMethod',args.cloud_method,'-e','class','com.xallor.app.'+klass,
                         f'{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner'],stdout=stream,stderr=subprocess.STDOUT,creationflags=harness.FLAGS)
                     return stream
                 launch('cut','CloudRecoveryCutTest' if backend else 'KeyRecoveryFlowTest')
                 ready=device.wait('ready',timeout=240 if backend else 180)
                 validate_ready(ready,args.cut,args.selector_state,args.recovery_source)
                 if backend:
+                    validate_auth(ready['cloud'],args.cloud_method)
                     assert ready['cloud']['syncEnabled']==(args.cloud_sync=='enabled')
                     cloud_scope=ready['cloud']['head']['scope']
                     cloud_initial=save('cloud-before-cut',cloud_state(backend.runtime/'device-test.db',cloud_scope))
@@ -113,10 +117,18 @@ def main():
                 assert device.worker.poll() is None
                 assert device.text('shell','pidof',PACKAGE).strip()==str(ready['pid'])
                 def uptime():return float(device.text('shell','cat','/proc/uptime').split()[0])*1000
-                validate_deadline(args.cut,before,frozen,after,uptime())
+                before_stop=uptime()
+                validate_deadline(args.cut,before,frozen,after,before_stop)
+                stop_started=time.monotonic()
                 device.text('shell','am','force-stop',PACKAGE,timeout=10)
                 assert not device.text('shell','pidof',PACKAGE,check=False).strip()
-                killed_at=uptime();validate_deadline(args.cut,before,frozen,after,killed_at)
+                killed_at=uptime()
+                # Preserve both observations even if the strict deadline rejects
+                # the run. Do not infer an earlier kill from a later PID check.
+                save('force-stop-observation',dict(beforeUptimeMillis=before_stop,afterUptimeMillis=killed_at,
+                    hostElapsedMillis=round((time.monotonic()-stop_started)*1000,3),pidGone=True,
+                    mainDeadlineMillis=frozen['mainBlockDeadlineMillis'] if frozen else None))
+                validate_deadline(args.cut,before,frozen,after,killed_at)
                 assert device.worker.wait(timeout=15)==0
                 log=(device.output/'cut-instrumentation.log').read_text(encoding='utf-8')
                 assert 'OK (1 test)' not in log and ('Process crashed' in log or 'INSTRUMENTATION_FAILED' in log)
@@ -139,6 +151,7 @@ def main():
                 launch('resume','CloudRecoveryCutResumeTest' if backend else 'RecoveryCutResumeTest')
                 if backend:
                     inspected=device.wait('inspected',timeout=120)
+                    assert inspected['method']==args.cloud_method
                     assert inspected['recoverySource']=='cloud' and inspected['syncEnabled']==(args.cloud_sync=='enabled')
                     quiet=args.cloud_sync=='disabled' or args.cut=='before'
                     if quiet:
@@ -159,6 +172,7 @@ def main():
                     if args.cut=='after':device.pull(f'files/test-evidence/{phase}-resume.png',device.output/'resume.png')
                 assert resume['passed'] and resume['pid']!=ready['pid'] and resume['previousPid']==ready['pid']
                 if backend:
+                    assert resume['method']==args.cloud_method
                     assert resume['recoverySource']=='cloud' and resume['restoredSyncEnabled']==(args.cloud_sync=='enabled')
                     assert resume['accountBundleRootSessionVerified'] and resume['completeBaselineVerified'] and resume['actualCiphertextPreservedBeforeActivity']
                     assert resume['oldCiphertextPreserved'] and resume['continuedSync']==(args.cut=='after')
@@ -216,7 +230,8 @@ def main():
     except BaseException as error:failure=type(error).__name__+': '+str(error);raise
     finally:
         receipt=dict(passed=business and not failure and not cleanup and fixture_cleanup and device is not None and device.receipt.get('passed',False),
-            failure=failure,cut=args.cut,selectorState=args.selector_state,recoverySource=args.recovery_source,cloudSyncEnabled=args.cloud_sync=='enabled',seconds=round(time.monotonic()-started,2),apkSha256=hashes,cleanupErrors=cleanup,
+            failure=failure,cut=args.cut,selectorState=args.selector_state,recoverySource=args.recovery_source,
+            cloudMethod=args.cloud_method if backend else None,cloudSyncEnabled=args.cloud_sync=='enabled',seconds=round(time.monotonic()-started,2),apkSha256=hashes,cleanupErrors=cleanup,
             fixtureCleanupApplicable=not bool(backend),fixtureRemoved=fixture_cleanup if not backend else None,testPinRemoved=lease.removed if lease else False,
             lockScreenControlsRestored=lease.controls_restored if lease else False,
             fileGateHostStopped=helper is None or helper.poll() is not None,

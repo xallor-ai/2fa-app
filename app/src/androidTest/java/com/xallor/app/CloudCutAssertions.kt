@@ -27,7 +27,8 @@ internal object CloudCutAssertions {
     }
     private fun document(value:SyncDocument) {vault(value.vault);assertEquals(setOf(UUID(0,3).toString()),value.deletedGroups)}
 
-    fun inspect(context:Context,directory:File,key:ByteArray,head:SyncHead,enabled:Boolean,fixture:JSONObject) {
+    fun inspect(context:Context,directory:File,key:ByteArray,head:SyncHead,enabled:Boolean,fixture:JSONObject,method:String) {
+        check(method in setOf("password","email-recovery-key"))
         val before=RecoveryAccountChecks.oldSnapshot(directory)
         LocalVaultRepository(directory.toPath(),key).use {repository ->
             repository.initialize();repository.readLocal().use(::vault)
@@ -64,17 +65,29 @@ internal object CloudCutAssertions {
             AccountLocalCodec.decode(checkNotNull(raw)).use {account ->
                 val session=checkNotNull(account.session);val bundle=checkNotNull(account.bundle);val root=checkNotNull(account.root)
                 assertEquals(head.scope,session.account.scope);assertEquals(head.scope,bundle.scope);assertEquals(head.scope,root.scope)
-                assertEquals(fixture.getString("email"),session.account.email);assertEquals(enabled,account.syncEnabled);assertNull(account.recovery)
+                assertEquals(fixture.getString("email"),session.account.email);assertEquals(enabled,account.syncEnabled)
+                assertEquals(method=="email-recovery-key",account.recovery!=null)
+                account.recovery?.export()?.let {saved ->
+                    val expected=fixture.getString("recovery").toCharArray()
+                    try {assertArrayEquals(expected,saved)} finally {saved.fill('\u0000');expected.fill('\u0000')}
+                }
                 // Persisted session and root must work against the actual server.
                 // Use the direct fixture port so this explicit read is not an
                 // application automatic-sync event in the proxy audit.
                 AccountClient(AccountEndpoint.loopbackForTests("http://127.0.0.1:${fixture.getInt("port")}")).use {api ->
                     val snapshot=api.syncSnapshot(session.accessToken,head.scope).execute();assertEquals(head,snapshot.head)
                     SyncEncryption.open(snapshot,root).use(::document)
+                    account.recovery?.unlock(bundle)?.use {storedRecoveryRoot ->
+                        SyncEncryption.open(snapshot,storedRecoveryRoot).use(::document)
+                    }
                     val password=fixture.getString("password").toCharArray()
                     try {AccountKeys.derivePassword(bundle.scope,bundle.password,password).use {derived ->derived.unlock(bundle).use {unwrapped ->
                         SyncEncryption.open(snapshot,unwrapped).use(::document)
                     }}} finally {password.fill('\u0000')}
+                    val recovery=fixture.getString("recovery").toCharArray()
+                    try {RecoveryKey.parse(recovery).use {it.unlock(bundle).use {unwrapped ->
+                        SyncEncryption.open(snapshot,unwrapped).use(::document)
+                    }}} finally {recovery.fill('\u0000')}
                 }
             }
         }}

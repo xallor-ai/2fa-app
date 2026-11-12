@@ -9,10 +9,24 @@ from unittest.mock import Mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from android_backend_fixture import BackendFixture
-from android_cloud_cut import validate_quiet,validate_final
+from android_cloud_cut import validate_auth,validate_quiet,validate_final
 
 
 class CloudCutWitnessTest(unittest.TestCase):
+    def test_method_and_identity_only_barriers_cannot_be_inferred_from_password_result(self):
+        validate_auth({'method':'password'},'password')
+        good=dict(method='email-recovery-key',identityOnlyRejected=True,wrongRecoveryKeyRejected=True)
+        validate_auth(good,'email-recovery-key')
+        for key in good:
+            missing=copy.deepcopy(good);del missing[key]
+            with self.assertRaises((KeyError,AssertionError)):validate_auth(missing,'email-recovery-key')
+        for key in ('identityOnlyRejected','wrongRecoveryKeyRejected'):
+            for value in (False,1,'true'):
+                bad=copy.deepcopy(good);bad[key]=value
+                with self.assertRaises(AssertionError):validate_auth(bad,'email-recovery-key')
+        for record,method in [(good,'password'),({'method':'password'},'email-recovery-key'),(good,'other')]:
+            with self.assertRaises(AssertionError):validate_auth(record,method)
+
     def audit(self,entries):return dict(events=[],requests=entries,lastRequestSequence=entries[-1]['sequence'] if entries else 0)
     def test_disabled_or_unselected_rejects_any_new_app_sync(self):
         validate_quiet(self.audit([dict(sequence=1,method='GET',path='/v1/sync/head')]),1,True)

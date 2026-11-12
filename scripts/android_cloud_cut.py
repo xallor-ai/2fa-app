@@ -1,4 +1,11 @@
 """Strict observations for app-only automatic sync and persisted cloud recovery."""
+
+def validate_auth(record,method):
+    assert method in ('password','email-recovery-key') and record['method']==method
+    if method=='email-recovery-key':
+        assert record['identityOnlyRejected'] is True and record['wrongRecoveryKeyRejected'] is True
+
+
 def validate_quiet(audit,after_sequence,disabled_or_unselected):
     events=audit['requests']
     assert audit['lastRequestSequence']>=after_sequence
