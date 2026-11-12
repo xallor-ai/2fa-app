@@ -773,3 +773,16 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 严格单worker构建3m12通过，首轮设备新流程2项native56.596/16.8s，host99.84s/外层163.8s通过；系统认证输入4+2、PID2216→2452、实读完整内容。原key-recovery同包3项host94.59s/外层149.08s回归通过，其PIN由既有shell租约预设不混称UI创建。两组系统健康、测试PIN移除/原disabled=true恢复、自有模拟器/私有ADB退出、共享设置保留通过；没有失败设备轮，无App单测/完整本地/release重跑。公开MediaStore夹具删除，缓存公开文件按原finally删除未核对返回，不宣称任意失败下全部临时字节已审计清除。
 
 详见android-recovery-pin-setup.md与evidence/recovery-pin-setup-2026-11-12，冻结源码/输入/APK/原始JUnit/proof旁证及独立结果核对分开记账。T10该路径从待验收中移出，写满/断电/其他Provider、云恢复同组合和其他OS/真机仍待；公网账号/SMTP继续按用户要求暂缓，Goal active。
+
+
+## 2026-11-12：T07分发可调度备份/受控保留和真实过程演练
+
+新增stdlib ops/server-backup.py/server_backup.py并随后端分发，init只接受空受保护本地目录、绑定源规范路径并独占发布marker；其余操作真实跨进程集合锁。直接argv调用分发lib生产维护JVM，不经batch shell；生产VACUUM INTO后只读校验/大小和SHA/JAR目录指纹，flush+独占清单发布。keep显式启用、至少1，验证全部合格记录后仅删匹配对，时钟回退保留本轮新副本；未知/孤立/pending不自动删。清理不是多文件事务；同权限恶意替换/硬件断电/ACL验证/备份加密/秘密独立备份均不在本脚本承诺。
+
+首轮策略10项记录9个错误（含Temp清理）和1权限skip，发现PythonSQLite with不会close导致Windows占用；生产与测试均closing修正。DSL vararg from+lambda构建50s失败零JUnit，改listOf；随后测试helper Path含lib/*两JUnit在启动前失败（3m9/业务未运行），改为classpath String。修正后生产进程2项34.502s/构建2m33先通过；新增错误secret keep=1不删原2份负向后，完整server14类40项0fail/skip（新2项40.297s），构建与distZip5m9通过。全Python148中147pass/1因symlink权限skip，真实双进程锁已执行，不将skip算作防链接实测。
+
+过程使用真实分发ops/生产main、CIO/SQLite及loopback SMTP公开夹具；源存活/读连接固定WAL期间备份，源后续继续昵称/密文写；保留2份，错误32byte secret备份exit1/未commit且2份不删。独立恢复服务持备份旧内容/完整密钥包，原epoch/revision实解非空同步负载；旧access/refresh/code/password拒绝，源端code/password先成功且未过期，邮箱新会话后新generation须明确确认才继续写。v1为本版建库去sync表的结构fixture，生产启动升级保留会话/包并可新写，v1归档字节不变，非旧版二进制/实际rollback。所有自有进程/输出reader按测试finally断言结束；没有OS调度器、用户公网SMTP或正式部署。
+
+最终仅文档重装/打包40s，后端ZIP ed81af…对比bdaa…仅新增ops2文件+1文档，原48文件/29JAR均不变；51payload匹配installDist。初次一致性脚本把生成pycache当分发输入而FileNotFound，未发布通过；修订单列该Sync删除缓存，代码/JAR零漂移、文档2副本变化，真实JSON通过，失败摘要保留。CI既有coreOnly check与Python discovery接纳新测试但未远端跑；Android产品不变，未重跑App/设备/core全覆盖。
+
+详见server-operations.md/evidence/server-operations-2026-11-12及另建后端运维交付目录。受限独立审查与最终记录核对单独归档，不是全仓安全认证。T07本地子集推进，正式TLS/部署/OS任务与告警、加密介质/secret独立备份、历史版升级回滚/主机灾难仍待；公网环境按用户要求暂缓，无真机，Goal active。

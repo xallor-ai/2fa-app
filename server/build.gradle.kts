@@ -1,6 +1,12 @@
 plugins { application; kotlin("jvm") }
 kotlin { jvmToolchain(17) }
 application { mainClass.set("com.xallor.server.ServerMainKt") }
+distributions.main {
+    contents {
+        from(listOf(rootProject.file("scripts/server-backup.py"), rootProject.file("scripts/server_backup.py"))) { into("ops") }
+        from(rootProject.file("docs/server-operations.md")) { into("docs") }
+    }
+}
 apply(from = rootProject.file("gradle/third-party.gradle"))
 dependencies {
     testImplementation(project(":core:crypto"))
@@ -31,5 +37,6 @@ tasks.test {
     doFirst {
         // Production-process tests execute the actual shipped jars, not test/runtime class dirs.
         systemProperty("xallor.server.classpath", layout.buildDirectory.dir("install/server/lib").get().asFile.resolve("*").path)
+        systemProperty("xallor.server.distribution", layout.buildDirectory.dir("install/server").get().asFile.absolutePath)
     }
 }
