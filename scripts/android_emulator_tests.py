@@ -27,7 +27,7 @@ def main(default_suite='local'):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reset-test-data', action='store_true', required=True)
     parser.add_argument('--offline', action='store_true', help='Disable radios for the complete local suite, check no default network, then restore controls')
-    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'auth', 'lock-sync', 'key-recovery', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
+    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'auth', 'lock-sync', 'key-recovery', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
     parser.add_argument('--allow-public-github',action='store_true',help='Explicit opt-in to public unauthenticated GitHub HTTPS for profile-lock')
     parser.add_argument('--deletion-case',choices=('before-lock','after-lock'),default='before-lock')
     parser.add_argument('--deletion-cut',choices=('before','after'),default='before')

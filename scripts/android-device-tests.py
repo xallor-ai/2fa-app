@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import time
+from invalid_backup_proof import verify_invalid_backup_proof
 from diagnostic_artifacts import permission_artifact,decode_artifact,verify_image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ PACKAGE = "com.xallor.app.debug"
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--suite", choices=("local", "manual", "copy", "about", "brand", "groups", "network", "http-close"), default="local")
+    parser.add_argument("--suite", choices=("local", "manual", "copy", "backup-invalid", "about", "brand", "groups", "network", "http-close"), default="local")
     parser.add_argument("--detail-input-mode", choices=("settled", "immediate"), default="settled")
     parser.add_argument("--app-apk", type=Path, default=ROOT / "app/build/outputs/apk/debug/app-debug.apk")
     parser.add_argument("--reset-test-data", action="store_true",
@@ -82,6 +83,7 @@ def main():
     assert "Success" in run("shell", "pm", "clear", PACKAGE), "Test data reset failed"
     run("shell", "pm", "revoke", PACKAGE, "android.permission.CAMERA")
     classes = ",".join(f"com.xallor.app.{name}" for name in ("KeystoreProtectionTest", "BackupDocumentsTest", "LocalVaultFlowTest", "GroupSearchFlowTest", "QrFramesTest", "ImportFlowTest", "PersistentUndoFlowTest", "AccountKeysDeviceTest", "LegacyMigrationFlowTest", "ManualEntryFlowTest", "BackupFlowTest"))
+    if args.suite == "backup-invalid": classes = "com.xallor.app.InvalidBackupFlowTest"
     if args.suite == "manual": classes = "com.xallor.app.ManualEntryFlowTest"
     if args.suite == "copy": classes = "com.xallor.app.LocalVaultFlowTest"
     if args.suite == "about": classes = "com.xallor.app.AboutAssetsTest,com.xallor.app.AboutFlowTest,com.xallor.app.LicenseNavigationTest,com.xallor.app.CommunityImageSaveTest"
@@ -91,6 +93,7 @@ def main():
     if args.suite == "http-close": classes = "com.xallor.app.HttpCloseLifecycleTest"
     started = time.monotonic()
     public_options = ["-e", "allowPublicGitHub", "true"] if args.suite=="http-close" else []
+    if args.suite=="backup-invalid": public_options += ["-e", "publicInvalidBackupFixture", "fresh-reset"]
     log = run("shell", "am", "instrument", "-w", "-r", *public_options, "-e", "detailInputMode", args.detail_input_mode, "-e", "class", classes,
               f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner", timeout=600)
     (output / "instrumentation.log").write_text(log, encoding="utf-8")
@@ -98,6 +101,9 @@ def main():
     match = re.search(r"OK \((\d+) tests?\)", log)
     expected = 17 if args.suite == "local" else 7 if args.suite == "about" else 2 if args.suite == "brand" else 1
     if not match or int(match[1]) != expected or "FAILURES" in log or "INSTRUMENTATION_FAILED" in log:
+        if args.suite=="backup-invalid":
+            try: collect_fixture("invalid-backup.json")
+            except Exception as error: (output/"invalid-backup.collection-error").write_text(type(error).__name__,encoding="utf-8")
         if args.suite=="http-close":
             try: collect_fixture("http-close.json")
             except Exception as error: (output/"http-close.collection-error").write_text(type(error).__name__,encoding="utf-8")
@@ -135,6 +141,9 @@ def main():
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
         raise RuntimeError(f"Device tests did not pass; inspect {output / 'instrumentation.log'}")
+    if args.suite == "backup-invalid":
+        collect_fixture("invalid-backup.json")
+        assert verify_invalid_backup_proof(json.loads((output/"invalid-backup.json").read_text(encoding="utf-8"))), "Incomplete invalid backup proof"
     if args.suite == "http-close":
         collect_fixture("http-close.json")
         assert json.loads((output/"http-close.json").read_text(encoding="utf-8"))["passed"] is True
@@ -155,6 +164,7 @@ def main():
     if args.suite == "about": images = ("about-page.png", "about-contact.png", "about-community.png", "about-community-saved.png", "about-privacy.png", "about-licenses.png", "about-license-detail.png", "about-rapid-license.png")
     if args.suite == "brand": images = ("brand-assets-light.png", "brand-assets-dark.png", "brand-detail.png", "brand-home.png")
     if args.suite == "groups": images = ("groups.png", "group-delete.png")
+    if args.suite == "backup-invalid": images = ()
     for name in images:
         collect_fixture(name)
     if args.suite in ("local", "copy", "groups"):
@@ -200,6 +210,11 @@ def main():
             assert json.loads((output / name).read_text())["passed"] is True
 
     # Force-stop really terminates the app process; Activity.recreate alone is weaker evidence.
+    # Instrumentation may terminate its target process on normal exit. Start the
+    # ordinary Activity first so the following force-stop actually kills a live app.
+    if args.suite=="backup-invalid":
+        run("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.xallor.app.MainActivity")
+    original_pid=run("shell", "pidof", PACKAGE).strip() if args.suite=="backup-invalid" else None
     run("shell", "am", "force-stop", PACKAGE)
     run("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.xallor.app.MainActivity")
     restored = False
@@ -213,10 +228,11 @@ def main():
             continue
         xml = run("shell", "cat", remote_xml)
         labels = ("advanced-user", "Example") if args.suite == "manual" else ("backup-alias", "Work")
+        if args.suite == "backup-invalid": labels = ("existing-backup-user", "incoming-backup-user")
         if args.suite == "copy": labels = ("edited-user", "GitHub")
         if args.suite == "brand": labels = ("brand-user", "GitLab")
         if args.suite == "groups": labels = ("work.alias", "other-user")
-        if args.suite == "about": labels = ("暂无令牌", "Xallor")
+        if args.suite == "about": labels = ("鏆傛棤浠ょ墝", "Xallor")
         if all(label in xml for label in labels):
             (output / "cold-start-ui.xml").write_text(xml, encoding="utf-8")
             restored = True
@@ -242,6 +258,11 @@ def main():
                "api": run("shell", "getprop", "ro.build.version.sdk").strip(),
                "device": args.serial, "apkSha256": hashes, "seconds": round(time.monotonic() - started, 2),
                "scope": "Real local APK/Keystore/groups/search/SAF backup/clipboard, durable deletion/Activity recreation/expiry. Account crypto interoperability on ART. Raster QR fixture migration commit and emulator camera permissions/frames. Application lock OFF. No official Google export, physical camera, backend, login UI or biometric claim."}
+    if args.suite == "backup-invalid":
+        reopened_pid=run("shell", "pidof", PACKAGE).strip()
+        assert original_pid and original_pid.isascii() and original_pid.isdigit() and reopened_pid.isascii() and reopened_pid.isdigit() and original_pid!=reopened_pid, "Expected distinct real app process"
+        summary.update(firstPid=original_pid,reopenedPid=reopened_pid)
+        summary["scope"]="One Android real Downloads/SAF: tampered tag, truncation, unknown envelope and authenticated unknown document rejected with unchanged ciphertext/canonical public vault; password cleared and return works. Valid control merges with existing entry, then force-stop/cold UI from distinct PID. App lock OFF, no backend, physical/other providers/disk-full/power-loss claim."
     if args.suite == "manual":
         summary["scope"] = "One Android: actual manual advanced form, validation/reset/collapse, encrypted save, Activity recreation, force-stop cold restoration and separate-process RFC OTP/URI/parameter assertions. Application lock OFF. No other local suite, backend, real camera, system-authentication or two-device claim."
     if args.suite == "copy":

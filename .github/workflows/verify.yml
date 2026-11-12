@@ -75,6 +75,8 @@ jobs:
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite groups --detail-input-mode immediate --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-groups-immediate
       - name: Advanced manual form and independent-process parameter recovery
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite manual --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-manual
+      - name: Invalid backup SAF rejection preserves existing vault and valid control
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite backup-invalid --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-invalid-backup
       - name: About dialogs clipboard and absent-handler behavior
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite about --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-about
       - name: QR expiry across actual provider process death and another UID
@@ -107,6 +109,7 @@ jobs:
             evidence/local/api30-selection-recovery/
             evidence/local/api30-groups-immediate/
             evidence/local/api30-manual/
+            evidence/local/api30-invalid-backup/
             evidence/local/api30-about/
             evidence/local/api30-qr-expiry/
             evidence/local/api30-sensitive-input/

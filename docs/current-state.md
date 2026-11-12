@@ -1,5 +1,7 @@
 # 当前工程状态
 
+备份错误路径补充：产品6c65f9…未改，新增测试dc8026…在API30通过四类损坏文件真实SAF拒绝、原密文及完整内容不变、正常控制合并和不同PID冷UI恢复。130项工程测试/CI语法通过；限定审查两项测试缺口已修，不代表写满/断电、其他Provider、锁下完整恢复或T10全部通过。见[损坏备份界面](android-invalid-backup.md)。
+
 API35补充：相同R8产品8a5237…/驱动ba7c26…在新Google APIs35 revision9专用模拟器共四轮均未获整体验收。两轮各1项native/JUnit完成，但被当前GMS/Messaging ANR拒绝；其余为磁盘启动失败和SystemUI启动健康拒绝。已停止该环境重复尝试，不将API30结果继承到高版本；实际配置、失败与限定独立复核见[API35诊断](android-api35-current.md)。
 
 最新R8补充：8a5237…在API30真实界面完成独立UID URI/PNG自动授权接收、720px图片解码、只读权限、冷进程及删除撤销1项通过。严格构建、release65项/工程125项/lint和实际包检查通过；应用锁OFF、无正式账号origin。新包另交付，不改写旧R8包；见[发布验证](release-validation.md)。

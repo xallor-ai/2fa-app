@@ -753,3 +753,12 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 同一8a5237…产品/ba7c26…驱动，新专用Google APIs35 revision9/ext13/x86_64、host GPU；四轮均overall false。首次磁盘启动退出2.19秒；请求userdata2G后有效配置被模拟器重写6GiB。2核224.61秒与4核236.97秒分别native/JUnit各1项完成，但当前GMS/Messaging ANR使健康门禁拒绝；不能称两次E2E成功。4核轮原DPI预检失败，实际硬件420，未冒充210；最后按键修改并验证的210DPI轮104.23秒在instrumentation前因SystemUI KeyguardService ANR拒绝。请求2048MiB自动提升2560，实际guest约2532xxxKiB；不把计划值当测量。
 
 四轮自有模拟器/隔离ADB已退出；原始失败、当前event与持久旧DropBox分开、配置草稿和实际快照均保留。未禁用系统包、清事件、放宽健康或业务门禁，线程/CPU/pressure不证明唯一根因。停止当前环境进一步重复尝试；T04仍待健康高版本条件和真机。独立只读窗口核对APK/事件/JUnit/配置，未确认指定材料有新增P0–P2，范围非完整代码审计或API35验收。详见android-api35-current.md与evidence/api35-current-2026-11-12。公网账号/SMTP按用户要求暂缓，无真机；完整目标active，其他本地工作继续。
+
+
+## 2026-11-12：T10损坏备份真实SAF界面与有效控制
+
+产品6c65f9…未改；新增InvalidBackupFlowTest和backup-invalid宿主/CI入口、结构化门禁5项反例。真实MediaStore Downloads/系统DocumentsUI/BackupService/Keystore/SyncJournalStore，四类tag篡改/截断/未知信封/已认证未知文档版本均错误且无恢复预览；每轮全目录密文摘要和完整规范化文档不变、密码清空、返回正常。之后合法控制实际合并，原条目与元数据完整编码一致，新密钥/参数实际读回，删除所有自有公开文件。
+
+首次错误设置ANDROID_AVD_HOME为数据目录，零instrumentation即预检失败，ADB退出。纠正后旧971eaf…native1项25.855秒完成，但版本夹具缺groups不能证明版本门禁，且宿主误认instrumentation后进程常驻导致pidof失败，overall false/73.88秒；健康通过，自有资源清理。IB1（合法合并只比标签）补完整编码，IB2（结构先失败）改从合法文档仅version变化并独立解密比对；旧弱proof缺新必需标志被拒绝。宿主先正常启动取得活PID再force-stop，全部旧失败/源快照保留。
+
+两次严格构建3m58/2m40成功；最终dc8026…测试新目录重跑native1项36.451秒、host50.66秒、外层122.52秒通过，PID2309→2361及两条目冷UI，当前系统健康/自有模拟器和私有ADB退出/宿主共享设置保留。新PID未重新逐字段解密，不冒称冷密钥oracle。130工程测试及3份workflow lint通过，CI入口未远端执行，未重跑App单测/全本地/release。独立限定源码复核IB1/IB2已关，非完整安全审计；最终结果复核单独归档。详见android-invalid-backup.md/evidence/invalid-backup-ui-2026-11-12。T10写满/断电/无锁屏PIN返回仍待验，公网账号/SMTP按要求暂缓，无真机，Goal active。
