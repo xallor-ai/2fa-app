@@ -5,6 +5,7 @@
         <package android:name="com.xallor.app" />
     </queries>
     <application>
+        <activity android:name=".BackupDocumentProbeActivity" android:exported="false" />
         <activity android:name=".ClipboardReceiverActivity" android:exported="false" />
         <service android:name=".ProbeIme" android:label="Xallor public fixture IME" android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD">

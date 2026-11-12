@@ -797,3 +797,16 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 新目录device-validated最终1项40.22s/host56.44s/外层122.45s通过，UID10132/10133、PID2269→2382→2450，4正确PIN/1错误/2取消；两个真实cancel trace均Back+Back-after-IME，无备用背景点击分支运行声明。保护ON持久性实际第三PID验证，非私有密文oracle。原OFF同产品/新驱动1项26.928s/host32.06s/外层70.75s回归通过，包括真实URI/720PNG自动grant只读接收、读取1471ms/冷进程/编辑/OTP/删除撤销。两组健康/自有模拟器ADB退出/生产安装移除、保护PIN与原disabled=true恢复，宿主共享设置不改；驱动安装允许保留。
 
 两次严格driver构建1m56/1m22，工程153中152pass/1symlink权限skip（新增5proof反例），3workflow actionlint通过，新release-lock CI步骤/上传已接而远端未执行。限定源码/RL1修正及两组原始结果由独立窗口只读核对，非全仓安全认证。源/产物/失败/成功/proof侧车/治理记录见release-lock-validation.md与evidence/release-lock-2026-11-12；单独交付同R8与最终驱动/源码/证据，旧交付不改。完整release账号网络/备份恢复、其余锁组合、API35/真机/物理生物识别和正式签名仍待；公网账号/SMTP仍按用户要求暂缓，Goal active。
+
+
+## 2026-11-12：R8应用锁ON真实便携备份与独立OpenSSL文件校验
+
+同8a5237…临时签名R8未改未重建。新增独立UID ReleaseBackupTest/非导出BackupDocumentProbeActivity、release-backup suite及6项oracle/门禁UT。真实UI导入SHA512/8/45公开URI、分组Backup/别名/图标覆盖、ON系统PIN；SAF导出后driver自己的ACTION_OPEN_DOCUMENT取得单文件授权、核对显示名有界读取，密文保存在driver自己的证据目录，不访问产品私有文件/改变FLAG_SECURE。删除先见证撤销入口再原10秒自然到期，强停新PID确认缺失；wrong密码/取消预览/正确恢复/duplicate禁止，末次新PID正确PIN/独立JavaHMAC512/完整URI参数/alias/group/icon。
+
+独立host读者只依赖hashlib.scrypt与cryptography49/OpenSSL，按公开XA LE v1/固定cost验证AAD/tag并解密实际导出文件，完整核对已知public metadata和wrong-password control，无生产BC/VaultCodec或私有库读取，不写明文。官方PyPI HTTPS首次轮子SHA锁cryptography49.0.0/cffi2.1.0/pycparser3.0，fresh项目venv only-binary+require-hashes实际安装；首次摘要非发布者认证，非移动/后端运行依赖。159工程测试158pass/1symlink权限skip，CI setup-python固定提交/3.12，两job严格安装、release-backup+上传已接；plainYAML里冒号初始syntax失败保留，block scalar修后3workflow actionlint通过，无远端CI。
+
+初driver d07c97…导出446B/9PIN等大部分流程后，在最终冷icon断言失败，native96.182/host117.94/外层220.34s：Compose value为field的accessibility sibling，XML实际bounds包含GitHub。仅文件的独立oracle另行成功，不能追认整轮。改字段bounds内可见value关联，driver228ebf…重建（1m42初/1m22修）。device-final因disk2.19s退出零测试；清理167个经逐项摘要/路径/独占打开审计的冗余缓存1389165192B，162chunks拼接字节等于保留完整zip，4installer ZIPpayload对应保留安装树，另旧坏下载；不删镜像/已装工具/AVD/源码输出证据。
+
+device-validated host轮产品PID2489 RenderThread SIGABRT（SkiaOpenGLPipeline swapBuffers GL errors，模拟器Intel Translator glPixelStorei0x501）189.84s/host110.58/native85.122拒绝；wrong/preview之后第二restore选择返回失败。当前am_crash不混旧DropBox SystemUI ANR，不证明唯一根因，不修改产品规避绘制/放宽健康。单改软件GPU配置后software-renderer日志实际GoogleSwiftShader/GLES3/Vulkan，native1项125.908/host142.86/外层248.11通过；UID10132/10133，三PID2265→2444→2557、9PIN、独立实际文件SHA15c6a231…与全部参数/metadata/wrong密码控制通过，文档删除/生产安装卸载/PIN和原disabled=true恢复/自有模拟器ADB退出/宿主共享设置保留通过。
+
+host native crash仍是未关闭P2，不因software成功称host/真机或完整T03通过。旧两release-suite不继承为新driver已回归，未重跑App/JVM/全部设备；源码/输入/原始四轮、文件子oracle/完整oracle、缓存治理/依赖元数据/有限独立审查见release-backup-validation.md和evidence/release-backup-2026-11-12。当前公共账号/SMTP按用户要求暂缓，无真机、API35未验；完整目标active。

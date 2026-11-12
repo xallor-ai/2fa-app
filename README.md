@@ -142,3 +142,16 @@ HTML 原型只使用演示数据，请勿输入真实密钥。URI / 二维码复
 - `evidence/`：本机历史执行记录，约5.4GB，可能含测试运行数据，默认仅提交目录说明；按[证据规则](evidence/README.md)单独整理。
 
 2026-10-29 从原对话工作目录迁入本项目，保持原有相对路径。
+
+
+## 独立备份文件校验工具
+
+`release-backup`及包含其oracle的完整工程脚本测试需Python3.11+和独立加密依赖；它们不进入Android/后端运行包。建议建项目内venv，再以官方PyPI轮子固定摘要安装：
+
+```powershell
+python -m venv .tools/crypto-oracle
+.tools/crypto-oracle/Scripts/python.exe -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
+.tools/crypto-oracle/Scripts/python.exe -m unittest discover -s scripts/tests -p 'test_*.py'
+```
+
+POSIX使用venv的bin/python。协议/实际文件/独立UID与当前失败及验收边界见[正式构建备份验证](docs/release-backup-validation.md)；这不等于产品、硬件或公网邮箱已完整验收。

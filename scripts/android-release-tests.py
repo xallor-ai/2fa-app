@@ -12,6 +12,7 @@ import time
 from release_proof import verify_release_proof
 from release_lock_proof import verify_release_lock_proof
 from android_credentials import TestCredentialLease
+from release_backup_oracle import verify_public_backup, verify_release_backup_proof
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = 'com.xallor.app'
@@ -26,8 +27,13 @@ def main():
     parser.add_argument('--app-apk', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reset-test-data', action='store_true')
-    parser.add_argument('--protected', action='store_true', help='Enable application lock and use real emulator PIN UI')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--protected', action='store_true', help='Enable application lock and use real emulator PIN UI')
+    modes.add_argument('--backup', action='store_true', help='Real protected SAF backup/restore and independent public-file decryption')
     args = parser.parse_args()
+    if args.backup:
+        import cryptography
+        assert cryptography.__version__ == '49.0.0', 'Install the hash-pinned independent oracle requirements'
     assert args.reset_test_data, 'Explicit dedicated-emulator test permission required'
     assert args.serial.startswith('emulator-'), 'Physical devices are refused'
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
@@ -56,12 +62,14 @@ def main():
         assert not re.search(r'\bam_(anr|crash)\s*:', log), 'Android ANR/crash invalidates acceptance'
     health('events-before.log')
     started = time.monotonic(); installed = False
-    lease = TestCredentialLease(run, '123456') if args.protected else None
-    stem = 'release-app-lock' if args.protected else 'release-smoke'
-    report = dict(passed=False, suite='release-lock' if args.protected else 'release', productionPrivateFilesRead=False,
+    lease = TestCredentialLease(run, '123456') if args.protected or args.backup else None
+    stem = 'release-backup' if args.backup else 'release-app-lock' if args.protected else 'release-smoke'
+    report = dict(passed=False, suite='release-backup' if args.backup else 'release-lock' if args.protected else 'release', productionPrivateFilesRead=False,
                   scope='Minified release local UI/Keystore persistence, independent OTP, actual URI/PNG clipboard to a focused separate UID through automatic grants; app lock disabled, no public backend, camera or biometric claim')
     if args.protected:
         report['scope']='Minified release through a separate-UID UI driver: real application-lock enable, PIN wrong/cancel/foreground/cold behavior, migration surface cleared, cancelled disable preserves policy, independently calculated public OTP. No product-private files/hooks, backend, biometric, physical device or independent ciphertext oracle.'
+    if args.backup:
+        report['scope']='Minified release protected SAF export/restore through external UID, real PIN, public-file grant/read plus independent OpenSSL scrypt/AES-GCM metadata oracle; delete/cold absence, wrong password/preview cancel/duplicates and restored cold OTP. No product-private files, backend, key-loss recovery, physical or biometric claim.'
     try:
         if lease:
             lease.acquire()
@@ -74,9 +82,9 @@ def main():
         assert 'Success' in run('install', '-r', driver_apk, timeout=120)
         assert 'Success' in run('shell', 'pm', 'clear', DRIVER)
         log = run('shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
-            DRIVER+('.ReleaseAppLockTest' if args.protected else '.ReleaseSmokeTest'), DRIVER+'/androidx.test.runner.AndroidJUnitRunner', timeout=300)
+            DRIVER+('.ReleaseBackupTest' if args.backup else '.ReleaseAppLockTest' if args.protected else '.ReleaseSmokeTest'), DRIVER+'/androidx.test.runner.AndroidJUnitRunner', timeout=300)
         (output/'instrumentation.log').write_text(log, encoding='utf-8')
-        for name in (stem+'.json', 'release-app-lock-ui.xml' if args.protected else 'release-ui.xml'):
+        for name in (stem+'.json', stem+'-ui.xml' if args.protected or args.backup else 'release-ui.xml', *(['release-export.xallor'] if args.backup else [])):
             try:
                 collect(name)
             except Exception as error:
@@ -84,9 +92,14 @@ def main():
         health('events-after.log')
         assert re.search(r'OK \(1 test\)', log) and 'FAILURES' not in log and 'INSTRUMENTATION_FAILED' not in log
         detail = json.loads((output/(stem+'.json')).read_text(encoding='utf-8'))
-        assert (verify_release_lock_proof if args.protected else verify_release_proof)(detail), 'Incomplete release proof'
+        assert (verify_release_backup_proof if args.backup else verify_release_lock_proof if args.protected else verify_release_proof)(detail), 'Incomplete release proof'
+        if args.backup:
+            exported=(output/'release-export.xallor').read_bytes()
+            assert len(exported)==detail['exportedBytes']
+            report['independentBackup']=verify_public_backup(exported)
         report.update(passed=True, tests=1, failures=0, coldStartRestored=True)
-        if args.protected: report['protectedLifecycleVerified']=True
+        if args.backup: report['portableBackupVerified']=True
+        elif args.protected: report['protectedLifecycleVerified']=True
         else: report['independentClipboardTransferVerified']=True
     except Exception as error:
         report['failure'] = f'{type(error).__name__}: {error}'

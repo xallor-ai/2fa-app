@@ -13,6 +13,12 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install independent public-backup oracle with pinned wheel hashes
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -45,6 +51,8 @@ jobs:
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release
       - name: Minified release application lock and real system PIN lifecycle
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release-lock --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release-lock
+      - name: Protected R8 portable backup through SAF and independent decryption
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release-backup --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-release-backup
       - name: Local Android suite and cold-start recovery
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite local --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-local
       - name: Clipboard producer death and same-process foreground expiry
@@ -97,6 +105,7 @@ jobs:
             evidence/local/api30-network/
             evidence/local/api30-release/
             evidence/local/api30-release-lock/
+            evidence/local/api30-release-backup/
             evidence/local/release-signing/
             evidence/local/api30-local/
             evidence/local/api30-clipboard-process/
@@ -246,6 +255,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install independent public-backup oracle with pinned wheel hashes
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
