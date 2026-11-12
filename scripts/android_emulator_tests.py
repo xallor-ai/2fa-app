@@ -27,7 +27,7 @@ def main(default_suite='local'):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reset-test-data', action='store_true', required=True)
     parser.add_argument('--offline', action='store_true', help='Disable radios for the complete local suite, check no default network, then restore controls')
-    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'auth', 'lock-sync', 'key-recovery', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
+    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
     parser.add_argument('--allow-public-github',action='store_true',help='Explicit opt-in to public unauthenticated GitHub HTTPS for profile-lock')
     parser.add_argument('--deletion-case',choices=('before-lock','after-lock'),default='before-lock')
     parser.add_argument('--deletion-cut',choices=('before','after'),default='before')
@@ -127,6 +127,7 @@ def run_suite(args, adb, emulator, output, flags):
             if args.suite == 'delete-inflight': child = ['scripts/android-delete-inflight-tests.py', '--case',args.deletion_case]
             if args.suite == 'delete-cut': child = ['scripts/android-delete-crash-tests.py', '--cut',args.deletion_cut]
             if args.suite == 'profile-lock': child = ['scripts/android-profile-lock-tests.py', '--allow-public-github']
+            if args.suite == 'key-recovery-pin-setup': child = ['scripts/android-auth-tests.py', '--setup-pin']
             if args.suite == 'key-recovery': child = ['scripts/android-auth-tests.py', '--recovery']
             elif args.suite == 'recovery-account': child = ['scripts/android-lock-sync-tests.py', '--recovery-account']
             elif args.suite == 'cloud-key-recovery': child = ['scripts/android-lock-sync-tests.py', '--cloud-key-recovery']
@@ -143,7 +144,7 @@ def run_suite(args, adb, emulator, output, flags):
                 child = ['scripts/android-sensitive-input-tests.py']
                 if args.suite == 'ime-flow': child += ['--flow-only']
             if args.app_apk:
-                assert args.suite not in ('profile', 'profile-lock', 'qr-expiry', 'account-ui', 'cloud-ui', 'auth', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'lock-sync', 'key-recovery', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), 'This suite does not support explicit APK comparison'
+                assert args.suite not in ('profile', 'profile-lock', 'qr-expiry', 'account-ui', 'cloud-ui', 'auth', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), 'This suite does not support explicit APK comparison'
                 child += ['--app-apk', str(args.app_apk.resolve())]
             if args.detail_input_mode != 'settled':
                 assert args.suite in ('local', 'copy', 'groups'), 'Immediate detail mode only applies to local/copy/groups'

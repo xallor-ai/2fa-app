@@ -67,6 +67,8 @@ jobs:
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite key-recovery --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-key-recovery
       - name: Recovered vault account login cloud edits and cold-process synchronization
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite recovery-account --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-recovery-account
+      - name: Recovery creates a new PIN through Settings and resumes protected storage
+        run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite key-recovery-pin-setup --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-recovery-pin-setup
       - name: Cloud-only key-loss recovery with real PIN and cold-process synchronization
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite cloud-key-recovery --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-cloud-key-recovery
       - name: Corrupt and missing vault selector backup and cloud recovery
@@ -104,6 +106,7 @@ jobs:
             evidence/local/api30-auth/
             evidence/local/api30-lock-sync/
             evidence/local/api30-key-recovery/
+            evidence/local/api30-recovery-pin-setup/
             evidence/local/api30-recovery-account/
             evidence/local/api30-cloud-key-recovery/
             evidence/local/api30-selection-recovery/

@@ -1,5 +1,7 @@
 # 当前工程状态
 
+无锁屏恢复补充：产品6c65f9…未改，测试faa498…在API30真实Settings创建PIN、同一恢复Activity返回、SAF恢复及不同PID完整读回2项通过；原恢复3项同包回归通过。138项工程测试/CI语法通过，测试PIN与原锁屏状态均清理恢复。新流程前置含受控API拒绝断言，不宣称全程UI-only；见[设置PIN返回专项](android-recovery-pin-setup.md)。T10写满/断电及其他设备组合仍待验。
+
 备份错误路径补充：产品6c65f9…未改，新增测试dc8026…在API30通过四类损坏文件真实SAF拒绝、原密文及完整内容不变、正常控制合并和不同PID冷UI恢复。130项工程测试/CI语法通过；限定审查两项测试缺口已修，不代表写满/断电、其他Provider、锁下完整恢复或T10全部通过。见[损坏备份界面](android-invalid-backup.md)。
 
 API35补充：相同R8产品8a5237…/驱动ba7c26…在新Google APIs35 revision9专用模拟器共四轮均未获整体验收。两轮各1项native/JUnit完成，但被当前GMS/Messaging ANR拒绝；其余为磁盘启动失败和SystemUI启动健康拒绝。已停止该环境重复尝试，不将API30结果继承到高版本；实际配置、失败与限定独立复核见[API35诊断](android-api35-current.md)。

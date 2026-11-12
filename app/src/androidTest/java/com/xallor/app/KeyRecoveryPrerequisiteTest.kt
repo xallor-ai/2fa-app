@@ -33,6 +33,11 @@ class KeyRecoveryPrerequisiteTest {
         @BeforeClass @JvmStatic fun configure() {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             check(context.packageName == "com.xallor.app.debug")
+            if (InstrumentationRegistry.getArguments().getString("setupPinReturn") == "true") {
+                check(InstrumentationRegistry.getArguments().getString("publicPinSetupFixture") == "fresh-reset")
+                check(BuildConfig.DEBUG && BuildConfig.ACCOUNT_ORIGIN.isEmpty())
+                check(context.noBackupFilesDir.listFiles().orEmpty().isEmpty())
+            }
             check(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
             check(!context.noBackupFilesDir.resolve("vault-state").exists())
             check(!context.noBackupFilesDir.resolve("key-envelope.json").exists())
@@ -101,6 +106,10 @@ class KeyRecoveryPrerequisiteTest {
             unchanged()
             tap("设置手机锁屏")
             assertTrue("Actual Android security settings must open", device.wait(Until.hasObject(By.pkg("com.android.settings")), 15000))
+            if (InstrumentationRegistry.getArguments().getString("setupPinReturn") == "true") {
+                KeyRecoveryPinSetupScenario(rule).run(model, backup, ::unchanged)
+                return
+            }
             device.pressBack(); visible("先设置手机锁屏")
             rule.activityRule.scenario.onActivity {
                 assertTrue(model.state.value.appLock); assertTrue(model.state.value.recoveryNeedsScreenLock)

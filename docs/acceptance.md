@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-12 无锁屏设置PIN返回：** T10限定子集通过，6c65f9…产品未改/faa498…测试；API30真实Keyguard无凭据、Settings UI创建PIN、同一Activity自动recheck/保留锁/清旧预览、真实SAF恢复、新库完整读回及PID2216→2452再次PIN/完整读取。2项外层163.8秒，原恢复3项149.08秒同包回归通过；两组健康/PIN和锁屏状态/自有AVD与ADB清理通过。138工程测试/三份workflow语法通过，未远端执行。前置受控API guard不计全程UI，非真机/生物/云恢复同组合/release/断电验收；详见[专项](android-recovery-pin-setup.md)。
+
 **2026-11-12 损坏备份UI：** T10限定子集通过，原产品6c65f9…/最终测试dc8026…，API30真实DocumentsUI四类损坏输入、密文与完整规范化内容不变、有效备份合并控制、原条目完整保留及不同PID冷UI；JUnit1项/整体122.52秒健康清理通过。测试P2 IB1/IB2已修，新包重新实测，旧弱fixture及宿主pidof失败不继承。130项工程测试/三份workflow lint通过，未远端执行，应用锁OFF。写满/断电、无锁屏设置PIN返回及完整release恢复仍未验，见[专项](android-invalid-backup.md)。
 
 **2026-11-12 API35诊断：** T04仍未通过。相同8a5237…/ba7c26…在Google APIs35 revision9专用AVD四轮均拒绝；中间两轮各1项native/JUnit完成，但系统ANR使外层结果为false。其余两轮未执行instrumentation，不计业务测试失败或通过。独立只读复核未确认指定材料有P0–P2错配，不代表高版本或根因验收。见[诊断记录](android-api35-current.md)。公网账号/SMTP按用户要求暂缓，无真机；继续其余本地工作。

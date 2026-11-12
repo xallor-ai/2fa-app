@@ -1,5 +1,7 @@
 # Android 文件备份与恢复
 
+无锁屏恢复补充：设置PIN后回同一恢复Activity、SAF恢复及不同PID完整读回已在API30限定通过，见[专项](android-recovery-pin-setup.md)。云路径同组合、其他系统和真机仍待验。
+
 2026-11-12补充：同一6c65f9…产品，dc8026…测试在API30完成四类损坏输入的真实SAF拒绝、现库密文/完整内容不变、合法合并控制及冷UI恢复。见[最新错误路径专项](android-invalid-backup.md)。下文API35证据属于其历史候选，不适用于当前未接受的API35诊断。
 
 ## 已实现路径

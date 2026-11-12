@@ -9,7 +9,8 @@ import re
 import shutil
 import subprocess
 import time
-from android_credentials import TestCredentialLease
+from android_credentials import TestCredentialLease, UiCredentialLease
+from pin_setup_proof import verify_pin_setup
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.xallor.app.debug"
@@ -48,12 +49,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--serial", required=True)
     parser.add_argument("--reset-test-data", action="store_true")
+    parser.add_argument("--setup-pin", action="store_true", help="Create PIN through real Settings UI during recovery, return and restore")
     parser.add_argument("--recovery", action="store_true", help="Real device-key loss, backup recovery and independent-process unlock")
     parser.add_argument("--undo", action="store_true", help="Real PIN, locked undo expiry/old callback rejection and new-process final deletion")
     parser.add_argument("--undo-window", action="store_true", help="Real PIN return and valid UI Undo within original ten seconds, followed by original expiry")
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/local/android-auth")
     args = parser.parse_args()
-    assert sum((args.recovery,args.undo,args.undo_window))<=1, 'Choose one credential scenario'
+    assert sum((args.recovery,args.undo,args.undo_window,args.setup_pin))<=1, 'Choose one credential scenario'
     if not args.serial.startswith("emulator-") or not args.reset_test_data:
         parser.error("Use a dedicated emulator and --reset-test-data; physical devices are refused.")
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
@@ -90,7 +92,7 @@ def main():
         (output/name).write_bytes(data)
         (output/(name+'.sha256')).write_text(digest+'\n', encoding='ascii')
 
-    lease = TestCredentialLease(run, TEST_PIN)
+    lease = UiCredentialLease(run, TEST_PIN) if args.setup_pin else TestCredentialLease(run, TEST_PIN)
     fixture_reset = False
     started = time.monotonic()
     summary = {"device": args.serial, "passed": False, "testPinRemoved": False, 'lockScreenControlsRestored': False,
@@ -103,7 +105,11 @@ def main():
         summary['scope'] = 'Real UI/PIN return within the production ten-second undo window, exact public credential/identity restoration; second PIN return keeps the original timestamp, natural UI expiry observed before controlled late calls; true new-process protected deletion persistence. Read-only reflection observes loaded production state. No duration override, business retry, write-in-flight kill, cloud, physical-device or independent crypto-oracle claim.'
     try:
         health('events-before.log')
-        if not args.recovery:
+        if args.setup_pin:
+            lease.prepare_ui()
+            summary["originalLockScreenDisabled"] = lease.original_disabled
+            summary["scope"] = "Actual no-credential recovery prerequisite, Settings UI creates public PIN, same Activity returns and rechecks Keyguard, real SAF and auth-per-use replacement, complete encrypted read and different-process PIN/full-data reread. No backend, cloud, biometric, physical device or full T10 claim."
+        elif not args.recovery:
             lease.acquire()
             summary['originalLockScreenDisabled'] = lease.original_disabled
         summary["api"] = run("shell", "getprop", "ro.build.version.sdk").strip()
@@ -131,15 +137,29 @@ def main():
             lease.acquire()
             summary['originalLockScreenDisabled'] = lease.original_disabled
             assert 'Success' in run('shell', 'pm', 'clear', PACKAGE)
-        log = run("shell", "am", "instrument", "-w", "-r", "-e", "class",
-                  "com.xallor.app.LockedUndoWindowFlowTest" if args.undo_window else "com.xallor.app.LockedUndoFlowTest" if args.undo else "com.xallor.app.KeyRecoveryFlowTest" if args.recovery else "com.xallor.app.SystemCredentialFlowTest",
+        setup_options = ["-e", "setupPinReturn", "true", "-e", "publicPinSetupFixture", "fresh-reset"] if args.setup_pin else []
+        log = run("shell", "am", "instrument", "-w", "-r", *setup_options, "-e", "class",
+                  "com.xallor.app.KeyRecoveryPrerequisiteTest" if args.setup_pin else "com.xallor.app.LockedUndoWindowFlowTest" if args.undo_window else "com.xallor.app.LockedUndoFlowTest" if args.undo else "com.xallor.app.KeyRecoveryFlowTest" if args.recovery else "com.xallor.app.SystemCredentialFlowTest",
                   f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner", timeout=420)
         (output / "instrumentation.log").write_text(log, encoding="utf-8")
         health('events-after-tests.log')
         match = re.search(r"OK \((\d+) tests?\)", log)
         if not match or int(match[1]) != 1 or "FAILURES" in log or "INSTRUMENTATION_FAILED" in log:
             raise RuntimeError(f"System credential test failed; inspect {output / 'instrumentation.log'}")
-        if args.undo or args.undo_window:
+        if args.setup_pin:
+            collect('key-recovery-pin-setup.json')
+            evidence = json.loads((output/'key-recovery-pin-setup.json').read_text(encoding='utf-8'))
+            run('shell', 'am', 'force-stop', PACKAGE)
+            resumed = run('shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
+                'com.xallor.app.KeyRecoveryPinSetupResumeTest', f'{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner', timeout=180)
+            (output/'resume.log').write_text(resumed, encoding='utf-8')
+            assert re.search(r'OK \(1 test\)', resumed) and 'FAILURES' not in resumed and 'INSTRUMENTATION_FAILED' not in resumed
+            collect('key-recovery-pin-setup-resume.json')
+            resumed_evidence = json.loads((output/'key-recovery-pin-setup-resume.json').read_text(encoding='utf-8'))
+            verify_pin_setup(evidence, resumed_evidence)
+            health('events-after-resume.log')
+            summary.update(passed=True, tests=2, failures=0, differentProcessRecovery=True, settingsUiPinCreation=True)
+        elif args.undo or args.undo_window:
             stem='locked-undo-window' if args.undo_window else 'locked-undo'
             collect(stem+'.json')
             evidence = json.loads((output/(stem+'.json')).read_text(encoding='utf-8'))
@@ -180,6 +200,7 @@ def main():
         summary['failure'] = type(error).__name__
         diagnostics = ('credential-flow.json', 'credential-failure.xml', 'credential-window.xml',
                        'credential-activity.txt', 'after-pin-window.xml', 'after-credential.xml') if fixture_reset else ()
+        if args.setup_pin: diagnostics = ("key-recovery-pin-setup.json", "key-recovery-pin-setup-resume.json", "key-recovery-pin-setup-window.xml") if fixture_reset else ()
         if args.recovery: diagnostics = ('key-recovery-prerequisite.json', 'key-recovery-failure.json', 'key-recovery.json', 'key-recovery-resume.json') if fixture_reset else ()
         if args.undo: diagnostics = ('locked-undo.json','locked-undo-resume.json') if fixture_reset else ()
         if args.undo_window: diagnostics = ('locked-undo-window.json','locked-undo-window-resume.json') if fixture_reset else ()
@@ -191,7 +212,7 @@ def main():
         raise
     finally:
         errors = []
-        if lease.owned:
+        if lease.owned or args.setup_pin and lease.armed:
             try:
                 run('shell', 'am', 'force-stop', PACKAGE)
             except Exception as error:

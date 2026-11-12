@@ -762,3 +762,14 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 首次错误设置ANDROID_AVD_HOME为数据目录，零instrumentation即预检失败，ADB退出。纠正后旧971eaf…native1项25.855秒完成，但版本夹具缺groups不能证明版本门禁，且宿主误认instrumentation后进程常驻导致pidof失败，overall false/73.88秒；健康通过，自有资源清理。IB1（合法合并只比标签）补完整编码，IB2（结构先失败）改从合法文档仅version变化并独立解密比对；旧弱proof缺新必需标志被拒绝。宿主先正常启动取得活PID再force-stop，全部旧失败/源快照保留。
 
 两次严格构建3m58/2m40成功；最终dc8026…测试新目录重跑native1项36.451秒、host50.66秒、外层122.52秒通过，PID2309→2361及两条目冷UI，当前系统健康/自有模拟器和私有ADB退出/宿主共享设置保留。新PID未重新逐字段解密，不冒称冷密钥oracle。130工程测试及3份workflow lint通过，CI入口未远端执行，未重跑App单测/全本地/release。独立限定源码复核IB1/IB2已关，非完整安全审计；最终结果复核单独归档。详见android-invalid-backup.md/evidence/invalid-backup-ui-2026-11-12。T10写满/断电/无锁屏PIN返回仍待验，公网账号/SMTP按要求暂缓，无真机，Goal active。
+
+
+## 2026-11-12：T10无锁屏恢复中真实Settings创建PIN返回
+
+原产品6c65f9…未改，测试faa498…新增显式setupPinReturn模式和KeyRecoveryPinSetupScenario/Resume。原前置fixture实际无Keyguard凭据且缺包装，受控API解密后晚确认/包装器拒绝及未分配检查保留；后续真实Settings Screen lock/PIN两次输入/确认/Done，同一MainActivity/ViewModel返回且onPostResume真实recheck，不手动调用刷新替代；锁仍开、旧预览清除。真实Downloads/SAF重新选择、正常恢复按钮、新Keystore保护、完整规范文档读回与旧6文件密文保留；不同PID再次PIN及完整读取。不是全程UI-only、独立crypto oracle或靠PIN输入次数认证成功。
+
+新增UiCredentialLease仅原本无凭据专用模拟器armed，通过公开PIN匹配才带--old清理/或确认未建立凭据，未知凭据拒绝，清理失败否决结果；原disabled读取并恢复。5项纯host归属/异常清理UT及3项proof反例，全工程138项通过；3份workflow actionlint通过，新入口/上传路径已接，未远端执行。受autoreview原则约束的独立窗口限定源码审查未确认P0–P2，非helper认证或全仓安全。
+
+严格单worker构建3m12通过，首轮设备新流程2项native56.596/16.8s，host99.84s/外层163.8s通过；系统认证输入4+2、PID2216→2452、实读完整内容。原key-recovery同包3项host94.59s/外层149.08s回归通过，其PIN由既有shell租约预设不混称UI创建。两组系统健康、测试PIN移除/原disabled=true恢复、自有模拟器/私有ADB退出、共享设置保留通过；没有失败设备轮，无App单测/完整本地/release重跑。公开MediaStore夹具删除，缓存公开文件按原finally删除未核对返回，不宣称任意失败下全部临时字节已审计清除。
+
+详见android-recovery-pin-setup.md与evidence/recovery-pin-setup-2026-11-12，冻结源码/输入/APK/原始JUnit/proof旁证及独立结果核对分开记账。T10该路径从待验收中移出，写满/断电/其他Provider、云恢复同组合和其他OS/真机仍待；公网账号/SMTP继续按用户要求暂缓，Goal active。
