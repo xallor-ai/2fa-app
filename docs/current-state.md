@@ -1,5 +1,7 @@
 # 当前工程状态
 
+API35补充：相同R8产品8a5237…/驱动ba7c26…在新Google APIs35 revision9专用模拟器共四轮均未获整体验收。两轮各1项native/JUnit完成，但被当前GMS/Messaging ANR拒绝；其余为磁盘启动失败和SystemUI启动健康拒绝。已停止该环境重复尝试，不将API30结果继承到高版本；实际配置、失败与限定独立复核见[API35诊断](android-api35-current.md)。
+
 最新R8补充：8a5237…在API30真实界面完成独立UID URI/PNG自动授权接收、720px图片解码、只读权限、冷进程及删除撤销1项通过。严格构建、release65项/工程125项/lint和实际包检查通过；应用锁OFF、无正式账号origin。新包另交付，不改写旧R8包；见[发布验证](release-validation.md)。
 
 UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/800dp高度共24项真实矩阵通过，首次QR从实际截图解码、登录/注册布局、复制与返回可达。只验公开夹具、应用锁OFF，不是账号业务/TalkBack/物理相机验收。当前Debug为6c65f9…；已另构建含修复的R8临时签名8a5237…并通过真实界面跨UID URI/PNG传递与冷启动，旧c4879f…包保留原范围；完整release账号/恢复/系统认证仍待验。见[布局记录](android-layout.md)。

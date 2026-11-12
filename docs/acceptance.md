@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-12 API35诊断：** T04仍未通过。相同8a5237…/ba7c26…在Google APIs35 revision9专用AVD四轮均拒绝；中间两轮各1项native/JUnit完成，但系统ANR使外层结果为false。其余两轮未执行instrumentation，不计业务测试失败或通过。独立只读复核未确认指定材料有P0–P2错配，不代表高版本或根因验收。见[诊断记录](android-api35-current.md)。公网账号/SMTP按用户要求暂缓，无真机；继续其余本地工作。
+
 ## 2026-11-12：资料锁定与真实 TLS 关闭治理
 
 修复 GitHubTransport/AccountClient 主线程回收 TLS 连接导致的异常；同步关闭接收门，后台释放自有网络资源。实际设备负向对照、真实公开 HTTPS、应用锁下迟到写回拒绝、新扫码/真实加密同步与冷 PID 读取已验。默认 c964d0…/测试8b2c3f…的 http-close、profile-lock、account-ui、auth、local 五组通过；无扩展 cf7d84…/测试dd5437…的 DEX 检查及离线17业务+1隐私诊断/冷启动通过。App 显式声明原默认图已有的协程1.11.0，修复可选模块移除后编译失效。

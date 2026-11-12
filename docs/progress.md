@@ -746,3 +746,10 @@ debug/test/lint构建8m32s成功，代理真实HTTP3/3、工程57/57及CI action
 ## 2026-11-12 R8二维码/URI真实接收补充
 
 重建含首次QR完整显示修复的R8 8a5237…，真实UI URI/PNG复制经系统自动授权交给不同UID，720px PNG解码与原URI一致、只读与冷进程/删除撤销通过。总102.36秒，release65/工程125/lint/包审计通过。未公开部署、无正式签名，不覆盖用户暂缓的公网/SMTP或真机；详细过程与边界见[发布验证](release-validation.md)。
+
+
+## 2026-11-12：API35当前R8候选环境诊断（未接受）
+
+同一8a5237…产品/ba7c26…驱动，新专用Google APIs35 revision9/ext13/x86_64、host GPU；四轮均overall false。首次磁盘启动退出2.19秒；请求userdata2G后有效配置被模拟器重写6GiB。2核224.61秒与4核236.97秒分别native/JUnit各1项完成，但当前GMS/Messaging ANR使健康门禁拒绝；不能称两次E2E成功。4核轮原DPI预检失败，实际硬件420，未冒充210；最后按键修改并验证的210DPI轮104.23秒在instrumentation前因SystemUI KeyguardService ANR拒绝。请求2048MiB自动提升2560，实际guest约2532xxxKiB；不把计划值当测量。
+
+四轮自有模拟器/隔离ADB已退出；原始失败、当前event与持久旧DropBox分开、配置草稿和实际快照均保留。未禁用系统包、清事件、放宽健康或业务门禁，线程/CPU/pressure不证明唯一根因。停止当前环境进一步重复尝试；T04仍待健康高版本条件和真机。独立只读窗口核对APK/事件/JUnit/配置，未确认指定材料有新增P0–P2，范围非完整代码审计或API35验收。详见android-api35-current.md与evidence/api35-current-2026-11-12。公网账号/SMTP按用户要求暂缓，无真机；完整目标active，其他本地工作继续。
