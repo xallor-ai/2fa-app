@@ -56,7 +56,8 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
     private val model: VaultViewModel by viewModels()
     private val sensitiveClipboard by lazy {SensitiveClipboard(applicationContext)}
-    private var authenticateOnEntry = true
+    private val entryAuthentication = EntryAuthenticationGate()
+    private var topResumed = false
     private var interfaceEpoch by mutableLongStateOf(0L)
     private var cameraPermissionPending = false
     private var cameraPermissionCallback: ((Boolean) -> Unit)? = null
@@ -83,21 +84,31 @@ class MainActivity : ComponentActivity() {
         sensitiveClipboard.onForeground()
         if (model.recoveryCommitted) { restartAfterRecovery(); return }
         model.refreshRecoveryProtection()
-        if (authenticateOnEntry) {
-            authenticateOnEntry = false
-            if (model.hasStoredVault && !model.state.value.recoveringKey) model.unlock(this)
+        tryAuthenticateOnEntry()
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity:Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        topResumed=isTopResumedActivity
+        if(isTopResumedActivity) window.decorView.post {tryAuthenticateOnEntry()}
+    }
+
+    private fun tryAuthenticateOnEntry() {
+        if(isFinishing || isDestroyed || model.recoveryCommitted) return
+        if(entryAuthentication.take(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED),topResumed)) {
+            if(model.hasStoredVault && !model.state.value.recoveringKey) model.unlock(this)
         }
     }
 
     override fun onWindowFocusChanged(hasFocus:Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if(hasFocus) sensitiveClipboard.onForeground()
+        if(hasFocus) {sensitiveClipboard.onForeground();tryAuthenticateOnEntry()}
     }
     override fun onDestroy() {sensitiveClipboard.close();super.onDestroy()}
 
     override fun onPause() {
         if (!model.authenticating && !cameraPermissionPending && !isChangingConfigurations) {
-            lockInterface(); authenticateOnEntry = true
+            lockInterface(); entryAuthentication.request()
         }
         super.onPause()
     }
@@ -105,7 +116,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         // A translucent permission dialog may pause us, but hiding the app must still lock it.
         if (cameraPermissionPending && !isChangingConfigurations) {
-            lockInterface(); authenticateOnEntry = true
+            lockInterface(); entryAuthentication.request()
         }
         super.onStop()
     }
@@ -126,7 +137,7 @@ class MainActivity : ComponentActivity() {
         // If the user leaves while that dialog is up, onStop still locks the hidden app.
         if (cameraPermissionPending) return
         if (model.authenticating) model.cancelAuthentication()
-        lockInterface(); authenticateOnEntry = true
+        lockInterface(); entryAuthentication.request()
     }
 
     private fun lockInterface() {

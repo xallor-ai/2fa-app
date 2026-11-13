@@ -58,7 +58,42 @@ abstract class ReleaseUiDriver {
     protected fun dismissKeyboard() {
         val ime = device.executeShellCommand("settings get secure default_input_method").trim().substringBefore('/')
         assertTrue("Expected a configured system IME", ime.contains('.'))
-        assertTrue("Editor must open the actual IME before Back", device.wait(Until.hasObject(By.pkg(ime)), 5000))
+        val visible=device.wait(Until.hasObject(By.pkg(ime)), 5000)
+        if(!visible) {
+            // System-service metadata only: never persist editor text, extras,
+            // surrounding text, clipboard contents, dumps or app-private files.
+            val dump=device.executeShellCommand("dumpsys input_method")
+            val flags=JSONObject()
+            Regex("\\b(mInputShown|mShowInputRequested|mInputViewStarted|mWindowVisible|mDecorViewVisible|mViewsCreated|mWindowCreated|mShowRequested|mShowExplicitlyRequested|mShowForced|mIsInteractive|mAccessibilityRequestingNoSoftKeyboard|mHaveConnection|mBoundToMethod)=(true|false)\\b")
+                .findAll(dump).forEach {flags.put(it.groupValues[1],it.groupValues[2].toBoolean())}
+            val names=Regex("\\b(mCurMethodId|mSelectedMethodId)=([A-Za-z0-9_.$/]+)").findAll(dump)
+                .associate {it.groupValues[1] to it.groupValues[2]}
+            val preference=device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
+            val editors=device.findObjects(By.pkg(app).clazz("android.widget.EditText"))
+            val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
+            val windows=org.json.JSONArray()
+            automation.windows.take(32).forEach {window ->
+                val bounds=android.graphics.Rect();window.getBoundsInScreen(bounds)
+                val root=window.root
+                windows.put(JSONObject().put("type",window.type).put("layer",window.layer)
+                    .put("bounds",bounds.toShortString()).put("rootPresent",root!=null)
+                    .put("package",root?.packageName?.toString() ?: "unavailable"))
+            }
+            val context=InstrumentationRegistry.getInstrumentation().targetContext
+            val configuration=context.resources.configuration
+            check(context.packageName=="com.xallor.device.tests")
+            val directory=context.filesDir.resolve("test-evidence").apply {check(isDirectory || mkdirs())}
+            directory.resolve("ime-precondition.json").writeText(JSONObject().put("api",android.os.Build.VERSION.SDK_INT)
+                .put("observedAfterOriginalFiveSecondWait",true).put("imePackage",if(ime.matches(Regex("[A-Za-z0-9_.]+"))) ime else "invalid")
+                .put("systemFlags",flags).put("methodIds",JSONObject(names)).put("focusedEditors",editors.count {it.isFocused})
+                .put("windows",windows).put("automationFlags",automation.serviceInfo.flags)
+                .put("keyboard",configuration.keyboard).put("hardKeyboardHidden",configuration.hardKeyboardHidden)
+                .put("keyboardHidden",configuration.keyboardHidden).put("smallestWidthDp",configuration.smallestScreenWidthDp)
+                .put("imePackageNodesAtSample",device.findObjects(By.pkg(ime)).size)
+                .put("hardwareImePreference",if(preference in setOf("0","1","null")) preference else "unknown")
+                .put("contentsRecorded",false).put("atUptimeMillis",SystemClock.elapsedRealtime()).toString())
+        }
+        assertTrue("Editor must open the actual IME before Back",visible)
         device.pressBack()
         assertTrue(device.wait(Until.gone(By.pkg(ime)), 5000))
     }

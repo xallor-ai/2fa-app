@@ -90,6 +90,10 @@ def main():
             except Exception as error:
                 (output/(name+'.collection-error')).write_text(str(error), encoding='utf-8')
         health('events-after.log')
+        if not re.search(r'OK \(1 test\)',log):
+            try: collect('ime-precondition.json')
+            except Exception as error:
+                (output/'ime-precondition.collection-error').write_text(type(error).__name__,encoding='utf-8')
         assert re.search(r'OK \(1 test\)', log) and 'FAILURES' not in log and 'INSTRUMENTATION_FAILED' not in log
         detail = json.loads((output/(stem+'.json')).read_text(encoding='utf-8'))
         assert (verify_release_backup_proof if args.backup else verify_release_lock_proof if args.protected else verify_release_proof)(detail), 'Incomplete release proof'

@@ -17,6 +17,7 @@ from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
 from android_offline import OfflineNetwork
 from android_clipboard import ClipboardSharing
+from android_ime import ImeVisibilityLease
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,6 +28,7 @@ def main(default_suite='local'):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reset-test-data', action='store_true', required=True)
     parser.add_argument('--offline', action='store_true', help='Disable radios for the complete local suite, check no default network, then restore controls')
+    parser.add_argument('--show-ime-with-hardware-keyboard',action='store_true',help='Temporarily enable on-screen IME even if the guest reports a hardware keyboard, then restore the original setting')
     parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'release', 'release-lock', 'release-backup', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
     parser.add_argument('--allow-public-github',action='store_true',help='Explicit opt-in to public unauthenticated GitHub HTTPS for profile-lock')
     parser.add_argument('--deletion-case',choices=('before-lock','after-lock'),default='before-lock')
@@ -91,6 +93,7 @@ def run_suite(args, adb, emulator, output, flags):
     started = time.monotonic()
     process = None
     offline = None
+    ime = None
     receipt = {'passed': False, 'avd': args.avd, 'gpu': args.gpu, 'memoryMiB': args.memory, 'cores': args.cores, 'suite': args.suite,'windowVisible':args.visible,
                'physicalCameraVerified': False, 'realGitHubRenameVerified': False}
     try:
@@ -114,6 +117,9 @@ def run_suite(args, adb, emulator, output, flags):
             (output/'startup-events.log').write_text(events, encoding='utf-8')
             assert not re.search(r'\bam_(anr|crash)\s*:', events), 'Unhealthy boot before APK installation'
             device('shell', 'wm', 'density', '210')
+            if args.show_ime_with_hardware_keyboard:
+                ime=ImeVisibilityLease(device,output/'ime-policy.json')
+                ime.enable()
             if args.offline:
                 offline = OfflineNetwork(device, output)
                 offline.disable()
@@ -164,6 +170,13 @@ def run_suite(args, adb, emulator, output, flags):
         receipt['failure'] = f'{type(error).__name__}: {error}'
         raise
     finally:
+        if ime is not None:
+            try:
+                ime.restore()
+                receipt['imePreferenceRestored']=ime.report.get('restored',False)
+            except Exception as error:
+                receipt['passed']=False;receipt['imePreferenceRestored']=False
+                receipt['imeRestoreFailure']=type(error).__name__
         if offline is not None:
             try:
                 offline.restore()

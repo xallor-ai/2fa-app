@@ -30,6 +30,7 @@ class ReleaseBackupTest : ReleaseUiDriver() {
     private val password="public-release-backup-password-123"
     private val filename="xallor-r8-backup-${UUID.randomUUID()}.xallor"
     private var pins=0
+    private var selectionConfirmations=0
     private fun pin() {
         find(pinSelector,20000).text="123456";device.pressEnter();pins++
         assertTrue(device.wait(Until.gone(pinSelector),20000))
@@ -55,7 +56,7 @@ class ReleaseBackupTest : ReleaseUiDriver() {
         }
         assertTrue("Portable restore differs from independent SHA512/8/45 OTP",(before..after).any { expected(it)==actual })
     }
-    private fun chooseDocument() {
+    private fun chooseDocument(confirmSelection:Boolean=false) {
         assertTrue(device.wait(Until.hasObject(By.pkg(picker)),20000))
         var file=device.wait(Until.findObject(By.pkg(picker).text(filename)),5000)
         if(file==null) {
@@ -63,7 +64,19 @@ class ReleaseBackupTest : ReleaseUiDriver() {
             device.wait(Until.findObject(By.pkg(picker).text("Downloads")),5000)?.click()
             file=device.wait(Until.findObject(By.pkg(picker).text(filename)),10000)
         }
-        assertNotNull("Public exported backup missing in actual DocumentsUI",file);file!!.click()
+        assertNotNull("Public exported backup missing in actual DocumentsUI",file)
+        // The independent reader deliberately exercises explicit selection; restores use a tap.
+        if(confirmSelection) file!!.longClick() else file!!.click()
+        // DocumentsUI may expose an explicit single-selection confirmation.
+        // Confirm only our exact named document; never treat a highlighted row as a grant.
+        val select=By.pkg(picker).res(Pattern.compile(".*:id/action_menu_select")).text("Select").enabled(true)
+        val deadline=SystemClock.elapsedRealtime()+5000
+        while(device.hasObject(By.pkg(picker)) && !device.hasObject(select) && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(50)
+        device.findObject(select)?.let {
+            assertTrue(device.hasObject(By.pkg(picker).text("1 selected")))
+            assertTrue(device.hasObject(By.pkg(picker).text(filename)))
+            it.click();selectionConfirmations++
+        }
     }
     private fun home() {text("令牌").click();find(By.pkg(app).desc("搜索账号"))}
     private fun openRestore() {text("设置").click();scrollTo("从备份恢复").click()}
@@ -80,7 +93,8 @@ class ReleaseBackupTest : ReleaseUiDriver() {
             .put("driverUid",Process.myUid()).put("appUid",info.uid).put("appDebuggable",false)
             .put("privateAppFilesRead",false).put("productionDebugHooksUsed",false).put("filename",filename)
         val config=Configurator.getInstance();val originalIdle=config.waitForIdleTimeout;config.waitForIdleTimeout=100
-        var phase="prepare";var saved=false
+        var phase="prepare";var saved=false;var primaryFailure:Throwable?=null
+        var ownedDocument:android.net.Uri?=null
         try {
             start(report,"initialLaunch");text("设置").click();assertTrue(appLockSwitch().isChecked);appLockSwitch().click()
             val until=SystemClock.elapsedRealtime()+15000
@@ -102,13 +116,21 @@ class ReleaseBackupTest : ReleaseUiDriver() {
             text("备份已保存");text("完成").click();text("release-backup-alias");report.put("protectedExportSaved",true)
             phase="independent-document-grant"
             context.startActivity(Intent(context,BackupDocumentProbeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            chooseDocument()
+            val exerciseSelection=android.os.Build.VERSION.SDK_INT>=36
+            val confirmationsBeforeIndependentRead=selectionConfirmations
+            chooseDocument(confirmSelection=exerciseSelection)
+            val independentConfirmations=selectionConfirmations-confirmationsBeforeIndependentRead
+            report.put("independentSelectionRequired",exerciseSelection)
+                .put("independentSelectionConfirmations",independentConfirmations)
+            assertEquals("Independent reader must exercise its declared selection mode",if(exerciseSelection) 1 else 0,independentConfirmations)
             val deadline=SystemClock.elapsedRealtime()+15000
             while(!BackupDocumentProbeActivity.answered && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(50)
             val uri=checkNotNull(BackupDocumentProbeActivity.selected)
             context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)!!.use {
                 assertTrue(it.moveToFirst());assertEquals(filename,it.getString(0))
             }
+            // A mismatched or unverified grant must never authorize fixture deletion.
+            ownedDocument=uri
             val bytes=context.contentResolver.openInputStream(uri)!!.use { input ->
                 val output=ByteArrayOutputStream();val block=ByteArray(8192)
                 while(true) {val n=input.read(block);if(n<0) break;check(output.size()+n<=1048576);output.write(block,0,n)}
@@ -165,16 +187,26 @@ class ReleaseBackupTest : ReleaseUiDriver() {
             find(By.pkg(app).desc("返回")).click();text("设置").click();assertTrue(appLockSwitch().isChecked)
             report.put("firstPid",originalPid).put("deletedPid",deletedPid).put("restoredPid",finalPid)
                 .put("coldRestoredOtpAndMetadata",true).put("restoredIconAndGroupVerified",true).put("appLock",true).put("passed",true)
+        } catch(error:Throwable) {
+            primaryFailure=error
+            report.put("primaryFailureType",error.javaClass.name)
+            throw error
         } finally {
             var removed=!saved
-            BackupDocumentProbeActivity.selected?.let { uri ->
+            ownedDocument?.let { uri ->
                 removed=runCatching { DocumentsContract.deleteDocument(context.contentResolver,uri) }.getOrDefault(false)
             }
-            report.put("fixtureDocumentRemoved",removed).put("systemPinInputs",pins).put("phase",phase)
-            File(out,"release-backup.json").writeText(report.toString(2))
-            try {device.dumpWindowHierarchy(File(out,"release-backup-ui.xml"))}
-            finally {config.waitForIdleTimeout=originalIdle}
-            assertTrue("Public backup document was not removed",removed)
+            val cleanupFailure=runCatching {
+                report.put("fixtureDocumentRemoved",removed).put("systemPinInputs",pins).put("phase",phase)
+                    .put("selectionConfirmations",selectionConfirmations)
+                File(out,"release-backup.json").writeText(report.toString(2))
+                device.dumpWindowHierarchy(File(out,"release-backup-ui.xml"))
+                assertTrue("Public backup document was not removed",removed)
+            }.exceptionOrNull()
+            config.waitForIdleTimeout=originalIdle
+            if(cleanupFailure!=null) {
+                if(primaryFailure!=null) primaryFailure.addSuppressed(cleanupFailure) else throw cleanupFailure
+            }
         }
     }
 }

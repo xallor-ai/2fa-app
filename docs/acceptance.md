@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-14 当前Android定向子集：** 新R8 e07b6d92…的API30/36本地复制、应用锁、独立备份共六项选定回归通过，逐项绑定21ff/5e98两驱动。App debug/release各69、工程168通过/1权限跳过；APK及91组件/10许可文本核对通过。修复原API36 foreground fast-fail；测试 owned URI误删路径和首次Select覆盖缺口已修，后者仅API36显式确认，API30普通tap。19轮12通过/7拒绝分别保留；不能用选择后的六项覆盖其余失败。API30系统picker崩溃、IME跨重启持久恢复差异、原API35/host GPU P2、完整R8网络与密钥失效恢复等仍未验收，见[专项](android-api36-entry-auth.md)。后续历史段落均属其原候选。
+
 反代部署补充（2026-11-14）：新增精确TCP代理名单与单值X-Real-IP，仅显式启用后用于独立客户端IP配额；默认/非名单忽略伪造头。真实两个源绑定客户端→本地代理→生产分发JVM的复现与修复通过；回归还定位并消除Message-ID与EHLO隐式本机反向DNS等待，未放宽SMTP超时/容量。完整server51项通过，新后端ZIP独立交付，见[代理身份与邮件](proxy-client-address.md)。非NGINX/公网SMTP或App/R8验收。
 
 选择记录云恢复补充（2026-11-13）：同6c65f9…产品/bd7989…测试包，legacy/damaged/missing×密码/邮箱恢复密钥×同步开关×提交前后24组合通过，另标准云恢复2项和默认备份冷1项通过。共27成功JUnit/25有效切点中断，保留2次拒绝与1次未完成boot；指定旧密文保持、可读旧root/prior不被选用。见[选择记录专项](android-cloud-selector-cut.md)，完整T02及R8/公网/高OS/真机未闭合。

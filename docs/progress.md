@@ -858,3 +858,12 @@ API30 AOSP/非root/四核2048/实际SwiftShader八项首次全通过：邮箱dis
 首完整51中50pass/1原SMTP等待失败9m32，后续定向/计数/线程栈定位MESSAGE-ID生成中的getCanonicalHostName反向DNS（accepted0/held0/http pending）。只加mail.from后连接已2但DATA0，第二栈定位SMTPTransport EHLO主机名反向DNS。明确mail.from=规范化发件地址与mail.smtp.localhost=其域，原3s/4500ms/生产5s/容量2不变；定向1m13绿held88ms，最终加真实Message-ID域与两EHLO问候名断言。未假称DNS失败均已消除，远端SMTP解析/STARTTLS/证书/认证不变，发件域仅语法校验，供应商及所有权另验。
 
 最终完整server17类51项零fail/error/skip（新增8/旧43）2m46，held61ms，distZip成功。新包ff0efabe…/31445485B，51文件与安装一致；26依赖/14许可及mail sources校验通过。原失败/两DNS栈/输入/最终JUnit保留，诊断异常类/状态/线程帧无locals，不写验证码/认证材料；所有者线程栈包含运行元数据，非全量秘密扫描。新source/runtime28lib及有限源/终态独立复核见evidence/proxy-admission-2026-11-13；不冒充Android原包重测或NGINX/TLS公网投递。T06/T07仅本地子集推进，整体Goal、host GL P2、R8/高OS真机/外部条件保持未完成。
+
+
+## 2026-11-14：Android16前台认证与新R8定向回归
+
+完整AOSP API36 rev2/ext17新隔离AVD，SwiftShader/4核/非root；不改旧API35环境、不禁包或清事件。默认IME四轮未满足真实键盘窗口断言，诊断仅保存筛选元数据；增加显式可逆偏好选项与5项工程用例，原5秒窗口断言不变。旧8a包受保护备份返回时实际AuthService先拒绝Caller foreground、后收到top-resumed，构成真实产品红证据。MainActivity改为保留pending到RESUMED且top-resumed，top回调post重检；原离开锁定/取消和Keystore逐次认证不变。Gate4项新增，debug/release各69通过；严格构建6m13、lint0错误18警告、实际APK/91组件10许可文本通过。新临时签名e07b6d92…、546原始payload entries保留、测试密钥删除。
+
+新包首picker失败被旧finally覆盖，修主异常保留、严格文件名校验后owned URI清理；独立审查确认旧误删路径，未制造实际误删。独立读取强制选择分支改为阶段内局部计数，API36必须1、API30普通tap必须0。API30强制长按轮DocumentsUI closed-cursor native crash拒绝，普通tap回归成功不关闭此P2。最终e07产品六项选定实测（两驱动逐条绑定）API30/36备份、锁、URI/PNG本地全部通过，native合310.435秒/外层593.55秒，两备份均9PIN/3PID/独立OpenSSL/完整恢复。本阶段19设备轮12通过7拒绝全部保留，另两项新包备份通过不重复算六项范围。工程169中168通过1宿主symlink权限跳过；错误aapt路径与GBK汇总失败也保留。
+
+IME仅证明结束即时读回；API36某轮恢复0后下轮原值1，跨重启持久性不明，单列T11继续诊断，不假称永久恢复。两个失败公开夹具未取得可验证URI而保留，不清扫公共目录。源审/终态审查范围和APK/driver/源快照见evidence/api36-2026-11-14，精确结果见android-api36-entry-auth.md。后端ff0efabe…未重建/重测，保持其原51项边界；未继承其他Debug云恢复为新R8通过。整体Goal与完整R8网络/密钥失效矩阵、原API35/host GPU、真机/无障碍/运维等未闭合，公网SMTP按用户要求暂缓，账号注销为后续功能。未公开上线或商店发布。
