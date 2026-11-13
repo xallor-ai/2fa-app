@@ -117,6 +117,14 @@ def run_suite(args, adb, emulator, output, flags):
             (output/'startup-events.log').write_text(events, encoding='utf-8')
             assert not re.search(r'\bam_(anr|crash)\s*:', events), 'Unhealthy boot before APK installation'
             device('shell', 'wm', 'density', '210')
+            if args.suite in ('release','release-lock','release-backup'):
+                # Before creating any test PIN, establish an awake, unsecured UI.
+                # A pre-existing credential is refused rather than dismissed.
+                verified=device('shell','locksettings','verify')
+                assert 'Lock credential verified successfully' in verified, 'Release suite requires an empty original credential'
+                device('shell','input','keyevent','KEYCODE_WAKEUP')
+                device('shell','wm','dismiss-keyguard')
+                receipt['unsecuredScreenPreparedBeforeCredential']=True
             if args.show_ime_with_hardware_keyboard:
                 ime=ImeVisibilityLease(device,output/'ime-policy.json')
                 ime.enable()

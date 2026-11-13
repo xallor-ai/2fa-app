@@ -1,0 +1,90 @@
+# R8 Account Network Implementation Plan
+
+> **For agentic workers:** Use superpowers:executing-plans task by task. Only the already-authorized independent review chat may review in parallel; no concurrent Gradle/AVD. Steps use checkbox syntax for tracking.
+
+**Goal:** Verify configured R8 account, encrypted sync and cancellation through ordinary UI against a real production JVM and local SMTP, preserving default product TLS policy.
+
+**Architecture:** A new dedicated AOSP API30 AVD receives an ephemeral system CA before the product is installed. After unroot, an independent UID drives the configured release through a local TLS forwarding proxy; a host-owned bridge supplies only real SMTP messages to that driver's temporary files. TLS environment tests precede business tests and never substitute for them.
+
+**Tech Stack:** Kotlin/Android UIAutomator/JUnit4, Python3.12 stdlib TLS and cryptography49 from `scripts/requirements-crypto.txt`, JDK17 production ServerMain/CIO/SQLite/Angus SMTP, existing Gradle strict locks and R8.
+
+**Spec:** `docs/superpowers/specs/2026-11-14-r8-account-network-design.md`.
+
+## Global Constraints
+
+- UI contract: `outputs/当前产品与UI规范.md` v0.38; no account deletion in first release.
+- minSdk30, targetSdk36, compileSdk37; normal production HTTPS/default trust/hostname checks remain.
+- No public domain/SMTP tests or deployment/store publication. Only owned emulator/server/processes and generated `.test` identities.
+- Root is permitted only for the new trust environment bootstrap, before product installation; acceptance adb UID must be2000 and product non-debuggable.
+- No product-private file reads, debug hooks, CA embedded in release, trusting all certificates, relaxed health/timeouts or event clearing.
+- Source, each actual APK/driver, runtime and evidence are separately hashed; historical tests stay with their original artifacts.
+
+## Task 1: Default-trust environment with real TLS controls
+
+**Files:** Create `scripts/android_release_tls.py`, `scripts/tests/test_android_release_tls.py`, `device-tests/src/main/java/com/xallor/device/tests/TlsEnvironmentTest.kt`; modify `device-tests/src/main/AndroidManifest.xml` to add INTERNET only to the driver.
+
+**Interfaces:** `system_ca_path(subject_hash: str) -> str` accepts exactly8 lowercase hex characters and returns `/system/etc/security/cacerts/<hash>.0`. `create_certificates(directory: Path) -> CertificateSet` creates one trusted root, a valid IP-SAN127.0.0.1 leaf, a wrong-SAN leaf and an unrelated-root leaf; all private keys stay in the owned runtime directory. `TlsFixture` binds only127.0.0.1 and exposes `port`, `set_certificate(mode)`, `counts()` and `close()`; modes are `valid`, `wrong-san`, `untrusted`.
+
+- [ ] Write and run semantic tests before implementation:
+
+```python
+def test_target_cannot_escape_the_system_ca_directory(self):
+    for value in ('../x', 'abcd.0', 'ABCDEF12', '', '123456789'):
+        with self.assertRaises(ValueError): system_ca_path(value)
+    self.assertEqual('/system/etc/security/cacerts/1234abcd.0', system_ca_path('1234abcd'))
+```
+
+Also use real Python TLS sockets to require a valid trusted chain/SAN success and wrong-SAN/untrusted-root failures. The proxy backend is a separately bound local HTTP endpoint; certificate failures must not increment its forwarded request count.
+
+Run `python -B -m unittest discover -s scripts/tests -p test_android_release_tls.py -v`, retain red then green. Generate certificates with cryptography; SHA256 signatures, BasicConstraints CA/leaf correct, IPAddress SAN for127.0.0.1, validity limited to the acceptance period. Derive Android's old subject-name filename using a verified OpenSSL-compatible hash, and verify the actual Android trust result rather than accepting the filename alone.
+
+- [ ] Create a new AVD named `xallor_tls_api30` from the installed complete default x86_64 image. Record image/engine/config hashes. Boot with `-writable-system -no-snapshot -no-window -gpu swiftshader -memory 2048 -cores 4`; no other emulator/build may run.
+- [ ] Install only the independent driver and first demonstrate the generated unknown CA is rejected. Force-stop the driver between trust/certificate changes. Record only error class/status and certificate SHA256, not key bytes.
+- [ ] Verify no product package is installed, use root only to remount the owned system overlay and copy the generated root to an absent exact CA path, chmod0644. Refuse an existing filename. Record every bootstrap change. Unroot, wait for the same device and assert `id -u == 2000`.
+- [ ] Through adb reverse owned mappings, run `TlsEnvironmentTest` using normal `HttpsURLConnection`: valid trust succeeds; wrong SAN and unrelated issuer fail. Require current system health and cleanup. Hash original SDK system images again after shutdown; reject any base-image drift. Preserve failures and stop business progression if the environment cannot prove all controls.
+
+The preflight proof schema includes `bootstrapRootUsed`, `acceptanceAdbUid`, productInstalledDuringBootstrap=false, chain/hostname results, independent backend forwarded counts, image hashes and resource cleanup. It must explicitly label itself environment-only.
+
+## Task 2: Production service, SMTP and bounded control bridge
+
+**Files:** Extend `scripts/android_release_tls.py`; create `scripts/tests/test_release_account_bridge.py`, `scripts/android-release-account-tests.py`; reuse installed distribution `server/build/install/server` or the frozenff0e ZIP with exact SHA rather than AndroidAccountHarness.
+
+**Interfaces:** `AccountFixture.start(runtime: Path) -> FixtureEndpoints` returns TLS18443 mapping metadata, bound backend/SMTP ports and a host-only control capability. `deliver_driver_message(case_id: str, sequence: int, email: str, purpose: str, code: str)` writes a single-use message only under the driver's own `files/account-bridge/` through run-as driver. `close()` independently attempts mapping removal, process termination, listener closure and transient-material deletion; one failure must not skip the rest.
+
+- [ ] First test duplicate sequence, wrong case/email/purpose, late delivery, oversized message and malformed path rejection. The bridge accepts only an existing pending request; no arbitrary paths. Test with temporary driver-owned directories and actual file replacement, not source-string matching.
+- [ ] Fork the production entry with generated32-byte secret, owned SQLite database, bind127.0.0.1 and explicit fixture-only `XALLOR_SMTP_STARTTLS=false`, `XALLOR_ALLOW_LOCAL_SMTP=true`, SMTP host127.0.0.1. The receiver implements real SMTP/MIME and provides the actual recipient/code/purpose. Do not claim SMTP TLS or public delivery.
+- [ ] Forward TLS requests faithfully to this production HTTP service. Preserve real status/body semantics and size bounds. Support holding an actual received server response behind a host-owned barrier; do not replace auth/sync replies with fake success JSON. Log only safe method/route identifiers, counts and body digests, never credentials or full query/body.
+- [ ] Native driver requests a code through UI, then writes a pending bridge descriptor with case/sequence/email/purpose. Host retrieves the matching real SMTP message and sends it to the driver's private one-time slot. Native consumes exactly once and clears the slot. Cleanup clears all driver bridge files even after assertion failure; runtime and private keys are excluded from evidence exports.
+- [ ] Exercise the full fixture in host integration tests: real production registration and stored-session restart; actual SMTP flow and TLS forwarding; forwarded bytes/status unchanged. These tests validate the fixture and do not count as Android release UI success.
+
+## Task 3: Configured R8 UI and sync matrix
+
+**Files:** Create `device-tests/src/main/java/com/xallor/device/tests/ReleaseAccountDriver.kt`, `ReleaseAccountUiTest.kt`, `ReleaseAccountSyncTest.kt`, `ReleaseAccountCancelTest.kt`; extend the explicit release account host runner. Product source changes only if a real defect is reproduced, with its own red/green evidence.
+
+- [ ] Build a new candidate, preserving e07 and its original scope:
+
+```powershell
+. ./scripts/dev.ps1
+./gradlew.bat --dependency-verification strict --no-daemon --no-parallel --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' '-Pkotlin.compiler.execution.strategy=in-process' '-PaccountOrigin=https://127.0.0.1:18443' :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease :device-tests:assembleDebug
+python scripts/prepare-release-test.py --output evidence/local/r8-account-signing
+```
+
+Audit the actual signed APK manifest/permissions, release runtime legal texts and unchanged signature payload; record BuildConfig source/input origin and artifact SHA. This is a fixture-origin candidate, not a public production endpoint configuration.
+
+- [ ] Drive ordinary UI: initial settings→登录/注册→创建账号, fill邮箱/验证码/密码 from the real bridge, keep account sync default ON, save the visible recovery material through the normal copy UI. Create a public manual TOTP and group, observe cloud-copy list and an independent authenticated client reading/decrypting the committed payload. Assert actual OTP/issuer/account/group metadata; never read the product sandbox.
+- [ ] Exit/login using password; force-stop only the product and require a different PID with actual persisted account/OTP UI. Restart the real production JVM with the same database/secret and repeat authenticated read. Explicitly turn sync OFF, change local data and prove no upload; cloud copies remain and the separate clearing control is still required.
+- [ ] Exercise code login with a wrong code negative, a real new delivered code, and the required cloud-data password/recovery-key unlock. Wrong unlock/cancel must not show cloud tokens; correct saved key may restore. Email identity alone must not be reported as successful decryption.
+- [ ] Through UI edit/delete cloud entries and clear cloud with real reauthentication. Verify generation/epoch behavior through a separate authenticated client, and that old grant/in-flight operations cannot resurrect cleared copies.
+- [ ] Hold a real response, leave/Home/logout/change account, then release it: require no old sensitive surface or cross-identity writes. App lock stays per-operation and the existing wrong/cancel/PID checks are retained. Use actual Android PIN UI when required; no shell credential bypass.
+- [ ] Force a fresh product PID/connection before certificate-mode negative tests. Unknown issuer and trusted wrong SAN must fail from the same APK while proxy HTTP-forward count stays unchanged. Restore valid certificate and verify a legitimate retry succeeds. No app trust/cleartext switch is allowed.
+
+Each group writes a redacted proof with exact product/driver hashes, case ID, native JUnit, backend independent checks and all cleanup results. A failed group stays failed; no automatic retry or timeout extension.
+
+## Task 4: Workflow and evidence governance
+
+**Files:** Modify `.github/workflows/verify.yml`, `docs/release-validation.md`, `docs/acceptance.md`, `docs/current-state.md`, `docs/progress.md`; add the targeted runbook `docs/release-account-validation.md`.
+
+- [ ] Add an explicit local TLS release-account job only after its native setup has worked. Preserve strict dependency verification, legal/manifest gates and system health rejection. Do not label static actionlint as executed remote CI.
+- [ ] Run the relevant Python tests and actual configured R8 matrix, then the unchanged local/lock/backup regressions appropriate to that new APK. Bind every result to its own hashes; previous e07 success does not transfer to the configured candidate.
+- [ ] Independent read-only review checks trust/bootstrap scope, absence of product hooks, real service/SMTP usage, identity cancellation assertions, code/material log hygiene and exact evidence. Fix confirmed issues before freezing.
+- [ ] Export source with source-package manifest, APK and server artifacts, redacted validation archive, checksum manifest and precise limitations. Public deployment, physical biometrics/camera, higher-OS/APEX trust and remote CI remain explicitly unverified until their own actual tests occur; whole Goal is not complete based on this plan alone.

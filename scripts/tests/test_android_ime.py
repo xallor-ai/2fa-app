@@ -9,6 +9,7 @@ class ImeLeaseTest(unittest.TestCase):
    state=[initial];calls=[]
    def device(*args):
     calls.append(args)
+    if args==('shell','sync'):return ''
     if args==('shell','settings','get','secure','show_ime_with_hard_keyboard'):return state[0]
     if args[:4]==('shell','settings','put','secure'):
      state[0]=args[-1]

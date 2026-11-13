@@ -867,3 +867,12 @@ API30 AOSP/非root/四核2048/实际SwiftShader八项首次全通过：邮箱dis
 新包首picker失败被旧finally覆盖，修主异常保留、严格文件名校验后owned URI清理；独立审查确认旧误删路径，未制造实际误删。独立读取强制选择分支改为阶段内局部计数，API36必须1、API30普通tap必须0。API30强制长按轮DocumentsUI closed-cursor native crash拒绝，普通tap回归成功不关闭此P2。最终e07产品六项选定实测（两驱动逐条绑定）API30/36备份、锁、URI/PNG本地全部通过，native合310.435秒/外层593.55秒，两备份均9PIN/3PID/独立OpenSSL/完整恢复。本阶段19设备轮12通过7拒绝全部保留，另两项新包备份通过不重复算六项范围。工程169中168通过1宿主symlink权限跳过；错误aapt路径与GBK汇总失败也保留。
 
 IME仅证明结束即时读回；API36某轮恢复0后下轮原值1，跨重启持久性不明，单列T11继续诊断，不假称永久恢复。两个失败公开夹具未取得可验证URI而保留，不清扫公共目录。源审/终态审查范围和APK/driver/源快照见evidence/api36-2026-11-14，精确结果见android-api36-entry-auth.md。后端ff0efabe…未重建/重测，保持其原51项边界；未继承其他Debug云恢复为新R8通过。整体Goal与完整R8网络/密钥失效矩阵、原API35/host GPU、真机/无障碍/运维等未闭合，公网SMTP按用户要求暂缓，账号注销为后续功能。未公开上线或商店发布。
+
+
+## 2026-11-14：测试IME恢复治理与R8网络实施设计
+
+上轮即时restore0后下次启动1的差异，在无App安装的受控探针再次观察到（退出前即时0、下一冷1）；另原helper真实release锁46.680/97.58秒通过后却冷0，因此未认定必现或单一根因。三个早期throwaway probe命令/离线残留错误拒绝并保留，后续每cold boot独立ADB。新增4个协议UT先红，增强restore固定3秒离散采样/观测改写立即拒绝/sync/再次读回，未动真实IME5秒断言或产品业务deadline。原5+新增4共9通过21.102秒；最终工程173中172通过1宿主symlink权限skip28.821秒。
+
+增强首实际锁轮16.332/70.55秒失败：XML完全为SystemUI锁屏，0PIN。保留该拒绝，runner为三个release suite新增“创建测试PIN前verify原无凭据、WAKEUP/dismiss命令”前置，未知凭据不处理。新wrapper只锁用例实跑：same e07/5e98 native41.043/outer92.67，13样本3.109秒sync；三个不同bootID probe原1→基线0→业务恢复0→冷0→恢复外层1→冷1，健康/PIN/锁屏控制/自有AVD及ADB退出均过。字段明确离散采样和sync，不保证任意Android断电。App/backend均未重建/修改，原API35、host GPU及其他验收范围保持。详见android-ime-persistence.md和evidence/ime-persistence-2026-11-14。
+
+独立只读窗口同时给出R8网络代码映射：e07无accountOrigin；release只能HTTPS/系统信任；debug私有输入harness不可冒充R8。新增明确spec/plan：先专用AOSP30系统CA环境正/负控制（root仅引导、业务UID2000），再配置新R8、独立UID真实UI、生产ServerMain/SQLite/loopback SMTP及真实暂停响应故障。产品信任/cleartext/hostname/交互不改，公网按要求暂缓；计划不是已实施或完整目标验收。接下来按计划推进，不以此治理小项替代整体交付。
