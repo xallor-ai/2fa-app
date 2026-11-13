@@ -41,6 +41,7 @@ $env:XALLOR_SMTP_PORT = '587'
 | `XALLOR_SERVER_SECRET_FILE` | 必填，恰好 32 字节 |
 | `XALLOR_BIND` / `XALLOR_PORT` | `127.0.0.1` / `8787`；测试可用端口 0 |
 | `XALLOR_TRUST_TLS_PROXY` | `false`；非回环绑定必须显式设置 `true`，仅供可信 TLS 反向代理内网 |
+| `XALLOR_CLIENT_IP_PROXIES` | 默认空；最多32个逗号分隔的精确IPv4/IPv6字面量，非空必须同时显式声明TLS代理。仅这些TCP对端可提供单个 `X-Real-IP`，不接受CIDR/主机名/zone/端口或多跳链 |
 | `XALLOR_SMTP_HOST` / `XALLOR_SMTP_PORT` | 主机必填，端口默认 587 |
 | `XALLOR_SMTP_FROM` | `support@xallor.com`；部署方必须有该发件域授权 |
 | `XALLOR_SMTP_USER` / `XALLOR_SMTP_PASSWORD` | 可同时省略，配置时必须成对；真实服务通常需要 |
@@ -112,3 +113,27 @@ Schema 当前为 user_version 2，首次启动建立，v1 在单个事务中升�
 具体执行结果见 `docs/progress.md` 和 `evidence/`；写了测试不代表已通过。Android 账号 UI、远端 CI、真实邮件、TLS 部署、同步与第二台设备恢复未被这些测试覆盖。
 
 依赖固定为 Ktor 3.6.1、SQLite JDBC 3.54.1.0、Angus Mail 2.0.5、BC 1.83。服务端依赖图含 Kotlin 2.3.21 运行时，而项目编译插件为 2.2.21；需以构建和运行结果证明兼容，不把固定版本称作已完成漏洞或许可证审计。
+
+
+## 反向代理的客户端限流身份
+
+默认继续按TCP对端限流，忽略客户端自行传入的X-Real-IP、X-Forwarded-For和Forwarded。仅XALLOR_TRUST_TLS_PROXY=true不会自动信任任何转发头。后端部署在同机代理后时，可设置XALLOR_CLIENT_IP_PROXIES=127.0.0.1；IPv6连接需显式加入::1。名单必须是实际直接连接后端的代理地址，不能写最终用户地址或任意网络范围。
+
+匹配名单的对端若提供X-Real-IP，要求恰好一个有效IP字面量，IPv6和IPv4映射形式规范化后用于所有IP预算。非法/多值返回400 invalid_client_address/no-store；缺失头仍按代理TCP地址计数，便于内部health探针，但用户流量若忘记配置该头仍会共享代理配额。全局预算仍生效，不是放大总容量的开关。
+
+代理必须覆盖输入头，不能沿用用户提供的值。例如单机NGINX的location内：
+
+```nginx
+proxy_pass http://127.0.0.1:8787;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For "";
+proxy_set_header Forwarded "";
+```
+
+仅示例客户端身份传递，完整TLS、请求限制、网络隔离和运维还需部署方配置。如果代理之前还有负载均衡器，须另外验证其真实对端信任配置；应用不解析多跳链。将本机loopback列为信任代理也意味着同机进程拥有该身份声明权，后端端口必须限制访问。声明代理并不验证TLS真的存在，也不完成公网验收。
+
+依据：[NGINX反代头配置](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy)、[RFC7239信任边界](https://www.rfc-editor.org/rfc/rfc7239.html)。本工程只消费显式名单对端的单值X-Real-IP，不声称实现RFC7239 Forwarded解析。
+
+邮件会话显式使用已验证发件地址的域作为Message-ID及EHLO身份，避免邮件发送前隐式推导宿主canonical主机名；不关闭SMTP目标DNS、STARTTLS或服务器证书校验。实际供应商对EHLO/发件域的策略仍需公网验收。详见[代理及邮件回归](proxy-client-address.md)。
+
+发件域仅经语法规范化，不代表已验证域所有权、DNS记录或邮件供应商策略。2026-11-14本地新配置/SMTP身份修复的完整server51项通过，精确产物与失败保留见proxy-client-address.md。

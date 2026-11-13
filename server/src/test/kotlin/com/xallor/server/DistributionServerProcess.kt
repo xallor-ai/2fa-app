@@ -7,7 +7,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.*
 
 /** Shared owned process for actual installed production JAR tests. */
-internal class DistributionServerProcess(database: Path, secret: Path, smtp: Int): AutoCloseable {
+internal class DistributionServerProcess(database: Path, secret: Path, smtp: Int, proxyEnvironment:Map<String,String> = emptyMap()): AutoCloseable {
+    init {require(proxyEnvironment.keys.all {it in setOf("XALLOR_TRUST_TLS_PROXY","XALLOR_CLIENT_IP_PROXIES")})}
     private val output=ByteArrayOutputStream()
     private val distribution=Path.of(System.getProperty("xallor.server.distribution"))
     private val executable=Path.of(System.getProperty("java.home"),"bin",if(System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java").toString()
@@ -19,6 +20,7 @@ internal class DistributionServerProcess(database: Path, secret: Path, smtp: Int
             environment().putAll(mapOf("XALLOR_DATABASE" to database.toString(),"XALLOR_SERVER_SECRET_FILE" to secret.toString(),
                 "XALLOR_SMTP_HOST" to "127.0.0.1","XALLOR_SMTP_PORT" to smtp.toString(),"XALLOR_SMTP_FROM" to "support@example.test",
                 "XALLOR_SMTP_STARTTLS" to "false","XALLOR_ALLOW_LOCAL_SMTP" to "true","XALLOR_BIND" to "127.0.0.1","XALLOR_PORT" to "0"))
+            environment().putAll(proxyEnvironment)
         }.start()
     private val reader=Thread({process.inputStream.use { input ->
         val bytes=ByteArray(2048)

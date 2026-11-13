@@ -127,7 +127,25 @@ class ServerAdmissionProcessTest {
                 val futures=listOf("slot-a@example.test","slot-b@example.test").map { email ->
                     executor.submit<HttpResponse<String>> {api.json("POST","/v1/auth/email/start",EmailStart(email,EmailPurpose.REGISTER))}
                 }
-                assertTrue(entered.await(3,TimeUnit.SECONDS),"Two real SMTP DATA deliveries must be held")
+                val bothEntered=entered.await(3,TimeUnit.SECONDS)
+                if(!bothEntered) report("smtp-precondition-rejected",buildJsonObject {
+                    put("acceptedConnections",inbox.acceptedConnections);put("held",held.get());put("pendingData",entered.count)
+                    put("receiverFailureKinds",buildJsonArray {inbox.failureKinds.forEach {add(it)}})
+                    put("httpStates",buildJsonArray {futures.forEach {future ->
+                        add(if(!future.isDone) "pending" else runCatching {"status:"+future.get().statusCode()}.getOrElse {it.javaClass.name})
+                    }})
+                })
+                if(!bothEntered) {
+                    val reports=Path.of("build/reports/admission-pressure")
+                    Files.writeString(reports.resolve("smtp-client-stacks.log"),Thread.getAllStackTraces().entries
+                        .filter {(_,frames)->frames.any {it.className.startsWith("com.xallor.server.ApiClient") || it.className.startsWith("java.net.")}}
+                        .joinToString("\n\n") {(thread,frames)->thread.name+"\n"+frames.joinToString("\n") {it.toString()}})
+                    val suffix=if(System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+                    val dump=ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","jcmd$suffix").toString(),main.process.pid().toString(),"Thread.print")
+                        .redirectErrorStream(true).redirectOutput(reports.resolve("smtp-server-stacks.log").toFile()).start()
+                    if(!dump.waitFor(5,TimeUnit.SECONDS)) {dump.destroyForcibly();assertTrue(dump.waitFor(5,TimeUnit.SECONDS))}
+                }
+                assertTrue(bothEntered,"Two real SMTP DATA deliveries must be held")
                 assertEquals(2,inbox.acceptedConnections)
                 val third=api.json("POST","/v1/auth/email/start",EmailStart("slot-c@example.test",EmailPurpose.REGISTER))
                 failure(third,503,"mail_unavailable");assertEquals(2,held.get());assertEquals(2,inbox.acceptedConnections)
@@ -136,7 +154,10 @@ class ServerAdmissionProcessTest {
                 assertTrue(heldMillis<4500,"Release must precede the unchanged 5-second SMTP timeout")
                 holding.set(false);release.countDown()
                 val challenges=futures.map {AuthJson.json.decodeFromString<ChallengeReply>(it.get(10,TimeUnit.SECONDS).ok())}
-                val codes=listOf(inbox.receive(),inbox.receive()).associateBy {it.recipient}
+                val delivered=listOf(inbox.receive(),inbox.receive())
+                assertTrue(delivered.all {it.messageIdDomain=="example.test"},"Message-ID must use configured sender domain")
+                assertTrue(inbox.helloNames.size==2 && inbox.helloNames.all {it=="example.test"},"EHLO must use configured sender domain")
+                val codes=delivered.associateBy {it.recipient}
                 listOf("slot-a@example.test","slot-b@example.test").forEachIndexed { i,email ->
                     val verified=AuthJson.json.decodeFromString<EmailVerified>(api.json("POST","/v1/auth/email/verify",EmailVerify(challenges[i].challengeId,codes.getValue(email).code)).ok())
                     assertNotNull(verified.registration)

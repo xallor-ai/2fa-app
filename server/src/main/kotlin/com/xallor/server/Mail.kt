@@ -29,6 +29,10 @@ class SmtpMailSender(private val config: SmtpSettings) : MailSender {
         if (!permits.tryAcquire()) throw ApiError(503,"mail_unavailable")
         try {
             val properties = Properties().apply {
+                // Message-ID generation otherwise discovers a canonical local
+                // host name before SMTP connect/read timeouts can apply.
+                setProperty("mail.from",AccountInput.email(config.sender))
+                setProperty("mail.smtp.localhost",AccountInput.email(config.sender).substringAfterLast('@'))
                 setProperty("mail.smtp.host",config.host); setProperty("mail.smtp.port",config.port.toString())
                 setProperty("mail.smtp.starttls.enable",config.startTls.toString())
                 setProperty("mail.smtp.starttls.required",config.startTls.toString())

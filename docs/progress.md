@@ -849,3 +849,12 @@ API30 AOSP/非root/四核2048/实际SwiftShader八项首次全通过：邮箱dis
 初1m39编译291e518…包在故障注入前保存按钮显示失败71.5/native10.235秒、0PIN，保留。只修测试点击前滚动/350ms布局稳定前置，保留10s等待和最终显示/启用断言、一次业务点击；1m23编译bd7989…，所有成功用例同包。前14项通过后，missing/email/on/before在ready后pm path ADB exit1，112.61s，未启动helper。未记原stdout/stderr故不推唯一根因；仅将查询前移至launch前、有界落盘输出/状态并严格拒绝，无重试或判据期限变化。后10项独立path-inputs绑定；会话丢失时有一轮仅boot无receipt/无PIN记录，核对进程全无后仅补余三项，原记录留存。
 
 24组合全部通过、总3271.95秒，24冷JUnit+24有效切点中断分别记账。标准云恢复2项104.286/13.718秒（flow133.75/外层190.77），默认备份after冷1项8.921秒（外层109.27）均通过。阶段共27成功JUnit/25有效切点中断、2拒绝和1未完成boot；实际健康/PIN/文档/进程清理各自核对。164工程163pass/1明确symlink权限skip，24项CI配置和actionlint通过但无远端执行；静态16模块无边界问题。源输入三版/174后端文件/原始marker和SHA/查询诊断/限定独立审查及候选见android-cloud-selector-cut.md与evidence/cloud-selector-cut-2026-11-13。仅指定旧路径fingerprints，不泛称全目录零写入；生产加密API不是独立crypto oracle。R8网络/高OS真机/公网/host GL P2、晚到身份切换和其他锁组合仍未完成，Goal active。
+
+
+## 2026-11-13—14：显式反代客户端IP与真实SMTP初始化阻塞修复
+
+审计发现原TCP remoteAddress使全部代理用户共享120/min；真实127.0.0.2/.3源TCP→JDK代理覆盖用户伪造头→安装ServerMain JVM旧实现200预期/429实际失败，1m16红。新增ClientAddressPolicy精确IP名单/配置显式TLS声明，默认或非名单不信任headers，单X-Real-IP字面量规范化，不解析XFF/Forwarded/主机名/CIDR/zone，缺头内部probe按peer。首次5UT+1process绿1m33；额外两真实过程验证默认/非名单旋转伪造头预算不绕过、可信非法/重复头400/no-store。
+
+首完整51中50pass/1原SMTP等待失败9m32，后续定向/计数/线程栈定位MESSAGE-ID生成中的getCanonicalHostName反向DNS（accepted0/held0/http pending）。只加mail.from后连接已2但DATA0，第二栈定位SMTPTransport EHLO主机名反向DNS。明确mail.from=规范化发件地址与mail.smtp.localhost=其域，原3s/4500ms/生产5s/容量2不变；定向1m13绿held88ms，最终加真实Message-ID域与两EHLO问候名断言。未假称DNS失败均已消除，远端SMTP解析/STARTTLS/证书/认证不变，发件域仅语法校验，供应商及所有权另验。
+
+最终完整server17类51项零fail/error/skip（新增8/旧43）2m46，held61ms，distZip成功。新包ff0efabe…/31445485B，51文件与安装一致；26依赖/14许可及mail sources校验通过。原失败/两DNS栈/输入/最终JUnit保留，诊断异常类/状态/线程帧无locals，不写验证码/认证材料；所有者线程栈包含运行元数据，非全量秘密扫描。新source/runtime28lib及有限源/终态独立复核见evidence/proxy-admission-2026-11-13；不冒充Android原包重测或NGINX/TLS公网投递。T06/T07仅本地子集推进，整体Goal、host GL P2、R8/高OS真机/外部条件保持未完成。

@@ -20,7 +20,8 @@ import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ServerConfig(val database: Path, val secretFile: Path, val smtp: SmtpSettings, val host: String = "127.0.0.1",
-    val port: Int = 8787, val trustedTlsProxy: Boolean = false) {
+    val port: Int = 8787, val trustedTlsProxy: Boolean = false, clientIpProxies:String="") {
+    val clientAddresses=ClientAddressPolicy.configured(trustedTlsProxy,clientIpProxies)
     init {
         require(port in 0..65535) { "Invalid server port" }
         require(host.matches(Regex("[A-Za-z0-9.:-]{1,253}"))) { "Invalid bind address" }
@@ -41,12 +42,14 @@ class ServerConfig(val database: Path, val secretFile: Path, val smtp: SmtpSetti
                 SmtpSettings(requireNotNull(env["XALLOR_SMTP_HOST"]) { "Set XALLOR_SMTP_HOST" },
                     (env["XALLOR_SMTP_PORT"] ?: "587").toInt(),env["XALLOR_SMTP_FROM"] ?: "support@xallor.com",
                     env["XALLOR_SMTP_USER"],env["XALLOR_SMTP_PASSWORD"],flag("XALLOR_SMTP_STARTTLS",true),flag("XALLOR_ALLOW_LOCAL_SMTP",false)),
-                env["XALLOR_BIND"] ?: "127.0.0.1",(env["XALLOR_PORT"] ?: "8787").toInt(),flag("XALLOR_TRUST_TLS_PROXY",false))
+                env["XALLOR_BIND"] ?: "127.0.0.1",(env["XALLOR_PORT"] ?: "8787").toInt(),flag("XALLOR_TRUST_TLS_PROXY",false),
+                env["XALLOR_CLIENT_IP_PROXIES"] ?: "")
         }
     }
 }
 
-class XallorServer(private val service: AccountService, host: String = "127.0.0.1", port: Int = 0) : Closeable {
+class XallorServer(private val service: AccountService, host: String = "127.0.0.1", port: Int = 0,
+    private val clientAddresses:ClientAddressPolicy = ClientAddressPolicy.configured(false)) : Closeable {
     private val stopped = AtomicBoolean(false)
     private val syncRequests = java.util.concurrent.atomic.AtomicLong()
     internal val syncRequestCount: Long get() = syncRequests.get()
@@ -87,7 +90,7 @@ class XallorServer(private val service: AccountService, host: String = "127.0.0.
     }
     override fun close() { if (stopped.compareAndSet(false,true)) server.stop(500,2000) }
     private suspend fun syncSafe(call: ApplicationCall, action: suspend () -> Unit) { syncRequests.incrementAndGet(); safe(call,action) }
-    private fun ip(call: ApplicationCall) = call.request.local.remoteAddress
+    private fun ip(call: ApplicationCall) = clientAddresses.resolve(call.request.local.remoteAddress,call.request.headers.getAll("X-Real-IP"))
     private suspend fun syncPayload(action: suspend ()->Unit) {
         if(!payloadSlots.tryAcquire()) throw ApiError(503,"busy")
         try { action() } finally { payloadSlots.release() }
@@ -155,7 +158,7 @@ fun main(args: Array<String>) {
     val raw = config.readSecret()
     val secrets = try { ServerSecrets(raw) } finally { raw.fill(0) }
     val store = AccountStore(config.database,secrets)
-    val server = XallorServer(AccountService(store,secrets,SmtpMailSender(config.smtp)),config.host,config.port)
+    val server = XallorServer(AccountService(store,secrets,SmtpMailSender(config.smtp)),config.host,config.port,config.clientAddresses)
     val port = server.start()
     Runtime.getRuntime().addShutdownHook(Thread { server.close(); store.close(); secrets.close() })
     println("Xallor server ready on ${config.host}:$port")

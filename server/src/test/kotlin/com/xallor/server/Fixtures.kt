@@ -18,14 +18,18 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** A loopback SMTP receiver, exercising the real Angus transport and MIME bytes. */
 internal class SmtpInbox(private val beforeDataReply: (() -> Unit)? = null) : Closeable {
-    data class Received(val recipient: String, val code: String, val text: String)
+    data class Received(val recipient: String, val code: String, val text: String, val messageIdDomain:String)
     private val listener = ServerSocket(0,20,InetAddress.getByName("127.0.0.1"))
     private val stopped = AtomicBoolean(false)
     val rejectData = AtomicBoolean(false)
     private val messages = LinkedBlockingQueue<Received>()
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val accepted = AtomicInteger()
+    private val failures = ConcurrentLinkedQueue<String>()
+    private val greetings = ConcurrentLinkedQueue<String>()
     val acceptedConnections get() = accepted.get()
+    val failureKinds get() = failures.toList()
+    val helloNames get() = greetings.toList()
     private val executor = Executors.newCachedThreadPool { Thread(it,"test-smtp").apply { isDaemon=true } }
     val port get() = listener.localPort
     val sender = SmtpMailSender(SmtpSettings("127.0.0.1",port,"support@example.test",startTls=false,allowLocalPlaintext=true))
@@ -50,7 +54,7 @@ internal class SmtpInbox(private val beforeDataReply: (() -> Unit)? = null) : Cl
                 while (true) {
                     val line = reader.readLine() ?: break
                     when {
-                        line.startsWith("EHLO") || line.startsWith("HELO") -> reply("250 localhost")
+                        line.startsWith("EHLO") || line.startsWith("HELO") -> {greetings.add(line.substringAfter(' '));reply("250 localhost")}
                         line.startsWith("MAIL FROM:") || line.startsWith("RCPT TO:") || line == "RSET" -> reply("250 OK")
                         line == "DATA" -> {
                             reply("354 Continue")
@@ -62,7 +66,8 @@ internal class SmtpInbox(private val beforeDataReply: (() -> Unit)? = null) : Cl
                             }
                             val message = MimeMessage(Session.getInstance(Properties()),data.toString().toByteArray(Charsets.ISO_8859_1).inputStream())
                             val text = message.content as String
-                            messages.put(Received(message.allRecipients.single().toString(),Regex("code: ([0-9]{6})").find(text)!!.groupValues[1],text))
+                            messages.put(Received(message.allRecipients.single().toString(),Regex("code: ([0-9]{6})").find(text)!!.groupValues[1],text,
+                                message.messageID.orEmpty().substringAfterLast('@').removeSuffix(">")))
                             beforeDataReply?.invoke()
                             reply(if (rejectData.get()) "550 Rejected by test receiver" else "250 Accepted")
                         }
@@ -71,7 +76,7 @@ internal class SmtpInbox(private val beforeDataReply: (() -> Unit)? = null) : Cl
                     }
                 }
             }
-        } catch (_: Exception) { /* An intentional TLS/connection failure may close the fixture socket. */ }
+        } catch (error: Exception) { failures.add(error.javaClass.name) }
         finally { sockets -= socket }
     }
     fun receive(): Received = checkNotNull(messages.poll(10,TimeUnit.SECONDS)) { "No SMTP message received" }
