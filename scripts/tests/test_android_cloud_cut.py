@@ -9,10 +9,23 @@ from unittest.mock import Mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from android_backend_fixture import BackendFixture
-from android_cloud_cut import validate_auth,validate_quiet,validate_final
+from android_cloud_cut import validate_auth,validate_selector_recovery,validate_quiet,validate_final
 
 
 class CloudCutWitnessTest(unittest.TestCase):
+    def test_selector_readability_proof_rejects_wrong_state_missing_fields_and_nonboolean_claims(self):
+        for state in ('legacy','damaged','missing'):
+            good=dict(selectorState=state,readableLegacyVerified=state!='legacy',readablePriorVerified=state=='missing')
+            validate_selector_recovery(good,state)
+            for key in good:
+                bad=copy.deepcopy(good);del bad[key]
+                with self.assertRaises((AssertionError,KeyError)):validate_selector_recovery(bad,state)
+            for key in ('readableLegacyVerified','readablePriorVerified'):
+                for value in (not good[key],int(good[key]),str(good[key])):
+                    bad=copy.deepcopy(good);bad[key]=value
+                    with self.assertRaises(AssertionError):validate_selector_recovery(bad,state)
+            with self.assertRaises(AssertionError):validate_selector_recovery(good,'other')
+
     def test_method_and_identity_only_barriers_cannot_be_inferred_from_password_result(self):
         validate_auth({'method':'password'},'password')
         good=dict(method='email-recovery-key',identityOnlyRejected=True,wrongRecoveryKeyRejected=True)

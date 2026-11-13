@@ -23,11 +23,10 @@ class CloudRecoveryCutTest {
         @JvmStatic @BeforeClass fun configure() {
             val context=InstrumentationRegistry.getInstrumentation().targetContext
             check(context.packageName=="com.xallor.app.debug" && !context.noBackupFilesDir.resolve("vault-state").exists())
-            check(RecoverySelectorFixture.state()=="legacy")
             check(InstrumentationRegistry.getArguments().getString("cloudSync") in setOf("enabled","disabled"))
             check(InstrumentationRegistry.getArguments().getString("cloudMethod", "password") in setOf("password","email-recovery-key"))
             val fixture=JSONObject(context.filesDir.resolve("account-http-input.json").readText())
-            context.getSharedPreferences("preferences",0).edit().putBoolean("app_lock",true)
+            context.getSharedPreferences("preferences",0).edit().putBoolean("app_lock",RecoverySelectorFixture.state()=="legacy")
                 .putString("debug_account_origin","http://127.0.0.1:${fixture.getInt("heldHeadPort")}").commit()
         }
     }
@@ -45,15 +44,19 @@ class CloudRecoveryCutTest {
                     api.writeSnapshot(session.accessToken,SyncEncryption.prepare(document,root,head.version),session.account.scope).execute()
                 }
             }
-            rule.onNodeWithContentDescription("添加令牌").performClick();h.tap("手动输入");h.pin()
+            val selectorState=RecoverySelectorFixture.state()
+            rule.onNodeWithContentDescription("添加令牌").performClick();h.tap("手动输入");if(selectorState=="legacy") h.pin()
             h.fillToken("lost-local");h.tap("保存令牌");rule.awaitHomeToken("lost-local")
             val home=h.context.noBackupFilesDir;val oldModel=h.model()
-            h.device.pressHome();h.waitFor {oldModel.state.value.locked && !oldModel.state.value.busy}
+            h.device.pressHome();h.waitFor {!oldModel.state.value.busy && (selectorState!="legacy" || oldModel.state.value.locked)}
             val oldFiles=RecoveryAccountChecks.oldSnapshot(home)
             val alias=JSONObject(home.resolve("key-envelope.json").readText()).getString("alias")
             check(Regex("xallor-vault-[0-9a-f-]{36}").matches(alias))
-            KeyStore.getInstance("AndroidKeyStore").apply {load(null);deleteEntry(alias);assertFalse(containsAlias(alias))}
-            h.returnToApp();h.visible("设备密钥不可用，请从备份恢复");h.tap("知道了");h.tap("从云端恢复")
+            if(selectorState=="legacy") {
+                KeyStore.getInstance("AndroidKeyStore").apply {load(null);deleteEntry(alias);assertFalse(containsAlias(alias))}
+                h.returnToApp();h.visible("设备密钥不可用，请从备份恢复");h.tap("知道了")
+            } else CloudSelectionCutFixture.makeUnreadable(h,rule)
+            h.tap("从云端恢复")
             val method=InstrumentationRegistry.getArguments().getString("cloudMethod", "password")
             if(method=="email-recovery-key") h.emailRecoveryPreview() else h.passwordPreview()
             assertEquals(oldFiles,RecoveryAccountChecks.oldSnapshot(home))

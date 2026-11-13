@@ -6,6 +6,12 @@ def validate_auth(record,method):
         assert record['identityOnlyRejected'] is True and record['wrongRecoveryKeyRejected'] is True
 
 
+def validate_selector_recovery(record,state):
+    assert state in ('legacy','damaged','missing') and record['selectorState']==state
+    assert record['readableLegacyVerified'] is (state!='legacy')
+    assert record['readablePriorVerified'] is (state=='missing')
+
+
 def validate_quiet(audit,after_sequence,disabled_or_unselected):
     events=audit['requests']
     assert audit['lastRequestSequence']>=after_sequence

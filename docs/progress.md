@@ -840,3 +840,12 @@ API30 AOSP/非root/四核2048/实际SwiftShader八项首次全通过：邮箱dis
 默认备份after控制首轮132.56秒被post-force-stop deadline拒绝，main起89712/截止101712/after95435，未保存killed_at故不推精确强停或唯一根因；清理健康通过，原始失败保留。只增加host前后uptime/耗时落盘于原断言之前，无判定/期限/ADB次序变化；诊断版默认控制131.73/冷10.638秒/PID2213→2558通过，强停观测953ms，距冻结起点3789ms、在原期限内；文档/PIN/资源清理通过。原八项inputs与诊断控制diagnostic-inputs分别冻结，不称八项已用新脚本重跑；不因复查通过关闭环境时序风险。
 
 阶段共11设备JUnit通过、9已验证切点中断与1原控制拒绝。最终工程160中159pass/1skip（非verbose原日志未命名跳过项），workflow三份actionlint通过、八项method×sync×cut仅配置未远端运行。原始全部日志、marker/八矩阵64个SHA侧车（全阶段合计84个）及实际密文fingerprint、源/APK/fixture CP、限定独立审查、源码和交付见android-cloud-email-cut.md/evidence/cloud-email-cut-2026-11-12。runtime临时身份/数据库不打入分享证据。当前T02只推进提交切点；响应晚到/身份切换、云损坏选择、高OS/真机、R8网络/公网、断电写满仍未全验，host GL P2不关闭，整体Goal active。
+
+
+## 2026-11-13：云恢复选择记录损坏/丢失的完整24组合
+
+产品6c65f9…未变。新增androidTest CloudSelectionCutFixture，damage/missing旧root及prior保持真实未保护alias可解密，系统UI先展示prior再移除pointer；新Activity拒绝回退并调用生产setLock(false)验证拒绝关锁，非开关触摸。冷进程同时核对retained selector、指定旧密文、实际旧root/prior解密、完整新云文档/账号/基线/偏好与继续同步。
+
+初1m39编译291e518…包在故障注入前保存按钮显示失败71.5/native10.235秒、0PIN，保留。只修测试点击前滚动/350ms布局稳定前置，保留10s等待和最终显示/启用断言、一次业务点击；1m23编译bd7989…，所有成功用例同包。前14项通过后，missing/email/on/before在ready后pm path ADB exit1，112.61s，未启动helper。未记原stdout/stderr故不推唯一根因；仅将查询前移至launch前、有界落盘输出/状态并严格拒绝，无重试或判据期限变化。后10项独立path-inputs绑定；会话丢失时有一轮仅boot无receipt/无PIN记录，核对进程全无后仅补余三项，原记录留存。
+
+24组合全部通过、总3271.95秒，24冷JUnit+24有效切点中断分别记账。标准云恢复2项104.286/13.718秒（flow133.75/外层190.77），默认备份after冷1项8.921秒（外层109.27）均通过。阶段共27成功JUnit/25有效切点中断、2拒绝和1未完成boot；实际健康/PIN/文档/进程清理各自核对。164工程163pass/1明确symlink权限skip，24项CI配置和actionlint通过但无远端执行；静态16模块无边界问题。源输入三版/174后端文件/原始marker和SHA/查询诊断/限定独立审查及候选见android-cloud-selector-cut.md与evidence/cloud-selector-cut-2026-11-13。仅指定旧路径fingerprints，不泛称全目录零写入；生产加密API不是独立crypto oracle。R8网络/高OS真机/公网/host GL P2、晚到身份切换和其他锁组合仍未完成，Goal active。

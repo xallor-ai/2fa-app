@@ -3,12 +3,48 @@ import copy
 from pathlib import Path
 import sys
 import unittest
+import subprocess
+from unittest.mock import Mock,call
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from android_recovery_cut import *
 
 
 class RecoveryCutWitnessTest(unittest.TestCase):
+    def test_path_query_is_once_per_package_and_saves_nonzero_diagnostics_before_failure(self):
+        good=subprocess.CompletedProcess([],0,b'package:/data/app/~~abc/test-123/base.apk\n',b'')
+        run=Mock(return_value=good);save=Mock()
+        self.assertEqual('/data/app/~~abc/test-123/base.apk:/data/app/~~abc/test-123/base.apk',resolve_apk_classpath(run,save))
+        self.assertEqual([call('shell','pm','path',PACKAGE,check=False),call('shell','pm','path',PACKAGE+'.test',check=False)],run.call_args_list)
+        run=Mock(return_value=subprocess.CompletedProcess([],1,b'',b'Package manager rejected path query'));save=Mock()
+        with self.assertRaises(AssertionError):resolve_apk_classpath(run,save)
+        self.assertEqual(1,run.call_count);self.assertEqual(1,save.call_count)
+        name,data=save.call_args.args
+        self.assertEqual('apk-path-app',name);self.assertEqual(1,data['exitCode']);self.assertIn('rejected',data['stderr'])
+
+    def test_path_query_rejects_invalid_success_or_oversize_output_with_bounded_saved_data(self):
+        for stdout,stderr in [(b'package:/tmp/untrusted.apk\n',b''),(b'package:/data/app/x/base.apk\n'*300,b''),(b'package:/data/app/x/base.apk\n',b'e'*4097)]:
+            run=Mock(return_value=subprocess.CompletedProcess([],0,stdout,stderr));save=Mock()
+            with self.assertRaises(AssertionError):resolve_apk_classpath(run,save)
+            self.assertEqual(1,run.call_count);data=save.call_args.args[1]
+            self.assertLessEqual(len(data['stdout']),4096);self.assertLessEqual(len(data['stderr']),4096)
+            self.assertEqual(len(stdout),data['stdoutBytes']);self.assertEqual(len(stderr),data['stderrBytes'])
+
+    def test_cloud_selector_repair_still_requires_poison_or_missing_established_generation_and_retained_record(self):
+        for state in ('damaged','missing'):
+            ready,held,before=self.fixture(state=state)
+            ready['recoverySource']='cloud'
+            ready['cloud']=dict(syncEnabled=False,head=dict(enabled=True,requiresConfirmation=False,
+                scope=dict(accountId='11111111-1111-4111-8111-111111111111',vaultId='22222222-2222-4222-8222-222222222222'),
+                version=dict(generation='33333333-3333-4333-8333-333333333333',epoch=1,revision=1)))
+            validate_ready(ready,'before',state,'cloud');validate_before(ready,held,before)
+            bad=copy.deepcopy(before);del bad['candidateFiles']['retained-selection.bin']
+            with self.assertRaises(AssertionError):validate_before(ready,held,bad)
+            bad=copy.deepcopy(ready);bad['oldWrapperRequiresAuthentication']=True
+            with self.assertRaises(AssertionError):validate_ready(bad,'before',state,'cloud')
+            bad=copy.deepcopy(ready);bad['cloud']['head']['enabled']=False
+            with self.assertRaises(AssertionError):validate_ready(bad,'before',state,'cloud')
+
     def fixture(self,cut='before',state='legacy'):
         candidate='44444444-4444-4444-8444-444444444444'
         rows={'key-envelope.json':'a'*64,'vault-state/state.bin':'b'*64}

@@ -37,10 +37,7 @@ class CloudRecoveryCutResumeTest {
                 MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") {"%02x".format(it)}}
             assertEquals(saved.keys().asSequence().associateWith {saved.getString(it)},actual)
             assertTrue(saved.has("account.bin"))
-            assertEquals(if(cut=="before") home else candidate,VaultLocations(home.toPath()).current().directory.toFile())
-            val oldAlias=JSONObject(home.resolve("key-envelope.json").readText()).getString("alias")
-            val newAlias=JSONObject(candidate.resolve("key-envelope.json").readText()).getString("alias")
-            KeyStore.getInstance("AndroidKeyStore").apply {load(null);assertFalse(containsAlias(oldAlias));assertTrue(containsAlias(newAlias))}
+            CloudSelectionCutFixture.inspectBeforeActivity(context,ready,candidate,cut)
         }
     }
     @Test fun coldCloudAccountBaselineAndSyncPreferenceStayTogether() {
@@ -53,7 +50,7 @@ class CloudRecoveryCutResumeTest {
             assertEquals(enabled,h.model().accounts.state.value.syncEnabled)
             if(enabled) h.current() else h.waitFor {h.model().accounts.state.value.syncStatus=="paused"}
         } else {
-            h.visible("设备密钥不可用，请从备份恢复");h.tap("知道了")
+            h.visible(if(RecoverySelectorFixture.state()=="legacy") "设备密钥不可用，请从备份恢复" else CloudSelectionCutFixture.message);h.tap("知道了")
             assertTrue(h.model().state.value.locked);assertTrue(h.model().state.value.tokens.isEmpty())
             assertNull(h.model().accounts.state.value.info);assertFalse(h.model().accounts.state.value.unlocked)
         }
@@ -64,10 +61,13 @@ class CloudRecoveryCutResumeTest {
         }
         h.pin();val key=future.get(15,TimeUnit.SECONDS)
         try {CloudCutAssertions.inspect(h.context,candidate,key,head,enabled,h.fixture,ready.getJSONObject("cloud").getString("method"))} finally {key.fill(0)}
+        CloudSelectionCutFixture.inspectReadableOldVaults(h,rule,ready,candidate,cut)
         val marker=h.context.testEvidenceDirectory().resolve("recovery-$cut-inspected.json")
         val temporary=marker.toPath().resolveSibling(marker.name+".tmp")
         temporary.toFile().writeText(JSONObject().put("phase","recovery-$cut").put("stage","inspected").put("pid",android.os.Process.myPid())
-            .put("recoverySource","cloud").put("syncEnabled",enabled).put("method",ready.getJSONObject("cloud").getString("method")).toString())
+            .put("recoverySource","cloud").put("syncEnabled",enabled).put("method",ready.getJSONObject("cloud").getString("method"))
+            .put("selectorState",RecoverySelectorFixture.state()).put("readableLegacyVerified",RecoverySelectorFixture.state()!="legacy")
+            .put("readablePriorVerified",RecoverySelectorFixture.state()=="missing").toString())
         java.nio.file.Files.move(temporary,marker.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE)
         val started=android.os.SystemClock.elapsedRealtime()
         // Host observes a quiet window before authorizing the later UI mutation.
@@ -85,8 +85,11 @@ class CloudRecoveryCutResumeTest {
         } else h.verifyRemote(setOf("cloud-original"))
         val old=ready.getJSONObject("oldFiles")
         assertEquals(old.keys().asSequence().associateWith {old.getString(it)},RecoveryAccountChecks.oldSnapshot(h.context.noBackupFilesDir))
+        CloudSelectionCutFixture.inspectReadableOldVaults(h,rule,ready,candidate,cut)
         h.context.testEvidenceDirectory().resolve("recovery-$cut-cloud-resume.json").writeText(JSONObject().put("passed",true)
             .put("recoverySource","cloud").put("method",ready.getJSONObject("cloud").getString("method"))
+            .put("selectorState",RecoverySelectorFixture.state()).put("readableLegacyVerified",RecoverySelectorFixture.state()!="legacy")
+            .put("readablePriorVerified",RecoverySelectorFixture.state()=="missing")
             .put("cut",cut).put("pid",android.os.Process.myPid()).put("previousPid",ready.getInt("pid"))
             .put("restoredSyncEnabled",enabled).put("accountBundleRootSessionVerified",true).put("completeBaselineVerified",true)
             .put("actualCiphertextPreservedBeforeActivity",true).put("oldCiphertextPreserved",true)

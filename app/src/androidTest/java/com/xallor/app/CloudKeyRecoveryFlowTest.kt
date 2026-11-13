@@ -206,16 +206,28 @@ internal class CloudKeyRecoveryChecks(private val rule: ComposeContentTestRule) 
     fun tap(text: String) {
         waitFor { rule.onAllNodes(hasText(text) and hasClickAction()).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
         val node = rule.onNode(hasText(text) and hasClickAction())
+        val initiallyDisplayed=node.isDisplayed()
+        var scrollCorrections=0
         if (!node.isDisplayed()) node.performScrollTo()
         var previous: androidx.compose.ui.geometry.Rect? = null
         var stableSince = android.os.SystemClock.elapsedRealtime()
         rule.waitUntil(10000) {
-            val next = node.fetchSemanticsNode().boundsInWindow
             val now = android.os.SystemClock.elapsedRealtime()
-            if (previous != next) { previous = next; stableSince = now }
-            now - stableSince >= 350
+            if(!node.isDisplayed()) {
+                // An unprotected initial form can resize for the IME after the
+                // first scroll. Re-scroll only, never retry the business click.
+                node.performScrollTo();scrollCorrections++;previous=null;stableSince=now;false
+            } else {
+                val next = node.fetchSemanticsNode().boundsInWindow
+                if (previous != next) { previous = next; stableSince = now }
+                now - stableSince >= 350
+            }
         }
-        node.assertIsDisplayed().assertIsEnabled().performClick()
+        node.assertIsDisplayed().assertIsEnabled()
+        if(text=="保存令牌") context.testEvidenceDirectory().resolve("cloud-save-visible.json").writeText(JSONObject()
+            .put("pid",android.os.Process.myPid()).put("initiallyDisplayed",initiallyDisplayed).put("displayed",node.isDisplayed())
+            .put("bounds",node.fetchSemanticsNode().boundsInWindow.toString()).put("scrollCorrections",scrollCorrections).toString())
+        node.performClick()
     }
     fun field(label: String, value: String) {
         waitFor { rule.onAllNodesWithContentDescription(label).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }

@@ -2,10 +2,26 @@
 import re
 import uuid
 import base64
+import hashlib
 
 PACKAGE='com.xallor.app.debug'
 HEADER='XALLOR-VAULT-ROOT-1\n'
 DAMAGED_SELECTOR=b'corrupt-selector/../../outside\xff'
+
+
+def resolve_apk_classpath(run,save):
+    """Resolve installed code before starting UI/barrier timers; never retry errors."""
+    paths=[]
+    for suffix,pkg in [('app',PACKAGE),('test',PACKAGE+'.test')]:
+        result=run('shell','pm','path',pkg,check=False)
+        save('apk-path-'+suffix,dict(package=pkg,exitCode=result.returncode,
+            stdout=result.stdout[:4096].decode('utf-8',errors='replace'),stderr=result.stderr[:4096].decode('utf-8',errors='replace'),
+            stdoutBytes=len(result.stdout),stderrBytes=len(result.stderr),
+            stdoutSha256=hashlib.sha256(result.stdout).hexdigest(),stderrSha256=hashlib.sha256(result.stderr).hexdigest()))
+        assert result.returncode==0,'Installed APK path query failed; see apk-path-'+suffix+'.json'
+        assert len(result.stdout)<=4096 and len(result.stderr)<=4096,'Unexpected oversized APK path query'
+        paths.append(apk_path(result.stdout.decode('utf-8',errors='strict')))
+    return ':'.join(paths)
 
 
 def selector_bytes(record,key='selector'):
@@ -36,7 +52,7 @@ def validate_ready(ready,cut,state='legacy',source='backup'):
     assert ready['pid']>0 and ready['uid']>=10000
     assert ready['recoverySource']==source and source in ('backup','cloud')
     if source=='cloud':
-        assert state=='legacy' and isinstance(ready['cloud']['syncEnabled'],bool)
+        assert isinstance(ready['cloud']['syncEnabled'],bool)
         head=ready['cloud']['head'];assert head['enabled'] and not head.get('requiresConfirmation',False)
         assert head['version']['revision']>0 and head['version']['epoch']>0
         for value in [head['scope']['accountId'],head['scope']['vaultId'],head['version']['generation']]:assert str(uuid.UUID(value))==value

@@ -29,7 +29,7 @@ Cursor 不启动 Gradle、模拟器或 ADB，不修改产品源码或占用开�
 | ID | 优先级 | 工作与完成条件 | 前提 |
 |---|---|---|---|
 | T01 | P1 | API30限定矩阵通过：同时在线同条目修改、离线编辑对删除、清云后两端旧会话拒绝、重新登录不隐式重建、明确恢复后冲突合并与密文重读；更多系统/系统锁组合仍待验 | 真实双设备/后端；见android-concurrent.md和android-cloud-reset.md |
-| T02 | P1 | 限定矩阵通过：API30上传回执前、独立备份六项选择切换、密码云恢复同步开/关四项，以及本地删除暂存/提交两项前后强杀。新PID实际核对账号材料/完整基线、偏好与继续上传；独立/标准云回归通过。密码与邮箱＋恢复密钥的同步开/关×提交前/后八项已在当前Debug候选限定通过（android-cloud-email-cut.md）；云恢复损坏/缺失选择、邮件/解密HTTP响应晚到与身份切换、旧管理队列/并发远端、更多锁/OS/真机仍未完整覆盖 | android-sync-process-death.md；android-missing-selector-cut.md；android-cloud-recovery-cut.md |
+| T02 | P1 | 限定矩阵通过：API30上传回执前、独立备份六项选择切换、密码云恢复同步开/关四项，以及本地删除暂存/提交两项前后强杀。新PID实际核对账号材料/完整基线、偏好与继续上传；独立/标准云回归通过。密码与邮箱＋恢复密钥的同步开/关×提交前/后八项已在当前Debug候选限定通过（android-cloud-email-cut.md）；云恢复损坏/缺失选择的API30两种身份/同步开关/切点16项及legacy8项已限定通过（android-cloud-selector-cut.md）；旧锁保护的其他组合、邮件/解密HTTP响应晚到与身份切换、旧管理队列/并发远端、更多锁/OS/真机仍未完整覆盖 | android-sync-process-death.md；android-missing-selector-cut.md；android-cloud-recovery-cut.md |
 | T03 | P1 | 当前R8本地UI/独立OTP/冷启动/删除撤销、真实跨UID URI/PNG自动授权与只读接收已限定通过；开启锁后的错误/取消/冷PID/取消关闭持久门禁已验。应用锁ON的真实SAF导出/独立文件解密/删除冷缺失与恢复冷OTP在API30 SwiftShader限定通过，见release-backup-validation.md；host GL native crash P2未解。完整账号/网络/密钥失效恢复、其余锁/renderer组合与正式签名仍待验 | 稳定候选；正式签名另需用户提供 |
 | T04 | P1 | 高版本 Android 与真机的系统认证、生物识别、物理扫码及 Google 官方多码迁入。11-12相同R8包API35四轮均未接受，两轮native完成仍被系统ANR拒绝，详见android-api35-current.md | 健康高版本执行环境；暂无真机，继续模拟器 |
 | T05 | P1 | 应用锁下撤销到期/旧回调/冷进程已限定通过（android-locked-undo.md）；窗口内解锁再撤销及原窗口自然到期也已限定通过；删除事务读取前/提交后UI继续前的锁定及冷进程已限定通过（android-delete-inflight-lock.md）；本地删除暂存未换索引/提交后UI前实际强杀也已限定通过（android-delete-commit-cut.md）；资料响应后实际写回等待时锁定已限定通过，真实TLS资源关闭缺陷已修（android-profile-lock.md）；导入、备份恢复、网络响应锁后到达/身份切换等其余组合；文本剪贴板新/同进程返回补清理API30限定矩阵已通过（text-clipboard-lifetime.md），停止/后台准时清除不保证 | 定向设备测试 |

@@ -19,7 +19,7 @@ from android_credentials import TestCredentialLease
 from android_recovery_cut import *
 from android_backend_fixture import BackendFixture
 from android_cloud_reset import cloud_state,assert_same_vault
-from android_cloud_cut import validate_auth,validate_quiet,validate_final
+from android_cloud_cut import validate_auth,validate_selector_recovery,validate_quiet,validate_final
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('recovery_device_harness',ROOT/'scripts/android-concurrent-tests.py')
@@ -38,7 +38,6 @@ def main():
     args=p.parse_args();assert re.fullmatch(r'xallor_[a-zA-Z0-9_]+',args.avd)
     assert args.recovery_source=='cloud' or args.cloud_sync=='enabled','Cloud preference requires cloud source'
     assert args.recovery_source=='cloud' or args.cloud_method=='password','Email recovery requires cloud source'
-    assert args.recovery_source!='cloud' or args.selector_state=='legacy','Cloud cut currently covers real key loss only'
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);assert not any(out.iterdir())
     sdk=Path(os.environ['ANDROID_HOME']);adb=shutil.which('adb')
     emulator=sdk/'emulator'/('emulator.exe' if os.name=='nt' else 'emulator');assert adb and emulator.is_file()
@@ -65,6 +64,7 @@ def main():
                         assert f'tcp:{port}' not in device.text('reverse','--list')
                         device.text('reverse',f'tcp:{port}',f'tcp:{port}');device.reverses.append(port)
                     device.push('files/account-http-input.json',json.dumps(fixture).encode())
+                classpath=resolve_apk_classpath(device.run,save)
                 phase='recovery-'+args.cut;device.phase=phase
                 def launch(name,klass):
                     if device.worker is not None:assert device.worker.poll() is not None
@@ -78,12 +78,13 @@ def main():
                 ready=device.wait('ready',timeout=240 if backend else 180)
                 validate_ready(ready,args.cut,args.selector_state,args.recovery_source)
                 if backend:
+                    seed_ui=json.loads(device.pull('files/test-evidence/cloud-save-visible.json',device.output/'seed-save-visible.json'))
+                    assert seed_ui['displayed'] is True and seed_ui['pid']==ready['pid']
                     validate_auth(ready['cloud'],args.cloud_method)
                     assert ready['cloud']['syncEnabled']==(args.cloud_sync=='enabled')
                     cloud_scope=ready['cloud']['head']['scope']
                     cloud_initial=save('cloud-before-cut',cloud_state(backend.runtime/'device-test.db',cloud_scope))
                     assert cloud_initial['version']==ready['cloud']['head']['version']
-                classpath=':'.join(apk_path(device.text('shell','pm','path',pkg)) for pkg in [PACKAGE,PACKAGE+'.test'])
                 stream=(device.output/'file-gate.log').open('w',encoding='utf-8');device.logs.append(stream)
                 helper=subprocess.Popen([adb,'-s',device.serial,'shell','-T','run-as',PACKAGE,'env','CLASSPATH='+classpath,
                     '/system/bin/app_process','/system/bin','com.xallor.app.RecoveryFileGate',ready['home'],ready['evidence'],phase],
@@ -152,6 +153,7 @@ def main():
                 if backend:
                     inspected=device.wait('inspected',timeout=120)
                     assert inspected['method']==args.cloud_method
+                    validate_selector_recovery(inspected,args.selector_state)
                     assert inspected['recoverySource']=='cloud' and inspected['syncEnabled']==(args.cloud_sync=='enabled')
                     quiet=args.cloud_sync=='disabled' or args.cut=='before'
                     if quiet:
@@ -173,6 +175,7 @@ def main():
                 assert resume['passed'] and resume['pid']!=ready['pid'] and resume['previousPid']==ready['pid']
                 if backend:
                     assert resume['method']==args.cloud_method
+                    validate_selector_recovery(resume,args.selector_state)
                     assert resume['recoverySource']=='cloud' and resume['restoredSyncEnabled']==(args.cloud_sync=='enabled')
                     assert resume['accountBundleRootSessionVerified'] and resume['completeBaselineVerified'] and resume['actualCiphertextPreservedBeforeActivity']
                     assert resume['oldCiphertextPreserved'] and resume['continuedSync']==(args.cut=='after')
