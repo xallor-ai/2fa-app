@@ -14,7 +14,8 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [依赖版本与文件完整性](docs/dependency-integrity.md)：双变体严格锁、SHA256/POM校验、既有运行依赖复核及真实拒绝探针。
 - [源码交付与独立目录构建](docs/source-handoff.md)：带逐文件哈希的源码包及复现边界。
 - [发布构建与验证](docs/release-validation.md)：R8、实际 APK 门禁、临时测试签名和独立 UID 设备驱动；[当前证据](evidence/release-build-2026-11-03/README.md)区分构建、功能与性能范围。
-- [配置 R8 账号验证入口](docs/release-account-cli.md)：真实生产分发/SMTP、默认 TLS 信任环境、独立 UID UI 驱动及自有资源收尾；当前仅一个账号业务切片，本机实跑与远端 CI 分开记账。
+- [配置 R8 账号验证入口](docs/release-account-cli.md)：真实生产分发/SMTP、默认 TLS 信任环境、独立 UID UI 驱动及自有资源收尾；基础注册切片与可选恢复矩阵，本机实跑与远端 CI 分开记账。
+- [R8独立云解密与空安装恢复](docs/release-account-recovery.md)：生产JVM重启、旧/新独立会话核实际密文，以及密码/邮箱加密码或恢复密钥三种真实UI恢复；仅API30/AppLock OFF/defaultSync ON的限定矩阵。
 - [完整验收矩阵](docs/acceptance.md)：包含未实现与外部待验证项。
 - [本地回归诊断](docs/local-regression-diagnosis.md)：冻结包剪贴板对照、权限窗口时序、脱敏诊断及当前17项业务/冷启动的明确范围。
 - [上传在途强杀](docs/android-sync-process-death.md)：真实提交后、回执前结束Android进程，新进程重发和实际持久化验证。

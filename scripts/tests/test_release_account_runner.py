@@ -1,9 +1,18 @@
 from pathlib import Path
 import sys,tempfile,unittest,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from release_account_runner import finish_report,validate_account_proof,verified_file
+from release_account_runner import finish_report,validate_account_proof,validate_recovery_proof,verified_file
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_fresh_recovery_needs_negative_unlock_and_cold_proof(self):
+        case='a'*32
+        good=dict(passed=True,caseId=case,mode='email-recovery',driverUid=10101,appUid=10102,firstPid='300',secondPid='301',appLock=False,
+            appDebuggable=False,productPrivateFilesRead=False,productionDebugHooksUsed=False,credentialsRecorded=False,
+            freshLocalTokensEmpty=True,syncEnabledAfterRecovery=True,cloudTokenAndIndependentOtpRestored=True,coldAccountAndOtpPersisted=True,
+            wrongEmailCodeRejected=True,emailIdentityAloneKeptTokensEmpty=True,wrongUnlockKeptTokensEmpty=True)
+        validate_recovery_proof(good,'email-recovery',case,1,'OK (1 test)')
+        for changes in ({'wrongUnlockKeptTokensEmpty':False},{'emailIdentityAloneKeptTokensEmpty':'true'},{'secondPid':'300'},{'caseId':'b'*32},{'appUid':10101}):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):validate_recovery_proof(good|changes,'email-recovery',case,1,'OK (1 test)')
     def test_failed_cleanup_cannot_produce_success_exit(self):
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp)

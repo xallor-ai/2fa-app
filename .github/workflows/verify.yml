@@ -53,7 +53,7 @@ jobs:
             --driver-apk "$driver" --driver-apk-sha256 "$(sha256sum "$driver" | cut -d ' ' -f 1)" \
             --server-distribution "$server" --server-distribution-sha256 "$(sha256sum "$server" | cut -d ' ' -f 1)" \
             --avd xallor_tls_ci_api30 --output evidence/local/r8-account-network \
-            --allow-system-ca-bootstrap --reset-test-data
+            --verify-cloud --verify-recovery --allow-system-ca-bootstrap --reset-test-data
       - name: Upload redacted evidence and public build artifacts only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

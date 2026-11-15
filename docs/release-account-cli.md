@@ -2,6 +2,8 @@
 
 入口：`scripts/android-release-account-tests.py`。由独立 UID 驱动实际发布 APK，通过本地 HTTPS 转发访问生产 `ServerMainKt` 分发和真实 SMTP 接收器。当前覆盖注册、默认同步、云端条目读回、不同 PID 的账号/OTP 持久化、退出后密码登录，应用锁 OFF。四项默认信任 TLS 控制属于环境检查，不能代替产品 APK 的证书负例。
 
+可选扩展已原生实跑：`--verify-cloud` 独立解密实际云上传并验证生产JVM重启前后旧/新会话；再加 `--verify-recovery` 逐次重装自有产品，验证密码、邮箱＋密码、邮箱＋恢复密钥三种空安装恢复与负例/冷OTP。精确新驱动和结果见[恢复专项](release-account-recovery.md)。下方默认入口描述仍仅计基础注册路径。
+
 ## 运行条件
 
 - Python3.12、JDK17、Android SDK；`JAVA_HOME` 和 `ANDROID_HOME` 可设置，也可传 `--java`/`--sdk`。二进制 Manifest 检查使用该 SDK 的 `build-tools/36.0.0/aapt2`；禁止用 Python `-O` 跳过断言门槛。

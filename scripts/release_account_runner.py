@@ -14,6 +14,7 @@ from android_ime import ImeVisibilityLease
 from android_account_apk import verify_identity
 from release_account_fixture import AccountFixture,cleanup_steps
 from release_code_bridge import PendingCodeBroker
+from release_account_oracle import AccountOracle
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -43,10 +44,25 @@ def finish_report(report,output):
     temporary.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');temporary.replace(Path(output)/'report.json')
     return 0 if report['passed'] else 1
 
+def validate_recovery_proof(proof,mode,case,deliveries,text):
+    if not isinstance(proof,dict) or proof.get('caseId')!=case or proof.get('mode')!=mode:raise ValueError('Recovery identity mismatch')
+    required=['passed','freshLocalTokensEmpty','syncEnabledAfterRecovery','cloudTokenAndIndependentOtpRestored','coldAccountAndOtpPersisted']
+    required+=['wrongPasswordRejected'] if mode=='password' else ['wrongEmailCodeRejected','emailIdentityAloneKeptTokensEmpty','wrongUnlockKeptTokensEmpty']
+    if mode not in ('password','email-password','email-recovery') or any(proof.get(k) is not True for k in required):raise ValueError('Incomplete recovery proof')
+    for key in ('appDebuggable','productPrivateFilesRead','productionDebugHooksUsed','credentialsRecorded','appLock'):
+        if proof.get(key) is not False:raise ValueError('Invalid recovery boundary')
+    uids=[proof.get('driverUid'),proof.get('appUid')]
+    if any(type(x) is not int or x<10000 for x in uids) or uids[0]==uids[1]:raise ValueError('Independent recovery UID missing')
+    pids=[proof.get('firstPid'),proof.get('secondPid')]
+    if any(not isinstance(x,str) or not re.fullmatch('[1-9][0-9]*',x) for x in pids) or pids[0]==pids[1]:raise ValueError('Recovery cold PID missing')
+    if deliveries!=(0 if mode=='password' else 1):raise ValueError('Recovery SMTP delivery mismatch')
+    if 'OK (1 test)' not in text or any(x in text for x in ('FAILURES','INSTRUMENTATION_FAILED','INSTRUMENTATION_ABORTED')):raise ValueError('Native recovery failed')
+
 class AccountRun:
     def __init__(self,args,output,runtime):
         self.args=args;self.output=output;self.runtime=runtime
         self.fixture=None;self.environment=None;self.server=None;self.ime=None
+        self.oracles=[];self.case_config=None;self.broker=None
         self.product_owned=False;self.driver_owned=False
         self.device=AccountDevice(args.sdk/'platform-tools'/('adb.exe' if os.name=='nt' else 'adb'),'emulator-5554')
         self.report={'passed':False,'wholeGoalComplete':False,'scope':'Registration, real SMTP, sync cloud row, cold account/OTP, password login; app lock OFF',
@@ -76,14 +92,28 @@ class AccountRun:
         if 'Success' not in device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Product install failed')
         case=uuid.uuid4().hex;email=case+'@xallor.test';broker=PendingCodeBroker(case,email,fixture.inbox)
         config=dict(caseId=case,email=email,password='public-release-network-password-123')
+        if self.args.verify_recovery:config['captureRecovery']=True
+        self.case_config=config;self.broker=broker
         device.write_driver('files/account-bridge/config.json',json.dumps(config).encode())
         device.prepare_unsecured_screen()
         self.ime=ImeVisibilityLease(device.call,self.output/'ui-ime-policy.json');self.ime.enable()
-        native=None;seen=None
         logfile=self.output/'account-ui-instrumentation.log'
+        returncode=self.instrument_with_mail('ReleaseAccountUiTest',logfile,broker,case)
+        proof=device.read_driver_json('files/test-evidence/release-account-ui.json')
+        # Independent driver's schema contains only redacted proof/known labels.
+        for name in ('release-account-ui','account-button-targets','account-public-status'):
+            raw=device.read_driver('files/test-evidence/'+name+'.json')
+            if raw is not None:(self.output/(name+'.json')).write_bytes(raw)
+        validate_account_proof(proof,self.report['actualSmtpCodeDeliveries'],logfile.read_text(encoding='utf-8'))
+        if self.args.verify_recovery and proof.get('recoveryCapturedThroughPublicCopy') is not True:raise ValueError('Public recovery-copy prerequisite missing')
+        if returncode!=0:raise RuntimeError('Native account client failed')
+        self.report['accountUiPassed']=True
+    def instrument_with_mail(self,test_class,logfile,broker,case):
+        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest'):raise ValueError('Invalid native account class')
+        device=self.device;native=None;seen=None
         with logfile.open('w',encoding='utf-8') as log:
             native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
-                DRIVER+'.ReleaseAccountUiTest',DRIVER+'/androidx.test.runner.AndroidJUnitRunner'],stdout=log,stderr=subprocess.STDOUT,creationflags=device.flags)
+                DRIVER+'.'+test_class,DRIVER+'/androidx.test.runner.AndroidJUnitRunner'],stdout=log,stderr=subprocess.STDOUT,creationflags=device.flags)
             try:
                 deadline=time.monotonic()+300
                 while native.poll() is None:
@@ -101,14 +131,48 @@ class AccountRun:
                     # A failing guest call must not leave the owned host client.
                     try:device.call('shell','am','force-stop',DRIVER,check=False)
                     finally:native.terminate();native.wait(timeout=10)
-        proof=device.read_driver_json('files/test-evidence/release-account-ui.json')
-        # Independent driver's schema contains only redacted proof/known labels.
-        for name in ('release-account-ui','account-button-targets','account-public-status'):
-            raw=device.read_driver('files/test-evidence/'+name+'.json')
-            if raw is not None:(self.output/(name+'.json')).write_bytes(raw)
-        validate_account_proof(proof,self.report['actualSmtpCodeDeliveries'],logfile.read_text(encoding='utf-8'))
-        if native.returncode!=0:raise RuntimeError('Native account client failed')
-        self.report['accountUiPassed']=True
+        return native.returncode
+    def verify_cloud(self):
+        config=self.case_config
+        if config is None:raise RuntimeError('Native registration prerequisite missing')
+        first=AccountOracle(self.fixture.front.port,self.fixture.certificates.root_cert,config['email'],config['password'])
+        self.oracles.append(first);first.login();before=first.read_snapshot()
+        self.device.call('shell','am','force-stop',PRODUCT)
+        self.report['beforeBackendRestartHttpTrace']=self.fixture.front.counts()
+        old=self.fixture.process;old_pid=old.pid
+        self.fixture.restart_backend()
+        if old.poll() is None or self.fixture.process.pid==old_pid:raise RuntimeError('Actual backend process replacement required')
+        self.device.ensure_reverse(18443,self.fixture.front.port)
+        retained=first.read_snapshot()
+        second=AccountOracle(self.fixture.front.port,self.fixture.certificates.root_cert,config['email'],config['password'])
+        self.oracles.append(second);second.login();fresh=second.read_snapshot()
+        if any(p['ciphertextSha256']!=before['ciphertextSha256'] or p['version']!=before['version'] for p in (retained,fresh)):raise ValueError('Cloud ciphertext or version changed across backend restart')
+        proof=dict(passed=True,scope='Independent password-authenticated read/decryption of actual UI-uploaded snapshot; real production JVM restart',
+            productStoppedBeforeHostRestart=True,productionJvmRestarted=True,oldBackendPid=old_pid,newBackendPid=self.fixture.process.pid,
+            existingSessionReadAfterRestart=True,newPasswordSessionReadAfterRestart=True,exactCiphertextAndVersionPersisted=True,
+            plaintextOrCredentialsRecorded=False,productPrivateFilesRead=False,before=before,retainedSession=retained,newSession=fresh)
+        (self.output/'independent-cloud-oracle.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
+        self.report['independentCloudAndBackendRestartPassed']=True
+    def verify_recovery(self):
+        if self.case_config is None or self.broker is None or not self.oracles:raise RuntimeError('Verified cloud prerequisite missing')
+        self.report['recoveryCases']=[]
+        for mode in ('password','email-password','email-recovery'):
+            self.device.call('shell','am','force-stop',PRODUCT)
+            if not self.product_owned:raise RuntimeError('Refuse unowned product reset')
+            if 'Success' not in self.device.call('uninstall',PRODUCT):raise RuntimeError('Owned fresh-product uninstall failed')
+            self.device.require_product_absent();verified_file(self.args.app_apk,self.args.app_apk_sha256)
+            if 'Success' not in self.device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Fresh product install failed')
+            config=self.case_config|dict(recoveryMode=mode,mailSequence=self.broker.sequence+1)
+            self.device.write_driver('files/account-bridge/config.json',json.dumps(config).encode())
+            before=self.report['actualSmtpCodeDeliveries'];logfile=self.output/('recovery-'+mode+'-instrumentation.log')
+            result=self.instrument_with_mail('ReleaseAccountRecoveryTest',logfile,self.broker,config['caseId'])
+            proof=self.device.read_driver_json('files/test-evidence/release-account-recovery-'+mode+'.json')
+            if proof is not None:(self.output/('release-account-recovery-'+mode+'.json')).write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
+            validate_recovery_proof(proof,mode,config['caseId'],self.report['actualSmtpCodeDeliveries']-before,logfile.read_text(encoding='utf-8'))
+            if result!=0:raise RuntimeError('Native recovery client failed')
+            cloud=self.oracles[-1].read_snapshot()
+            self.report['recoveryCases'].append(dict(mode=mode,passed=True,freshProductInstalled=True,independentCloudRead=cloud))
+        self.report['freshProductRecoveryMatrixPassed']=True
     def execute(self):
         args=self.args
         inputs=[]
@@ -136,7 +200,10 @@ class AccountRun:
         self.probe('valid-system-ca','valid','valid',True)
         self.probe('wrong-san-system-ca','wrong-san','wrong-san',True)
         self.probe('untrusted-issuer-system-ca','untrusted','untrusted',True)
-        self.business();self.environment.health('final');self.report['passed']=True
+        self.business()
+        if args.verify_cloud:self.verify_cloud()
+        if args.verify_recovery:self.verify_recovery()
+        self.environment.health('final');self.report['passed']=True
     def close(self):
         def remove(package,owned,field):
             if owned:
@@ -161,6 +228,7 @@ class AccountRun:
                    ('product',lambda:remove(PRODUCT,self.product_owned,'productRemoved')),('ime',restore_ime),
                    ('driver',lambda:remove(DRIVER,self.driver_owned,'driverRemoved')),('mapping',self.device.remove_reverse)]
         self.report['cleanupErrors']=cleanup_steps(guest+[
+            *[('oracle'+str(i),oracle.close) for i,oracle in enumerate(self.oracles)],
             ('environment',lambda:self.environment.close() if self.environment is not None else None),
             ('adb',adb_close),('httpMetadata',trace),('productionFixture',fixture_close)])
         if self.environment is not None:self.report['environment']=self.environment.report
@@ -178,12 +246,15 @@ def parser():
     p.add_argument('--java',type=Path,default=default_java)
     p.add_argument('--avd',required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--verify-cloud',action='store_true',help='Independently decrypt actual UI upload and verify existing/fresh sessions across real production JVM restart')
+    p.add_argument('--verify-recovery',action='store_true',help='Requires --verify-cloud; reinstall owned product and test password/email-password/email-recovery with cold OTP and negative controls')
     p.add_argument('--allow-system-ca-bootstrap',action='store_true',required=True)
     p.add_argument('--reset-test-data',action='store_true',required=True,help='Dedicated AVD only; refuse existing product/driver; uninstall only packages installed by this run')
     return p
 
 def main(argv=None):
     p=parser();args=p.parse_args(argv)
+    if args.verify_recovery and not args.verify_cloud:p.error('--verify-recovery requires --verify-cloud')
     if args.sdk is None or args.java is None:p.error('Provide SDK and JDK through --sdk/--java or environment')
     args.sdk=args.sdk.resolve();args.java=args.java.resolve()
     if not args.java.is_file():p.error('JDK java executable missing')

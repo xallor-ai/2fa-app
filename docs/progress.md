@@ -898,3 +898,12 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 空端口connect_ex真实返回10035、空名PID140经CIM确认为VBS Secure System：保留诊断，改查OS TCP监听表；未知名称/权限失败仍拒绝，系统例外需逐PID核对并写报告，不扩大为内核包含保证。
 - 工程220项中219通过/1符号链接权限跳过（56.519秒）；实际错误artifact CLI exit1；实际-O子进程拒绝。独立限定静态报告e8acd70a…、输入bf716a33…，未新增明确P0–P2。
 - CI新增独立fixture-origin R8/生产distZip/SMTP/UI job，固定工具actionlint通过；Linux和远端Actions未执行。主线产品、后端、现有APK均未改；App69/69沿用各自构建记录，未声称本轮重新跑。完整Goal/Task2–4其余矩阵继续。公网SMTP按用户要求暂缓，暂无真机，账号注销为后续功能。
+
+## 2026-11-15 / R8独立云解密与空安装恢复
+
+- 新增fixture-only独立Python oracle，公共golden向量、错误密码/profile、AEAD错scope/revision/篡改tag、真实令牌文档控制。实际UI上传后独立密码登录/解钥包/解sync密文，核公开RFC条目和参数，未读产品sandbox。
+- 旧267436驱动oracle-01基础native69.177秒+生产JVM29828→7628旧/新会话同密文版本读回通过；该证据与后续新c4a20驱动分开冻结。
+- 抽出ReleaseAccountDriver公共点击/桥，增加可选公开复制恢复密钥到驱动自己的临时文件；不进host证据/截图/日志。新增ReleaseAccountRecoveryTest三种fresh安装路径，driver strict build1分51秒。9e产品/ff0生产分发未改/未重建。
+- recovery-01同新c4a20驱动：注册51.168秒；卸载重装自有产品的密码34.974、邮箱＋密码51.293、邮箱＋恢复密钥28.341秒全部native通过，分别UID10132/133/134与PID2944→3094、3251→3446、3603→3783。初始空/未登录、wrong code/password/key、邮箱身份单独不能解密、Back后仍空、正确材料恢复及冷独立OTP均观察。3封实际SMTP严格序号1→2→3。
+- 同轮实际JVM26180→32848，旧/新独立密码会话同密文和完整版本保持，各恢复后又独立解密核云内容；这些host集成检查不另算native。4业务JUnit和4TLS环境控制分开计数，全收尾/SDK/host后验过。
+- 工程224项223pass/1符号链接权限skip（76.366秒）。CI接--verify-cloud --verify-recovery并actionlint通过，Linux/远端未执行。单令牌无分组、AppLock OFF/defaultSync ON；同步OFF/清云并发/晚响应身份/产品TLS负例/新包本地锁备份/高OS真机继续开放。Goal保持active。

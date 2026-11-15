@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.*
 import org.json.JSONObject
-import org.json.JSONArray
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,57 +14,14 @@ import java.io.File
 
 /** Real UI, production server and SMTP bridge. No product-private file access. */
 @RunWith(AndroidJUnit4::class)
-class ReleaseAccountUiTest:ReleaseUiDriver() {
+class ReleaseAccountUiTest:ReleaseAccountDriver() {
     private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
-    private val buttonTargets=JSONArray()
-    private fun privateJson(file:File,limit:Long):JSONObject {
-        check(file.isFile && file.length() in 1..limit) {"Missing or oversized private fixture input"}
-        return try {JSONObject(file.readText())} catch (_:Exception) {error("Invalid private fixture input")}
-    }
-    private fun button(label:String) {
-        repeat(7) {
-            val texts=device.findObjects(By.pkg(app).text(label))
-            val targets=texts.mapNotNull { text ->
-                var node:UiObject2?=text
-                while(node!=null) {
-                    if(node.isClickable && node.isEnabled && node.visibleBounds.height()>0) return@mapNotNull node
-                    node=node.parent
-                }
-                null
-            }.distinctBy {it.visibleBounds.toString()}
-            buttonTargets.put(JSONObject().put("publicLabel",label).put("textMatches",texts.size).put("actionTargets",targets.size))
-            File(context.filesDir,"test-evidence").apply {mkdirs()}.resolve("account-button-targets.json").writeText(buttonTargets.toString(2))
-            check(targets.size<=1) {"Ambiguous public account action"}
-            if(targets.size==1) {targets.single().click();return}
-            device.swipe(device.displayWidth/2,device.displayHeight*4/5,device.displayWidth/2,device.displayHeight/3,15)
-        }
-        error("Missing public account action: $label")
-    }
-    private fun syncChecked():Boolean {
-        var node=find(By.pkg(app).desc("账号同步"))
-        while(!node.isCheckable) node=checkNotNull(node.parent)
-        return node.isChecked
-    }
-    private fun receiveCode(caseId:String,email:String):String {
-        val dir=File(context.filesDir,"account-bridge/$caseId").apply {mkdirs()}
-        val temporary=File(dir,"request.json.tmp")
-        temporary.writeText(JSONObject().put("caseId",caseId).put("sequence",1).put("email",email).put("purpose","REGISTER").toString())
-        check(temporary.renameTo(File(dir,"request.json")))
-        button("获取验证码")
-        val response=File(dir,"response.json");val deadline=SystemClock.elapsedRealtime()+30000
-        while(!response.isFile && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(100)
-        check(response.isFile) {"Actual SMTP bridge did not deliver a response"}
-        val data=privateJson(response,2048);check(data.getInt("version")==1 && data.getString("caseId")==caseId && data.getInt("sequence")==1)
-        check(data.getString("email")==email && data.getString("purpose")=="REGISTER")
-        val code=data.getString("code");check(code.matches(Regex("[0-9]{6}")))
-        check(response.delete());check(File(dir,"request.json").delete());return code
-    }
     @Test fun configuredReleaseRegistersSyncsColdStartsAndPasswordLogsIn() {
         assertEquals("com.xallor.device.tests",context.packageName)
         val info=context.packageManager.getApplicationInfo(app,0)
         assertNotEquals(Process.myUid(),info.uid);assertEquals(0,info.flags and ApplicationInfo.FLAG_DEBUGGABLE)
         val input=File(context.filesDir,"account-bridge/config.json")
-        val config=privateJson(input,4096);val caseId=config.getString("caseId");require(caseId.matches(Regex("[0-9a-f]{32}")))
+        val config=fixtureJson(input,4096);val caseId=config.getString("caseId");require(caseId.matches(Regex("[0-9a-f]{32}")))
         val email=config.getString("email");require(email=="$caseId@xallor.test")
         val password=config.getString("password");val nickname="Release account"
         val report=JSONObject().put("passed",false).put("scope","Configured R8 account UI and real SMTP/cloud; app lock OFF")
@@ -86,7 +42,11 @@ class ReleaseAccountUiTest:ReleaseUiDriver() {
             fill("昵称",nickname);fill("邮箱",email);dismissKeyboard()
             val code=receiveCode(caseId,email);fill("验证码",code);fill("密码",password);dismissKeyboard()
             assertTrue(syncChecked());button("创建账号")
-            find(By.pkg(app).text("复制恢复密钥"),60000);button("完成")
+            find(By.pkg(app).text("复制恢复密钥"),60000)
+            if(config.optBoolean("captureRecovery",false)) {
+                captureRecoveryThroughClipboard(caseId);report.put("recoveryCapturedThroughPublicCopy",true)
+            }
+            button("完成")
             find(By.pkg(app).text(nickname),60000);find(By.pkg(app).text("已同步"),60000);assertTrue(syncChecked())
             report.put("registeredWithActualSmtp",true).put("defaultSyncEnabled",true)
             phase="cloud-copy";scrollTo("云端副本").click()
