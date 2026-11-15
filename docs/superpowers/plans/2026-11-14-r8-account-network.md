@@ -12,7 +12,9 @@
 
 ## Global Constraints
 
-2026-11-15检查点（不关闭整个计划）：Task1的四项默认信任环境控制已实际通过，机制改为原138CA+1临时bind视图，常规remount路径的所有拒绝保留。Task2已有真实生产分发/SMTP/TLS及case桥模块、JVM隔离/材料清理回归，宿主挑战重启验证通过；正式可移植编排CLI仍缺。Task3的AppLock OFF注册/同步/冷账号/密码登录同一业务切片两次通过28.984/38.334秒，其余矩阵未执行。Task4仅文档/输入冻结推进，CI未接入/未远端运行。逐项unchecked表示原任务完整范围未关，不把部分结果当全部完成。
+2026-11-15正式CLI增量：`android-release-account-tests.py`已接生产fixture/SMTP桥/默认TLS环境和独立UID；最后版本native-03实跑1项48.558秒、4环境控制、全部自有清理/SDK/宿主后验通过，220工程项219pass/1权限skip。新增独立CI job及actionlint静态通过，Linux/远端未执行。原型脚本不再是唯一入口；Task2完整主机集成/响应barrier与Task3其余矩阵仍开放，原任务checkbox未整项关闭。runbook为`docs/release-account-cli.md`。
+
+此前原型检查点（历史保留）：Task1的四项默认信任环境控制已实际通过，机制改为原138CA+1临时bind视图，常规remount路径的所有拒绝保留。Task2已有真实生产分发/SMTP/TLS及case桥模块、JVM隔离/材料清理回归，宿主挑战重启验证通过，当时正式编排CLI仍缺。Task3同一业务切片两次通过28.984/38.334秒。当前状态以上方CLI增量和runbook为准；其余unchecked仍表示完整范围未关闭。
 
 - UI contract: `outputs/当前产品与UI规范.md` v0.38; no account deletion in first release.
 - minSdk30, targetSdk36, compileSdk37; normal production HTTPS/default trust/hostname checks remain.
@@ -27,7 +29,7 @@
 
 **Interfaces:** `system_ca_path(subject_hash: str) -> str` accepts exactly8 lowercase hex characters and returns `/system/etc/security/cacerts/<hash>.0`. `create_certificates(directory: Path) -> CertificateSet` creates one trusted root, a valid IP-SAN127.0.0.1 leaf, a wrong-SAN leaf and an unrelated-root leaf; all private keys stay in the owned runtime directory. `TlsFixture` binds only127.0.0.1 and exposes `port`, `set_certificate(mode)`, `counts()` and `close()`; modes are `valid`, `wrong-san`, `untrusted`.
 
-- [ ] Write and run semantic tests before implementation:
+- [x] Write and run semantic tests before implementation:
 
 ```python
 def test_target_cannot_escape_the_system_ca_directory(self):
@@ -40,10 +42,10 @@ Also use real Python TLS sockets to require a valid trusted chain/SAN success an
 
 Run `python -B -m unittest discover -s scripts/tests -p test_android_release_tls.py -v`, retain red then green. Generate certificates with cryptography; SHA256 signatures, BasicConstraints CA/leaf correct, IPAddress SAN for127.0.0.1, validity limited to the acceptance period. Derive Android's old subject-name filename using a verified OpenSSL-compatible hash, and verify the actual Android trust result rather than accepting the filename alone.
 
-- [ ] Create a new AVD named `xallor_tls_api30` from the installed complete default x86_64 image. Record image/engine/config hashes. Boot with `-writable-system -no-snapshot -no-window -gpu swiftshader -memory 2048 -cores 4`; no other emulator/build may run.
-- [ ] Install only the independent driver and first demonstrate the generated unknown CA is rejected. Force-stop the driver between trust/certificate changes. Record only error class/status and certificate SHA256, not key bytes.
-- [ ] Verify no product package is installed, use root only to remount the owned system overlay and copy the generated root to an absent exact CA path, chmod0644. Refuse an existing filename. Record every bootstrap change. Unroot, wait for the same device and assert `id -u == 2000`.
-- [ ] Through adb reverse owned mappings, run `TlsEnvironmentTest` using normal `HttpsURLConnection`: valid trust succeeds; wrong SAN and unrelated issuer fail. Require current system health and cleanup. Hash original SDK system images again after shutdown; reject any base-image drift. Preserve failures and stop business progression if the environment cannot prove all controls.
+- [x] Create dedicated `xallor_tls_api30_bind` from the complete default x86_64 image. Record image/engine/config hashes. Following rejected writable-system/remount attempts, use the verified ordinary read-only boot with `-no-snapshot -no-window -gpu swiftshader -memory 2048 -cores 4`; no other emulator/build may run.
+- [x] Install only the independent driver and first demonstrate the generated unknown CA is rejected. Force-stop the driver between trust/certificate changes. Record only error class/status and certificate SHA256, not key bytes.
+- [x] Verify no product package is installed, root only to copy original roots plus one generated root to a newly owned directory, chmod0644/chcon and bind the temporary CA view. Refuse an existing filename. Record every bootstrap change. Unroot, wait for the same device and assert `id -u == 2000`. No remount/verity retry.
+- [x] Through adb reverse owned mappings, run `TlsEnvironmentTest` using normal `HttpsURLConnection`: valid trust succeeds; wrong SAN and unrelated issuer fail. Require current system health and cleanup. Hash original SDK system images again after shutdown; reject any base-image drift. Preserve failures and stop business progression if the environment cannot prove all controls. Final formal CLI native-03 adds observed-tree and visible-host/OS-listener exit checks.
 
 The preflight proof schema includes `bootstrapRootUsed`, `acceptanceAdbUid`, productInstalledDuringBootstrap=false, chain/hostname results, independent backend forwarded counts, image hashes and resource cleanup. It must explicitly label itself environment-only.
 

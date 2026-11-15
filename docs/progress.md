@@ -889,3 +889,12 @@ IME仅证明结束即时读回；API36某轮恢复0后下轮原值1，跨重启�
 真实ff0分发ServerMain（不是test service）+loopback SMTP+TLS fixture，邮件错码401/正确挑战跨JVM重启及一次消费通过。source审查JVM env/异常清理P2有三项红后修复；带无效javaagent/JDK宿主变量的实际生产JVM集成也通过并清secret/leaf keys。桥仅写driver私有一次性消息、case/email/purpose/sequence拒绝/超时关闭不猜晚码，真实SMTP协议UT通过。
 
 R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照legacy0 vs shell-v2非零分stderr后修。下一轮文字CLICKABLE假设失败，改唯一点击祖先并记录公开label/数量。之后start/verify200、grant1/accounts0，公开UI网络错误、无register；补代理显式Connection:close，维持同9e/driver/60秒与一次性保护后完整路径过。首28.984秒PID2471→2692，最外层cleanup_steps修订复验38.334秒PID2510→2707：真实邮件注册、默认自动同步/云行、冷账号/独立OTP、退出后密码登录，AppLock OFF。每轮四TLS环境控制另计；两业务成功是同1条路径，不是两个不同矩阵用例。所有失败保留、无完整UI dump或恢复key日志、无产品私有文件/测试hook。代码及边界见release-account-validation.md，整目标、可移植CLI/CI、新设备/邮箱解密/清云/晚身份、新9e其他回归/高OS/真机仍未闭合，不公开部署或发商店。
+
+## 2026-11-15 / 正式 R8 账号验证 CLI
+
+- 从含本机路径的原型抽出设备协议、CA环境、实际APK身份核验、宿主后验、进程树和编排模块；正式CLI按输入哈希运行同9e5产品/267436驱动/ff0生产ZIP。psutil7.2.2官方wheel哈希固定，clean venv严格安装成功。
+- 真实父子进程覆盖launcher已退但已捕获child仍活；PID/创建时间保护与直接父子边复核防止误认领。独立静态审查先后确认的首次认领、包名和外部后验问题均补UT并修复。旧版本/失败证据不覆盖。
+- native-01与02的同一业务流程分别27.977/42.899秒通过，因收尾门槛随后增强，仅作各自版本限定结果。最终native-03同一业务1项48.558秒、App PID2475→2679；4项TLS环境控制独立计数。所有资源收尾和SDK原8文件摘要通过。不是三个不同业务场景。
+- 空端口connect_ex真实返回10035、空名PID140经CIM确认为VBS Secure System：保留诊断，改查OS TCP监听表；未知名称/权限失败仍拒绝，系统例外需逐PID核对并写报告，不扩大为内核包含保证。
+- 工程220项中219通过/1符号链接权限跳过（56.519秒）；实际错误artifact CLI exit1；实际-O子进程拒绝。独立限定静态报告e8acd70a…、输入bf716a33…，未新增明确P0–P2。
+- CI新增独立fixture-origin R8/生产distZip/SMTP/UI job，固定工具actionlint通过；Linux和远端Actions未执行。主线产品、后端、现有APK均未改；App69/69沿用各自构建记录，未声称本轮重新跑。完整Goal/Task2–4其余矩阵继续。公网SMTP按用户要求暂缓，暂无真机，账号注销为后续功能。

@@ -1,5 +1,6 @@
 # Acceptance tooling: independent backup oracle and release TLS fixtures; Python >=3.11, binary wheels only.
 # First-seen hashes from official PyPI HTTPS metadata; not publisher authentication.
+-r requirements-process.txt
 cryptography==49.0.0 \
     --hash=sha256:026ac7423e6fa66872d3bf889be5974507da3944f866f704fa200eadacd00001 \
     --hash=sha256:07cab27cc7b7e0fd28e5e26bb9eeedde5c135c868b46de4a27845abe94af6122 \

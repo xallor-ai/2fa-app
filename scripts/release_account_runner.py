@@ -1,0 +1,202 @@
+"""Configured release account acceptance using real production service and SMTP.
+
+This is one business slice, not the full account/sync/lock acceptance matrix.
+Private material stays in the unique runtime; reports contain no mail/code/key.
+"""
+from pathlib import Path
+import argparse,json,os,re,subprocess,time,uuid
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from android_account_device import AccountDevice,DRIVER,PRODUCT
+from android_account_environment import AccountEnvironment,digest
+from android_adb import IsolatedAdb
+from android_ime import ImeVisibilityLease
+from android_account_apk import verify_identity
+from release_account_fixture import AccountFixture,cleanup_steps
+from release_code_bridge import PendingCodeBroker
+
+ROOT=Path(__file__).resolve().parents[1]
+
+def verified_file(path,expected):
+    path=Path(path).resolve()
+    if not re.fullmatch('[0-9a-f]{64}',expected) or digest(path)!=expected:raise ValueError('Artifact digest mismatch')
+    return path
+
+def validate_account_proof(proof,deliveries,text):
+    if not isinstance(proof,dict):raise ValueError('Missing native account proof')
+    for key in ('passed','registeredWithActualSmtp','defaultSyncEnabled','realCloudRowReadBack','coldAccountAndOtpPersisted','passwordLoginAndSyncVerified'):
+        if proof.get(key) is not True:raise ValueError('Incomplete native account proof')
+    for key in ('productPrivateFilesRead','appDebuggable','productionDebugHooksUsed','credentialsRecorded'):
+        if proof.get(key) is not False:raise ValueError('Invalid release boundary')
+    pids=[]
+    for key in ('firstPid','secondPid'):
+        value=proof.get(key)
+        if type(value) not in (str,int) or not re.fullmatch('[1-9][0-9]*',str(value)):raise ValueError('Invalid native PID proof')
+        pids.append(int(value))
+    if pids[0]==pids[1] or deliveries!=1:raise ValueError('Invalid cold process or SMTP proof')
+    if 'OK (1 test)' not in text or any(x in text for x in ('FAILURES','INSTRUMENTATION_FAILED','INSTRUMENTATION_ABORTED')):raise ValueError('Native account test failed')
+
+def finish_report(report,output):
+    # Cleanup is part of success, not merely advisory output beside exit zero.
+    if report.get('cleanupErrors') or report.get('passed') is not True:report['passed']=False
+    temporary=Path(output)/'report.json.tmp'
+    temporary.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');temporary.replace(Path(output)/'report.json')
+    return 0 if report['passed'] else 1
+
+class AccountRun:
+    def __init__(self,args,output,runtime):
+        self.args=args;self.output=output;self.runtime=runtime
+        self.fixture=None;self.environment=None;self.server=None;self.ime=None
+        self.product_owned=False;self.driver_owned=False
+        self.device=AccountDevice(args.sdk/'platform-tools'/('adb.exe' if os.name=='nt' else 'adb'),'emulator-5554')
+        self.report={'passed':False,'wholeGoalComplete':False,'scope':'Registration, real SMTP, sync cloud row, cold account/OTP, password login; app lock OFF',
+                     'runtimeExcludedFromEvidence':True,'cases':[],'actualSmtpCodeDeliveries':0}
+    def probe(self,case,mode,expected,present):
+        device=self.device;front=self.fixture.front
+        device.call('shell','am','force-stop',DRIVER);front.set_certificate(mode);device.ensure_reverse(18443,front.port)
+        before=front.counts()
+        text=device.call('shell','am','instrument','-w','-r','-e','class',DRIVER+'.TlsEnvironmentTest','-e','caseId',case,
+            '-e','origin','https://127.0.0.1:18443/health','-e','expected',expected,'-e','rootSha256',self.root_sha,
+            '-e','rootExpected',str(present).lower(),DRIVER+'/androidx.test.runner.AndroidJUnitRunner',timeout=90)
+        (self.output/(case+'-instrumentation.log')).write_text(text,encoding='utf-8')
+        proof=device.read_driver_json('files/test-evidence/tls-'+case+'.json');after=front.counts()
+        forwarded=after['forwarded']-before['forwarded'];completed=after['responsesCompleted']-before['responsesCompleted']
+        if not isinstance(proof,dict) or proof.get('passed') is not True or proof.get('rootPresentInDefaultIssuers') is not present:raise ValueError('TLS environment proof rejected')
+        if 'OK (1 test)' not in text or 'FAILURES' in text or 'INSTRUMENTATION_FAILED' in text:raise ValueError('TLS environment native test failed')
+        if forwarded!=(1 if expected=='valid' else 0) or completed!=forwarded:raise ValueError('TLS environment independent forwarding rejected')
+        (self.output/(case+'.json')).write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
+        self.report['cases'].append(dict(case=case,mode=mode,passed=True,scope='Environment only',forwardAttempts=forwarded,upstreamResponsesCompleted=completed))
+    def business(self):
+        device=self.device;fixture=self.fixture
+        fixture.front.set_certificate('valid');device.ensure_reverse(18443,fixture.front.port)
+        device.require_product_absent()
+        if 'Success' not in device.call('shell','pm','clear',DRIVER):raise RuntimeError('Driver reset failed')
+        verified_file(self.args.app_apk,self.args.app_apk_sha256)
+        self.product_owned=True
+        if 'Success' not in device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Product install failed')
+        case=uuid.uuid4().hex;email=case+'@xallor.test';broker=PendingCodeBroker(case,email,fixture.inbox)
+        config=dict(caseId=case,email=email,password='public-release-network-password-123')
+        device.write_driver('files/account-bridge/config.json',json.dumps(config).encode())
+        device.prepare_unsecured_screen()
+        self.ime=ImeVisibilityLease(device.call,self.output/'ui-ime-policy.json');self.ime.enable()
+        native=None;seen=None
+        logfile=self.output/'account-ui-instrumentation.log'
+        with logfile.open('w',encoding='utf-8') as log:
+            native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
+                DRIVER+'.ReleaseAccountUiTest',DRIVER+'/androidx.test.runner.AndroidJUnitRunner'],stdout=log,stderr=subprocess.STDOUT,creationflags=device.flags)
+            try:
+                deadline=time.monotonic()+300
+                while native.poll() is None:
+                    self.environment.tree.capture()
+                    if time.monotonic()>=deadline:raise TimeoutError('Native account run deadline')
+                    request=device.read_driver_json('files/account-bridge/'+case+'/request.json',limit=2048)
+                    if request is not None and request!=seen:
+                        reply=broker.deliver(request,timeout=10)
+                        device.write_driver('files/account-bridge/'+case+'/response.json',json.dumps(reply).encode());seen=request
+                        self.report['actualSmtpCodeDeliveries']+=1
+                    time.sleep(.2)
+                native.wait(timeout=5)
+            finally:
+                if native.poll() is None:
+                    # A failing guest call must not leave the owned host client.
+                    try:device.call('shell','am','force-stop',DRIVER,check=False)
+                    finally:native.terminate();native.wait(timeout=10)
+        proof=device.read_driver_json('files/test-evidence/release-account-ui.json')
+        # Independent driver's schema contains only redacted proof/known labels.
+        for name in ('release-account-ui','account-button-targets','account-public-status'):
+            raw=device.read_driver('files/test-evidence/'+name+'.json')
+            if raw is not None:(self.output/(name+'.json')).write_bytes(raw)
+        validate_account_proof(proof,self.report['actualSmtpCodeDeliveries'],logfile.read_text(encoding='utf-8'))
+        if native.returncode!=0:raise RuntimeError('Native account client failed')
+        self.report['accountUiPassed']=True
+    def execute(self):
+        args=self.args
+        inputs=[]
+        for key in ('app_apk','driver_apk','server_distribution'):
+            path=verified_file(getattr(args,key),getattr(args,key+'_sha256'))
+            inputs.append(dict(role=key,path=str(path),bytes=path.stat().st_size,sha256=digest(path)))
+        inputs.extend(dict(role='hostScript',path=p.name,sha256=digest(p)) for p in sorted((ROOT/'scripts').glob('*.py')))
+        (self.output/'inputs.json').write_text(json.dumps(inputs,indent=2)+'\n',encoding='utf-8')
+        aapt2=args.sdk/'build-tools/36.0.0'/('aapt2.exe' if os.name=='nt' else 'aapt2')
+        verify_identity(args.app_apk,aapt2,PRODUCT,False,self.output/'product-identity.json')
+        verify_identity(args.driver_apk,aapt2,DRIVER,True,self.output/'driver-identity.json')
+        self.environment=AccountEnvironment(args.sdk,args.avd,self.device,self.output)
+        self.fixture=AccountFixture(args.server_distribution,args.server_distribution_sha256,self.runtime/'account',self.output/'service',args.java)
+        self.root_sha=x509.load_pem_x509_certificate(self.fixture.certificates.root_cert.read_bytes()).fingerprint(hashes.SHA256()).hex()
+        self.report.update(rootDerSha256=self.root_sha,appSha256=args.app_apk_sha256,driverSha256=args.driver_apk_sha256,serverSha256=args.server_distribution_sha256)
+        self.fixture.start()
+        self.server=IsolatedAdb(str(self.device.adb),self.output);self.server.__enter__()
+        self.environment.start()
+        if 'package:'+DRIVER in self.device.packages():raise RuntimeError('Refuse an existing independent driver')
+        verified_file(args.driver_apk,args.driver_apk_sha256)
+        self.driver_owned=True
+        if 'Success' not in self.device.call('install',args.driver_apk,timeout=120):raise RuntimeError('Driver install failed')
+        self.probe('before-system-ca','valid','untrusted',False)
+        self.environment.bootstrap(self.fixture.certificates)
+        self.probe('valid-system-ca','valid','valid',True)
+        self.probe('wrong-san-system-ca','wrong-san','wrong-san',True)
+        self.probe('untrusted-issuer-system-ca','untrusted','untrusted',True)
+        self.business();self.environment.health('final');self.report['passed']=True
+    def close(self):
+        def remove(package,owned,field):
+            if owned:
+                self.device.call('shell','am','force-stop',package,check=False)
+                if 'package:'+package in self.device.packages():
+                    if 'Success' not in self.device.call('uninstall',package):raise RuntimeError('Owned package uninstall failed')
+                self.report[field]=True
+        def restore_ime():
+            if self.ime is not None:self.ime.restore();self.report['imeRestored']=self.ime.report['restored']
+        def trace():
+            if self.fixture is not None and self.fixture.front is not None:self.report['safeHttpTrace']=self.fixture.front.counts()
+        def fixture_close():
+            if self.fixture is not None:
+                self.fixture.close();self.report['productionStopped']=self.fixture.process is None or self.fixture.process.poll() is not None
+                self.report['runtimeSecretRemoved']=not self.fixture.secret.exists()
+                self.report['runtimeLeafKeysRemoved']=all(not p.exists() for p in (self.fixture.certificates.valid_key,self.fixture.certificates.wrong_san_key,self.fixture.certificates.untrusted_key))
+        def adb_close():
+            if self.server is not None:self.server.close();self.report['adbServerStopped']=self.server.process is None or self.server.process.poll() is not None
+        guest=[]
+        if self.environment is not None and self.environment.tree is not None:
+            guest=[('unroot',self.environment.unroot),('health',lambda:self.environment.health('after-ui')),
+                   ('product',lambda:remove(PRODUCT,self.product_owned,'productRemoved')),('ime',restore_ime),
+                   ('driver',lambda:remove(DRIVER,self.driver_owned,'driverRemoved')),('mapping',self.device.remove_reverse)]
+        self.report['cleanupErrors']=cleanup_steps(guest+[
+            ('environment',lambda:self.environment.close() if self.environment is not None else None),
+            ('adb',adb_close),('httpMetadata',trace),('productionFixture',fixture_close)])
+        if self.environment is not None:self.report['environment']=self.environment.report
+        if self.report.get('passed'):
+            required=('productRemoved','driverRemoved','imeRestored','adbServerStopped','productionStopped','runtimeSecretRemoved','runtimeLeafKeysRemoved')
+            if not all(self.report.get(k) is True for k in required):self.report['cleanupErrors'].append('incomplete:required-cleanup')
+
+def parser():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('app-apk','driver-apk','server-distribution'):
+        p.add_argument('--'+name,type=Path,required=True)
+        p.add_argument('--'+name+'-sha256',required=True)
+    p.add_argument('--sdk',type=Path,default=os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT'))
+    default_java=Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java') if 'JAVA_HOME' in os.environ else None
+    p.add_argument('--java',type=Path,default=default_java)
+    p.add_argument('--avd',required=True)
+    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--allow-system-ca-bootstrap',action='store_true',required=True)
+    p.add_argument('--reset-test-data',action='store_true',required=True,help='Dedicated AVD only; refuse existing product/driver; uninstall only packages installed by this run')
+    return p
+
+def main(argv=None):
+    p=parser();args=p.parse_args(argv)
+    if args.sdk is None or args.java is None:p.error('Provide SDK and JDK through --sdk/--java or environment')
+    args.sdk=args.sdk.resolve();args.java=args.java.resolve()
+    if not args.java.is_file():p.error('JDK java executable missing')
+    # No overwrite or recursive removal of previous evidence/data.
+    output=args.output.resolve()
+    if output.is_relative_to((ROOT/'runtime').resolve()):p.error('Evidence must be outside private runtime')
+    output.mkdir(parents=True,exist_ok=False)
+    runtime=ROOT/'runtime'/('release-account-'+uuid.uuid4().hex);runtime.mkdir(parents=True,mode=0o700,exist_ok=False)
+    if runtime.is_relative_to(output) or output.is_relative_to(runtime):raise ValueError('Evidence must be separate from private runtime')
+    run=AccountRun(args,output,runtime)
+    try:run.execute()
+    except BaseException as error:run.report.update(passed=False,failureType=type(error).__name__)
+    finally:run.close()
+    code=finish_report(run.report,output)
+    print(json.dumps(dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False)))
+    return code
