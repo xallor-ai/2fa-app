@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+2026-11-15检查点（不关闭整个计划）：Task1的四项默认信任环境控制已实际通过，机制改为原138CA+1临时bind视图，常规remount路径的所有拒绝保留。Task2已有真实生产分发/SMTP/TLS及case桥模块、JVM隔离/材料清理回归，宿主挑战重启验证通过；正式可移植编排CLI仍缺。Task3的AppLock OFF注册/同步/冷账号/密码登录同一业务切片两次通过28.984/38.334秒，其余矩阵未执行。Task4仅文档/输入冻结推进，CI未接入/未远端运行。逐项unchecked表示原任务完整范围未关，不把部分结果当全部完成。
+
 - UI contract: `outputs/当前产品与UI规范.md` v0.38; no account deletion in first release.
 - minSdk30, targetSdk36, compileSdk37; normal production HTTPS/default trust/hostname checks remain.
 - No public domain/SMTP tests or deployment/store publication. Only owned emulator/server/processes and generated `.test` identities.

@@ -24,6 +24,8 @@ Cursor 不启动 Gradle、模拟器或 ADB，不修改产品源码或占用开�
 
 ## 后续 TODO
 
+2026-11-15：9e5e7f…配置R8的注册/同步/冷账号/密码登录同一路径两轮通过；不能关闭T03全部。按[网络计划](superpowers/plans/2026-11-14-r8-account-network.md)继续新设备/邮箱数据解密、分组/清云、旧身份晚响应和产品TLS负例、新9e本地/锁/备份、正式CLI/CI。根CA测试环境已实现原138CA+1临时视图、产品未装时root/业务UID2000、四控制通过；常规remount失败均留档。异常清理与子进程树还有跨平台硬化边界，当前launcher状态须外部后验，详见[检查点](release-account-validation.md)。
+
 IME跟进：测试恢复逻辑已增强，当前API36真实R8锁及独立冷0/原1恢复对照通过，详见[专项](android-ime-persistence.md)。不再仅靠即时读回支持本次受控冷启动结论；旧跨轮差异的唯一原因、其他镜像/退出方式仍待诊断。R8账号网络的默认信任正负控制与实际生产服务UI矩阵按[实施计划](superpowers/plans/2026-11-14-r8-account-network.md)继续，不能用计划或TLS环境probe关闭T03/T06。
 
 2026-11-14当前候选补充：e07b6d92…在API30/36各三项正式包本地/锁/独立备份定向通过，非完整T03/T04验收。原API35/host GPU失败不关闭；新增API30 DocumentsUI强制长按路径closed-cursor崩溃及IME设置即时恢复后下一冷启动不一致，分别列入T04/T10、T11继续诊断。后者仅即时读回通过，不能当跨重启持久恢复。逐包结果及失败见[Android16专项](android-api36-entry-auth.md)。

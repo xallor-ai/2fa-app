@@ -1,4 +1,4 @@
-# Optional independent public-backup oracle; Python >=3.11, binary wheels only.
+# Acceptance tooling: independent backup oracle and release TLS fixtures; Python >=3.11, binary wheels only.
 # First-seen hashes from official PyPI HTTPS metadata; not publisher authentication.
 cryptography==49.0.0 \
     --hash=sha256:026ac7423e6fa66872d3bf889be5974507da3944f866f704fa200eadacd00001 \

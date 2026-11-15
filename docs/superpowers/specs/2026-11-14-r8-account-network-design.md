@@ -16,6 +16,8 @@
 
 环境引导可在新AVD系统镜像中使用root安装CA；引导期间产品未安装。业务测试前必须adb unroot并读回UID2000，产品非debuggable且无测试provider。记录bootstrapRootUsed，不称全生命周期无root。使用-writable-system的测试副本/overlay，前后核原SDK系统镜像摘要；不改原API30/API35/API36 AVD，不关闭TLS验证、系统健康或业务门禁。失败不推进真实账号验收。
 
+2026-11-15实验修订：常规-writable-system/remount未得到可写系统且重启路径失败，均拒绝保留。实际通过方案使用普通只读系统：复制全部原138个公开CA到新建自有目录，加入1个CA、设置对应SELinux类型后临时bind为系统CA视图；不修改原SDK字节或产品信任策略。该方案已通过默认信任四控制及首产品流程；root仍限产品未装时、业务UID2000。后续正式CLI按此已验证机制实现，不能将原方案文字当已通过。
+
 ## 组件与接口
 
 1. `scripts/android_release_tls.py`：只生成临时CA及三种leaf（有效SAN127.0.0.1、错误SAN、非信任CA），管理自有TLS代理/SMTP/生产JVM和reverse映射。代理转发真实请求与回复，响应暂停用于故障/取消验证，禁止记录认证头、密码、验证码、恢复密钥或正文。

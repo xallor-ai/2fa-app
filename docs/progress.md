@@ -876,3 +876,16 @@ IME仅证明结束即时读回；API36某轮恢复0后下轮原值1，跨重启�
 增强首实际锁轮16.332/70.55秒失败：XML完全为SystemUI锁屏，0PIN。保留该拒绝，runner为三个release suite新增“创建测试PIN前verify原无凭据、WAKEUP/dismiss命令”前置，未知凭据不处理。新wrapper只锁用例实跑：same e07/5e98 native41.043/outer92.67，13样本3.109秒sync；三个不同bootID probe原1→基线0→业务恢复0→冷0→恢复外层1→冷1，健康/PIN/锁屏控制/自有AVD及ADB退出均过。字段明确离散采样和sync，不保证任意Android断电。App/backend均未重建/修改，原API35、host GPU及其他验收范围保持。详见android-ime-persistence.md和evidence/ime-persistence-2026-11-14。
 
 独立只读窗口同时给出R8网络代码映射：e07无accountOrigin；release只能HTTPS/系统信任；debug私有输入harness不可冒充R8。新增明确spec/plan：先专用AOSP30系统CA环境正/负控制（root仅引导、业务UID2000），再配置新R8、独立UID真实UI、生产ServerMain/SQLite/loopback SMTP及真实暂停响应故障。产品信任/cleartext/hostname/交互不改，公网按要求暂缓；计划不是已实施或完整目标验收。接下来按计划推进，不以此治理小项替代整体交付。
+
+
+## 2026-11-14—15：隔离工作树R8账号首个真实链路
+
+从aa3431e创建原生管理工作树r8-account-network/分支codex/r8-account-network，.tools复用主仓工具缓存，canonical TMP避免8.3及junction socket路径。基线173项172过1skip。宿主TLS真socket信任/SAN/回复透传先缺模块红后绿；审查两P2实际红（失败回复计数0、空TLS close挂住）。发送尝试前计数/完成另计；worker握手、限定初始闲置、句柄owner释放及协作select读取保持正常5秒；HTTP1.0原句柄提前关闭导致body502的正例红由dup读句柄修。原4秒closing限保留，RSA setup以READY分开；CRLF ready测试错误单留。真实held后端close5秒红后协作读取绿。观察器畸形error数组改变转发另红、字符串白名单守卫绿。当前TLS11项及真实SMTP/桥/分发/隔离/checkout新增后，总197项196过1宿主symlink权限skip47.481秒。
+
+完整AOSP30r10新专用AVD：常规writable-system/remount两次push只读失败，复用/disable-verity reboot启动截止拒绝。首次无CA native拒绝控制均通过不算完整环境。overlay失败曾launcher结束但子QEMU30028残留，确切验证归属后终止，外部CIM/端口无活及SDK8文件hash重验，addendum纠正字段，不覆盖原失败。改普通只读镜像、原138公有CA复制+1测试CA、正确label临时bind视图；产品未装时root，后adb2000，四独立UID TLS控制全过，SDK原8文件不变，正常安装/映射/进程清理。它不是产品TLS负例或物理锁定设备验收。
+
+新configuredR8首次4m30因checkout字节门禁失败：15生成XML/20许可证CRLF漂移；Git blob匹配原摘要。发现上游SVG四份原CRLF却曾被Git归一化，逐个用原reviewed hash副本恢复14vendor原字节；生成XML固定LF，raw vendor与许可作为opaque binary，不改任何hash目录。真实autocrlf Git checkout XML/vendor/license依次红后全保留绿，diff whitespace规则不应用raw opaque数据但原始哈希门禁保持。独立修复f57c7cf已fast-forward主仓（主仓原干净），网络代码仍隔离。新R8构建3m40通过，两App各69；签名9e5e7f…/unsignedaddd66…，546payload不变/私钥删除，manifest与91组件10许可实际校验过。
+
+真实ff0分发ServerMain（不是test service）+loopback SMTP+TLS fixture，邮件错码401/正确挑战跨JVM重启及一次消费通过。source审查JVM env/异常清理P2有三项红后修复；带无效javaagent/JDK宿主变量的实际生产JVM集成也通过并清secret/leaf keys。桥仅写driver私有一次性消息、case/email/purpose/sequence拒绝/超时关闭不猜晚码，真实SMTP协议UT通过。
+
+R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照legacy0 vs shell-v2非零分stderr后修。下一轮文字CLICKABLE假设失败，改唯一点击祖先并记录公开label/数量。之后start/verify200、grant1/accounts0，公开UI网络错误、无register；补代理显式Connection:close，维持同9e/driver/60秒与一次性保护后完整路径过。首28.984秒PID2471→2692，最外层cleanup_steps修订复验38.334秒PID2510→2707：真实邮件注册、默认自动同步/云行、冷账号/独立OTP、退出后密码登录，AppLock OFF。每轮四TLS环境控制另计；两业务成功是同1条路径，不是两个不同矩阵用例。所有失败保留、无完整UI dump或恢复key日志、无产品私有文件/测试hook。代码及边界见release-account-validation.md，整目标、可移植CLI/CI、新设备/邮箱解密/清云/晚身份、新9e其他回归/高OS/真机仍未闭合，不公开部署或发商店。
