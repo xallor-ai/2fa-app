@@ -4,7 +4,9 @@
 
 可选扩展已原生实跑：`--verify-cloud` 独立解密实际云上传并验证生产JVM重启前后旧/新会话；再加 `--verify-recovery` 逐次重装自有产品，验证密码、邮箱＋密码、邮箱＋恢复密钥三种空安装恢复与负例/冷OTP。精确新驱动和结果见[恢复专项](release-account-recovery.md)。下方默认入口描述仍仅计基础注册路径。
 
-同包证书与主机响应控制也已实跑：`--verify-product-tls` 验证受控wrong-SAN/未知issuer下的真实App行为、独立零HTTP窗口及同安装正常重试；`--verify-response-hold` 精确标记独立reader，暂停真实生产回复再核原始字节和云解密。均要求 `--verify-cloud`。后者只证明host集成，App取消/晚身份仍待验，见[证书与响应控制](release-account-tls.md)。
+同包证书与主机响应控制也已实跑：`--verify-product-tls` 验证受控wrong-SAN/未知issuer下的真实App行为、独立零HTTP窗口及同安装正常重试；`--verify-response-hold` 精确标记独立reader，暂停真实生产回复再核原始字节和云解密。均要求 `--verify-cloud`。后者只证明host集成；App取消专项见下段，证书/host控制的原始边界见[证书与响应控制](release-account-tls.md)。
+
+`--verify-cancellation` 默认执行四个真实App晚回复场景：Back取消、A未回包时B登录/数据commit、同步OFF局部修改后退出、应用锁ON的Home/真实PIN。需 `--verify-cloud`；`--cancellation-mode`仅供显式诊断。新7a0驱动的取消专项5业务/4环境已实跑，但同驱动完整扩展回归在邮箱恢复冷启动超时被拒绝，不能以专项成功补齐其恢复/TLS回归。原输入/失败/元数据标签差异及具体锁边界见[取消专项](release-account-cancel.md)。
 
 ## 运行条件
 

@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys,tempfile,unittest,ssl,http.client,threading,subprocess,textwrap,queue,time
+import sys,tempfile,unittest,ssl,http.client,threading,subprocess,textwrap,queue,time,socket
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from android_release_tls import create_certificates,system_ca_path,TlsFixture
@@ -40,6 +40,12 @@ class TlsFixtureTest(unittest.TestCase):
     def test_valid_chain_and_ip_san_forward_real_response(self):
         context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
         self.assertEqual((201,b'actual-local-backend'),self.get(context));self.assertEqual(['/health'],self.received)
+    def test_route_counts_remain_exact_after_diagnostic_event_cap(self):
+        context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
+        for _ in range(260):self.assertEqual(201,self.get(context)[0])
+        counts=self.front.counts()
+        self.assertEqual(260,counts['routeRequests']['/health']['GET'])
+        self.assertLessEqual(len(counts['events']),256)
     def test_received_backend_response_is_held_then_released_byte_for_byte(self):
         hold=self.front.hold_next_response('GET','/health',max_seconds=2);result=[]
         worker=threading.Thread(target=lambda:result.append(self.get(ssl.create_default_context(cafile=str(self.certificates.root_cert)))),daemon=True)
@@ -79,12 +85,26 @@ class TlsFixtureTest(unittest.TestCase):
     def test_certificate_alert_is_distinguished_from_plain_transport_failure(self):
         self.front.set_certificate('untrusted')
         context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
-        with self.assertRaises(ssl.SSLCertVerificationError):self.get(context)
-        deadline=time.monotonic()+2
-        while not self.front.counts().get('certificateAlerts') and time.monotonic()<deadline:time.sleep(.02)
-        counts=self.front.counts()
-        self.assertGreater(sum(counts['certificateAlerts'].values()),0)
-        self.assertEqual(0,counts['forwarded']);self.assertEqual([],self.received)
+        incoming,outgoing=ssl.MemoryBIO(),ssl.MemoryBIO()
+        peer=context.wrap_bio(incoming,outgoing,server_hostname='127.0.0.1');rejected=False
+        # Keep ownership of TCP after OpenSSL rejects trust. An automatic socket
+        # close on Windows can reset the peer before its fatal alert is read.
+        with socket.create_connection(('127.0.0.1',self.front.port),timeout=3) as raw:
+            while True:
+                try:peer.do_handshake();break
+                except ssl.SSLWantReadError:
+                    pending=outgoing.read()
+                    if pending:raw.sendall(pending)
+                    data=raw.recv(32768);self.assertTrue(data);incoming.write(data)
+                except ssl.SSLCertVerificationError:
+                    rejected=True;pending=outgoing.read()
+                    self.assertTrue(pending);raw.sendall(pending);break
+            self.assertTrue(rejected)
+            deadline=time.monotonic()+2
+            while not self.front.counts().get('certificateAlerts') and time.monotonic()<deadline:time.sleep(.02)
+            counts=self.front.counts()
+            self.assertGreater(sum(counts['certificateAlerts'].values()),0,counts)
+            self.assertEqual(0,counts['forwarded']);self.assertEqual([],self.received)
     def test_post_handshake_hostname_rejection_has_handshake_without_http(self):
         self.front.set_certificate('wrong-san')
         context=ssl.create_default_context(cafile=str(self.certificates.root_cert));context.check_hostname=False

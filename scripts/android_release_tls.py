@@ -138,7 +138,7 @@ class TlsFixture:
         self.certificates,self.backend_port=certificates,backend_port
         self._lock=threading.Lock();self._forwarded=0;self._responses=0;self._events=[];self._upstreams=set();self._closing=False;self._server=None;self._thread=None
         self._tls_failures={};self._certificate_alerts={};self._handshakes=0;self._client_hellos=0;self._certificate_mode=None
-        self._response_hold=None
+        self._response_hold=None;self._route_requests={}
         self._start('valid',port)
     def _start(self,mode,port):
         self._closing=False
@@ -176,6 +176,9 @@ class TlsFixture:
                         owner._upstreams.add(connection)
                         # Count attempts before network I/O, even if the reply fails.
                         owner._forwarded+=1
+                        route=self.path if self.path in owner.ROUTES else 'other'
+                        methods=owner._route_requests.setdefault(route,{})
+                        methods[self.command]=methods.get(self.command,0)+1
                     connection.request(self.command,self.path,body,headers)
                     reply=connection.getresponse();data=reply.read(owner.LIMIT+1)
                     if len(data)>owner.LIMIT:raise ValueError('Oversized backend response')
@@ -230,7 +233,8 @@ class TlsFixture:
         port=self.port;self.close();self._start(mode,port)
     def counts(self):
         with self._lock:return {'forwarded':self._forwarded,'responsesCompleted':self._responses,'activeRequests':len(self._upstreams),'forwardedScope':'Request attempts, including failed upstream replies','events':[dict(e) for e in self._events],
-                               'tlsFailureTypes':dict(self._tls_failures),'certificateAlerts':dict(self._certificate_alerts),'handshakesCompleted':self._handshakes,'clientHellosObserved':self._client_hellos}
+                               'tlsFailureTypes':dict(self._tls_failures),'certificateAlerts':dict(self._certificate_alerts),'handshakesCompleted':self._handshakes,'clientHellosObserved':self._client_hellos,
+                               'routeRequests':{route:dict(methods) for route,methods in self._route_requests.items()}}
     @property
     def certificate_mode(self):return self._certificate_mode
     def hold_next_response(self,method,route,max_seconds=10,request_marker=None):

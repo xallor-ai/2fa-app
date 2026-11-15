@@ -3,8 +3,28 @@ import sys,tempfile,unittest,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release_account_runner import AccountRun,finish_report,validate_account_proof,validate_recovery_proof,verified_file
 from unittest.mock import Mock
+from types import SimpleNamespace
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_parent_scope_does_not_describe_protected_optional_case_as_lock_off(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);run=AccountRun(SimpleNamespace(sdk=root),root,root/'private')
+            self.assertNotIn('app lock OFF',run.report['scope'])
+            self.assertEqual('OFF',run.report['baselineAppLock'])
+            self.assertEqual('Read each optional native case proof for its own lock/sync conditions',run.report['optionalScope'])
+    def test_pin_cleanup_failure_does_not_skip_other_owned_resources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);run=AccountRun.__new__(AccountRun);run.output=root
+            run.report={'passed':False};run.server=Mock();run.server.process=None;run.ime=None;run.device=Mock()
+            run.environment=Mock();run.environment.tree=Mock();run.environment.report={}
+            run.product_owned=False;run.driver_owned=False
+            run.credential=Mock();run.credential.restore.side_effect=RuntimeError('Controlled PIN cleanup failure')
+            run.fixture=Mock();run.fixture.process=None;run.fixture.front.certificate_mode='valid';run.fixture.front.counts.return_value={}
+            run.fixture.secret=root/'absent-secret';run.fixture.certificates=Mock(valid_key=root/'absent1',wrong_san_key=root/'absent2',untrusted_key=root/'absent3')
+            oracle=Mock();run.oracles=[oracle]
+            run.close()
+            self.assertIn('credential:RuntimeError',run.report['cleanupErrors'])
+            oracle.close.assert_called_once();run.environment.close.assert_called_once();run.server.close.assert_called_once();run.fixture.close.assert_called_once()
     def test_failure_cleanup_restores_fixture_trust_before_oracle_logout(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);run=AccountRun.__new__(AccountRun)

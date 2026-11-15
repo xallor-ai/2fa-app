@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-16 App晚回复专项：** 新7a0驱动/原9e和ff0，基础＋Back/切B/syncOFF退出/Home应用锁ON共5业务native和4环境控制限定通过。A真实keys或snapshot在生产已返回后hold，native动作先于release；B数据及不同seed OTP在release前核对、冷B-only，退出保留本地alias/OTP和syncOFF，Home错/取消/冷系统PIN门禁及合法重试均观察。A/B云cipher/version不变、0PUT，全清理/SDK通过，工程247中246pass/1权限skip。Switch/Logout旧socket拒绝写出不等于App接受/解码旧body；已排队回调及更多锁/OS仍待验。完整扩展回归冷启动timeout失败不被专项覆盖，CI只static，见[取消专项](release-account-cancel.md)。
+
 **2026-11-15 同包证书/真实响应控制：** 同9e/ff0，新4c54驱动最终8业务+4环境通过；wrong-SAN与unknownissuer的真实产品UI拒绝/冷空及零HTTP窗口已验，恢复有效证书后同安装freshPID恢复云OTP，均有独立peer观测与正常前后控。host独立reader精确marker、真实server回复暂停/原字节释放/独立解密通过，但不当App取消/晚身份证明。236工程235pass/1权限skip，全收尾/SDK后验过，CI只static，见[专项](release-account-tls.md)。
 
 **2026-11-15 R8空安装恢复：** 同9e5/ff0，新c4a20驱动的基础注册、密码恢复、邮箱＋密码、邮箱＋恢复密钥4业务native通过51.168/34.974/51.293/28.341秒，独立TLS四控制另计。3实际SMTP，空安装/未登录、错误凭据、邮箱身份与数据解密隔离、正确材料恢复及不同PID OTP均实测；独立Python核实际云密文/公开参数，JVM26180→32848旧/新会话同密文版本保持。全清理/SDK后验通过；工程224中223pass/1权限skip。仅API30/AppLock OFF/defaultSync ON/无分组，不关闭同步OFF、晚响应、清云并发、产品TLS负例、高OS或新9e本地/锁/备份验收。CI仅本机static，详见[专项](release-account-recovery.md)。

@@ -17,6 +17,7 @@ from release_code_bridge import PendingCodeBroker
 from release_account_oracle import AccountOracle
 from release_account_tls import execute_product_tls
 from release_response_hold import execute_response_hold
+from release_account_cancel import execute_cancellation
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -64,10 +65,11 @@ class AccountRun:
     def __init__(self,args,output,runtime):
         self.args=args;self.output=output;self.runtime=runtime
         self.fixture=None;self.environment=None;self.server=None;self.ime=None
-        self.oracles=[];self.case_config=None;self.broker=None
+        self.oracles=[];self.case_config=None;self.broker=None;self.credential=None
         self.product_owned=False;self.driver_owned=False
         self.device=AccountDevice(args.sdk/'platform-tools'/('adb.exe' if os.name=='nt' else 'adb'),'emulator-5554')
-        self.report={'passed':False,'wholeGoalComplete':False,'scope':'Registration, real SMTP, sync cloud row, cold account/OTP, password login; app lock OFF',
+        self.report={'passed':False,'wholeGoalComplete':False,'scope':'Configured R8 account baseline and explicitly selected optional cases',
+                     'baselineAppLock':'OFF','optionalScope':'Read each optional native case proof for its own lock/sync conditions',
                      'runtimeExcludedFromEvidence':True,'cases':[],'actualSmtpCodeDeliveries':0}
     def probe(self,case,mode,expected,present):
         device=self.device;front=self.fixture.front
@@ -110,8 +112,8 @@ class AccountRun:
         if self.args.verify_recovery and proof.get('recoveryCapturedThroughPublicCopy') is not True:raise ValueError('Public recovery-copy prerequisite missing')
         if returncode!=0:raise RuntimeError('Native account client failed')
         self.report['accountUiPassed']=True
-    def instrument_with_mail(self,test_class,logfile,broker,case):
-        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest'):raise ValueError('Invalid native account class')
+    def instrument_with_mail(self,test_class,logfile,broker,case,step=None):
+        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest','ReleaseAccountCancelTest'):raise ValueError('Invalid native account class')
         device=self.device;native=None;seen=None
         with logfile.open('w',encoding='utf-8') as log:
             native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
@@ -126,6 +128,7 @@ class AccountRun:
                         reply=broker.deliver(request,timeout=10)
                         device.write_driver('files/account-bridge/'+case+'/response.json',json.dumps(reply).encode());seen=request
                         self.report['actualSmtpCodeDeliveries']+=1
+                    if step is not None:step()
                     time.sleep(.2)
                 native.wait(timeout=5)
             finally:
@@ -209,6 +212,7 @@ class AccountRun:
         if args.verify_recovery:self.verify_recovery()
         if args.verify_product_tls:execute_product_tls(self)
         if args.verify_response_hold:execute_response_hold(self)
+        if args.verify_cancellation:execute_cancellation(self)
         self.environment.health('final');self.report['passed']=True
     def close(self):
         def remove(package,owned,field):
@@ -219,6 +223,11 @@ class AccountRun:
                 self.report[field]=True
         def restore_ime():
             if self.ime is not None:self.ime.restore();self.report['imeRestored']=self.ime.report['restored']
+        def restore_credential():
+            lease=getattr(self,'credential',None)
+            if lease is not None:
+                lease.restore();self.report.update(testPinRemoved=lease.removed,lockScreenControlsRestored=lease.controls_restored)
+                if not lease.removed or not lease.controls_restored:raise RuntimeError('Owned credential cleanup incomplete')
         def trace():
             if self.fixture is not None and self.fixture.front is not None:self.report['safeHttpTrace']=self.fixture.front.counts()
         def restore_fixture_certificate():
@@ -234,7 +243,7 @@ class AccountRun:
         guest=[]
         if self.environment is not None and self.environment.tree is not None:
             guest=[('unroot',self.environment.unroot),('health',lambda:self.environment.health('after-ui')),
-                   ('product',lambda:remove(PRODUCT,self.product_owned,'productRemoved')),('ime',restore_ime),
+                   ('product',lambda:remove(PRODUCT,self.product_owned,'productRemoved')),('credential',restore_credential),('ime',restore_ime),
                    ('driver',lambda:remove(DRIVER,self.driver_owned,'driverRemoved')),('mapping',self.device.remove_reverse)]
         self.report['cleanupErrors']=cleanup_steps(guest+[
             ('fixtureValidCertificate',restore_fixture_certificate),
@@ -260,6 +269,8 @@ def parser():
     p.add_argument('--verify-recovery',action='store_true',help='Requires --verify-cloud; reinstall owned product and test password/email-password/email-recovery with cold OTP and negative controls')
     p.add_argument('--verify-product-tls',action='store_true',help='Requires --verify-cloud; actual product certificate failures and same-install fresh-process valid retries')
     p.add_argument('--verify-response-hold',action='store_true',help='Requires --verify-cloud; hold/release a real production reply and verify exact received bytes plus independent decryption; host-only control')
+    p.add_argument('--verify-cancellation',action='store_true',help='Requires --verify-cloud; actual held replies across Back, identity switch, offline logout and protected Home')
+    p.add_argument('--cancellation-mode',choices=('all','back','switch','logout-off','home-locked'),default='all',help='Explicit diagnostic selection; default all four cancellation cases')
     p.add_argument('--allow-system-ca-bootstrap',action='store_true',required=True)
     p.add_argument('--reset-test-data',action='store_true',required=True,help='Dedicated AVD only; refuse existing product/driver; uninstall only packages installed by this run')
     return p
@@ -269,6 +280,7 @@ def main(argv=None):
     if args.verify_recovery and not args.verify_cloud:p.error('--verify-recovery requires --verify-cloud')
     if args.verify_product_tls and not args.verify_cloud:p.error('--verify-product-tls requires --verify-cloud')
     if args.verify_response_hold and not args.verify_cloud:p.error('--verify-response-hold requires --verify-cloud')
+    if args.verify_cancellation and not args.verify_cloud:p.error('--verify-cancellation requires --verify-cloud')
     if args.sdk is None or args.java is None:p.error('Provide SDK and JDK through --sdk/--java or environment')
     args.sdk=args.sdk.resolve();args.java=args.java.resolve()
     if not args.java.is_file():p.error('JDK java executable missing')

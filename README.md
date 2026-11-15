@@ -17,6 +17,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [配置 R8 账号验证入口](docs/release-account-cli.md)：真实生产分发/SMTP、默认 TLS 信任环境、独立 UID UI 驱动及自有资源收尾；基础注册切片与可选恢复矩阵，本机实跑与远端 CI 分开记账。
 - [R8独立云解密与空安装恢复](docs/release-account-recovery.md)：生产JVM重启、旧/新独立会话核实际密文，以及密码/邮箱加密码或恢复密钥三种真实UI恢复；仅API30/AppLock OFF/defaultSync ON的限定矩阵。
 - [R8同包证书与真实响应控制](docs/release-account-tls.md)：实际产品wrong-SAN/未知issuer拒绝、同安装正常重试；精确标记的生产响应暂停/原字节释放为host集成，App取消/晚身份另验。
+- [R8晚回复取消与身份隔离](docs/release-account-cancel.md)：Back、切入B账号、同步OFF退出及应用锁Home/真实PIN的限定专项；保留同新驱动完整回归的系统冷启动超时失败，不以专项通过覆盖。
 - [完整验收矩阵](docs/acceptance.md)：包含未实现与外部待验证项。
 - [本地回归诊断](docs/local-regression-diagnosis.md)：冻结包剪贴板对照、权限窗口时序、脱敏诊断及当前17项业务/冷启动的明确范围。
 - [上传在途强杀](docs/android-sync-process-death.md)：真实提交后、回执前结束Android进程，新进程重发和实际持久化验证。

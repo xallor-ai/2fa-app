@@ -66,24 +66,31 @@ def open_snapshot(root,scope,epoch,revision,ciphertext):
     key=_expand(root,_context(scope,'snapshot-key')+':'+str(epoch))
     return _open(_wire(ciphertext),key,_context(scope,'snapshot')+':'+str(epoch)+':'+str(revision))
 
-def verify_network_document(raw):
+def verify_network_document(raw,fixture_kind='network'):
     try:
         value=json.loads(raw)
         if type(value.get('version')) is not int or value['version']!=1 or value.get('deletedGroups',[])!=[]:raise ValueError()
         vault=value['vault']
         if type(vault.get('version')) is not int or vault['version']!=1 or len(vault['entries'])!=1 or vault.get('groups',[])!=[] or vault.get('deletions',[]) or vault.get('pendingUndo') is not None:raise ValueError()
         token=vault['entries'][0]
-        expected=dict(issuer='Release Network',account='release-network-user',secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',algorithm='SHA1',digits=6,period=30)
+        identities={'network':('Release Network','release-network-user'),'other':('Release Other','release-other-user')}
+        if fixture_kind not in identities:raise ValueError()
+        issuer,account=identities[fixture_kind]
+        secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' if fixture_kind=='network' else 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA'
+        expected=dict(issuer=issuer,account=account,secret=secret,algorithm='SHA1',digits=6,period=30)
         if any(token.get(k)!=v for k,v in expected.items()) or type(token.get('digits')) is not int or type(token.get('period')) is not int:raise ValueError()
         if token.get('groupId') is not None:raise ValueError()
         if str(uuid.UUID(token['id']))!=token['id']:raise ValueError()
     except Exception:raise ValueError('Oracle public network document mismatch') from None
-    return dict(credentialAndParametersVerified=True,tokenCount=1,groupCount=0,groupScope='No group created in this business slice',deletedOrUndoSnapshotsAbsent=True)
+    return dict(credentialAndParametersVerified=True,fixtureKind=fixture_kind,tokenCount=1,groupCount=0,groupScope='No group created in this business slice',deletedOrUndoSnapshotsAbsent=True)
 
 class AccountOracle:
-    ROUTES={('POST','/v1/auth/parameters'),('POST','/v1/auth/password'),('POST','/v1/auth/logout'),('GET','/v1/account/keys'),('GET','/v1/sync/snapshot')}
-    def __init__(self,port,root_cert,email,password):
+    ROUTES={('POST','/v1/auth/parameters'),('POST','/v1/auth/password'),('POST','/v1/auth/logout'),('GET','/v1/account/keys'),('GET','/v1/sync/snapshot'),
+            ('POST','/v1/auth/email/start'),('POST','/v1/auth/email/verify'),('POST','/v1/auth/register'),('GET','/v1/sync/head'),('POST','/v1/sync/authorize'),('PUT','/v1/sync/snapshot')}
+    def __init__(self,port,root_cert,email,password,fixture_kind='network'):
         if not re.fullmatch('[0-9a-f]{32}@xallor.test',email) or type(port) is not int or not 1<=port<=65535:raise ValueError('Generated fixture identity required')
+        if fixture_kind not in ('network','other'):raise ValueError('Invalid public fixture kind')
+        self.fixture_kind=fixture_kind
         self.port,self.email=port,email
         self.context=ssl.create_default_context(cafile=str(root_cert));self.password=password
         self._token=None;self._root=None;self.scope=None;self.events=[]
@@ -127,7 +134,7 @@ class AccountOracle:
             if str(uuid.UUID(version['generation']))!=version['generation']:raise ValueError()
         except Exception:raise ValueError('Oracle generation rejected') from None
         ciphertext=response['ciphertext'];raw=open_snapshot(self._root,self.scope,version['epoch'],version['revision'],ciphertext)
-        verified=verify_network_document(raw)
+        verified=verify_network_document(raw,self.fixture_kind)
         # Changing authenticated revision must reject the same actual ciphertext.
         try:open_snapshot(self._root,self.scope,version['epoch'],version['revision']+1,ciphertext)
         except ValueError:pass

@@ -1,5 +1,9 @@
 # 当前工程状态
 
+## 最新取消专项（2026-11-16）
+
+同9e5产品/ff0生产分发，新7a0驱动的cancel-targeted-01实际5业务native（基础+4取消）/4环境控制通过。Back20.284、切B20.671、同步OFF本地编辑并退出25.490、Home应用锁ON/真实SettingsPIN56.136秒；B不同seed数据/OTP先于A回复release，冷PID/B-only保持；退出保留localalias/OTP和同步OFF；Home错/取消/冷PIN拒绝后合法重试可用。两个真实账号云密文/version未变、0PUT，native/hostSMTP各1，所有PIN/IME/进程/SDK清理过。247工程246过/1权限skip；CI只static。完整扩展回归cancel-final-01在邮箱＋密码恢复冷启动系统timeout（12934ms）已拒绝，根因未证明，专项成功不覆盖该失败，也不继承旧driver恢复/TLS。源冻结后仅修父report.scope元数据标签，rawreport保留，见[具体证据与边界](release-account-cancel.md)。
+
 ## 当前 Android 与测试候选（2026-11-15）
 
 同包TLS与响应控制：9e5产品/ff0生产分发，新4c54驱动最终8业务native（基础+3恢复+2证书负例/2正常重试）、4环境控制及host标记响应暂停/原字节/云解密通过，全收尾/SDK/host后验通过。wrong-SAN实际握手1/alert0、unknown issuer证书alert1，两者HTTP0；同安装freshPID validretry各7个HTTP完整回复。236工程235过/1权限skip，CI仅static。ClientHello只作为受控前后对照的连接观测，不单独证明具体异常；host hold不等同App取消/身份隔离。精确边界、失败和版本分账见[专项](release-account-tls.md)。

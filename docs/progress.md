@@ -916,3 +916,14 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - ResponseHold实际upstream body完整读取后才暂停，10秒内release原字节；cancel/timeout关闭等待reply，close先cancel再join。新增host marker绑定解决旧同路由认领风险，proxy剥离marker，不给生产加测试API。scope仅host原字节/解密控制，不当App取消/身份隔离。
 - tls-corrected-01首个完整8业务/4环境及host hold通过，但无marker版本只保留其范围。最终tls-final-01 marker版同4c54：基础33.116、密码恢复21.645、邮箱密码23.558、邮箱恢复密钥24.149、wrongSAN11.769/valid12.680、unknown11.813/valid19.978秒，8业务native通过，4环境另计；JVM18876→34252、9次独立云读取/host hold核字节保持，全收尾/SDK/host后验过。wrongSAN握手1/alert0/HTTP0，unknown alert1/HTTP0；两次validHTTP各7。
 - 工程236项235pass/1符号链接权限skip（60.944秒），真实TLS16项、gate4项与负例门槛/清理/ownership保护通过。CI四标志接入并actionlint过；Linux/远端未执行。App取消晚响应/身份切换、同步OFF/分组/清云并发、新9e锁备份本地回归、高OS真机等继续，Goal active。
+
+## 2026-11-16 / App真实晚回复取消与身份隔离
+
+- 11-15跨夜继续，证据保留r8-account-cancel-2026-11-15目录。新计划按现有代码明确Back cancel/generation、Home只在锁ON关闭、logout保留localtokens。新增真实host SMTP注册器/两个scope及云，公共golden vector/不同fixture/seed有UT；host-enrollment-final独立两邮件/两云/JVM旧会话通过，非Android。
+- 新CancelBridge严格ready/armed/实际200held/acted/同route+bodySHA released序列，错误identity/replay/truthy/替换上游拒绝。App无marker、无产品hook：空安装/单UIcase/route/no-sync隔离窗口，hostoracle不进入窗口；与hostmarker控制分开，不承诺任意并发归属。
+- 原8ba19驱动cancel-initial-01四case native26.308/27.999/31.022/82.563秒完成，但review P2指出B数据/OTP应早于release，且两账号同种子掩盖；保留原输入/结果为旧范围。增强后B改32byte公开RFC种子，release前App实际B数据/A缺席/独立BOTP，然后acted，host新字段先红后绿。新7a0驱动strict58秒过。
+- cancel-final-01同新7a0完整扩展回归失败：email-password恢复正确云OTP后cold am start -W Status:timeout/Wait12934ms、新PID3384；系统events无ANR/crash，root cause未证明。false/exit1及cleanup[]/SDK后验保留，不延长超时、不自动重试。随后明确新范围cancel-targeted-01，不能覆盖此前full失败/不能继承旧driver恢复TLS。
+- 新targeted接受5业务native：基础58.599秒，Back20.284 UID10132 PID2884→3051；Switch20.671 UID10133 PID3262→3470；syncOFF编辑/logout25.490 UID10134 PID3634→3839；Home锁ON56.136 UID10135 PID4058→4461。四环境控制另计；nativeSMTP1/hostenrollmentSMTP1分别记账。Home Settings创建PIN，正确3/错1/取消1及coldPIN、合法retry，最终PIN/lockscreenControls恢复。
+- 所有gate真实200/body先held、用户动作再release且未过10sec；Back/Home proxy写完，Switch/logout socket取消导致writefailed，不称App接收旧body/已解码回调已验。B-only/不同seedOTP在前后及cold保持，logoutlocalalias/OTP保留+syncOFF，A/Bcloudcipher/version不变、按累计route计数0PUT。诊断events封顶不能当精确请求计数，260真TLS请求回归覆盖。
+- host全245轮证书alert测试曾因自动close在Windows丢alert失败；MemoryBIO保持TCP，实际trustfail发OpenSSL原alert后再close，17socket过，非Androidalert证明。最终247工程246pass/1符号链接权限skip（60.955秒）；新PIN cleanup故障仍独立attempt其余资源控制通过。
+- 原生冻结后仅改父report scope元数据，分baseOFF和optional独立锁条件，精确SHA/diff在post-native-metadata-source.json；不重写rawreport、不把标签UT当新native。CI加取消标志/actionlint过，Linux/远端未执行。完整Goal及新driver full regression、queued callbacks/其他操作锁OS/清云并发/正式包本地锁备份/高OS真机等继续开放。
