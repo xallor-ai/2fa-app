@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-15 同包证书/真实响应控制：** 同9e/ff0，新4c54驱动最终8业务+4环境通过；wrong-SAN与unknownissuer的真实产品UI拒绝/冷空及零HTTP窗口已验，恢复有效证书后同安装freshPID恢复云OTP，均有独立peer观测与正常前后控。host独立reader精确marker、真实server回复暂停/原字节释放/独立解密通过，但不当App取消/晚身份证明。236工程235pass/1权限skip，全收尾/SDK后验过，CI只static，见[专项](release-account-tls.md)。
+
 **2026-11-15 R8空安装恢复：** 同9e5/ff0，新c4a20驱动的基础注册、密码恢复、邮箱＋密码、邮箱＋恢复密钥4业务native通过51.168/34.974/51.293/28.341秒，独立TLS四控制另计。3实际SMTP，空安装/未登录、错误凭据、邮箱身份与数据解密隔离、正确材料恢复及不同PID OTP均实测；独立Python核实际云密文/公开参数，JVM26180→32848旧/新会话同密文版本保持。全清理/SDK后验通过；工程224中223pass/1权限skip。仅API30/AppLock OFF/defaultSync ON/无分组，不关闭同步OFF、晚响应、清云并发、产品TLS负例、高OS或新9e本地/锁/备份验收。CI仅本机static，详见[专项](release-account-recovery.md)。
 
 **2026-11-15 正式账号CLI：** 新入口最后版本Windows/API30 `native-03` 实际1个账号业务JUnit48.558秒、4项TLS环境控制和全部收尾通过；仍为同一AppLock OFF业务切片，未新增账号功能覆盖。包身份/驱动target预检、自有PID/创建时间清理、宿主可见进程/OS监听表与SDK后验、失败非零码均已接入。工程220中219过/1权限skip，actionlint通过，CI新增job未远端执行，Linux未实跑。新设备/邮箱解密/并发/清云/晚响应/产品证书负例/新包本地锁备份未闭合。见[正式入口](release-account-cli.md)。

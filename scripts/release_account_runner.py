@@ -1,6 +1,6 @@
 """Configured release account acceptance using real production service and SMTP.
 
-This is one business slice, not the full account/sync/lock acceptance matrix.
+Runs an explicit bounded account matrix; other sync/lock cases remain open.
 Private material stays in the unique runtime; reports contain no mail/code/key.
 """
 from pathlib import Path
@@ -15,6 +15,8 @@ from android_account_apk import verify_identity
 from release_account_fixture import AccountFixture,cleanup_steps
 from release_code_bridge import PendingCodeBroker
 from release_account_oracle import AccountOracle
+from release_account_tls import execute_product_tls
+from release_response_hold import execute_response_hold
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -109,7 +111,7 @@ class AccountRun:
         if returncode!=0:raise RuntimeError('Native account client failed')
         self.report['accountUiPassed']=True
     def instrument_with_mail(self,test_class,logfile,broker,case):
-        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest'):raise ValueError('Invalid native account class')
+        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest'):raise ValueError('Invalid native account class')
         device=self.device;native=None;seen=None
         with logfile.open('w',encoding='utf-8') as log:
             native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
@@ -157,11 +159,7 @@ class AccountRun:
         if self.case_config is None or self.broker is None or not self.oracles:raise RuntimeError('Verified cloud prerequisite missing')
         self.report['recoveryCases']=[]
         for mode in ('password','email-password','email-recovery'):
-            self.device.call('shell','am','force-stop',PRODUCT)
-            if not self.product_owned:raise RuntimeError('Refuse unowned product reset')
-            if 'Success' not in self.device.call('uninstall',PRODUCT):raise RuntimeError('Owned fresh-product uninstall failed')
-            self.device.require_product_absent();verified_file(self.args.app_apk,self.args.app_apk_sha256)
-            if 'Success' not in self.device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Fresh product install failed')
+            self.reinstall_product()
             config=self.case_config|dict(recoveryMode=mode,mailSequence=self.broker.sequence+1)
             self.device.write_driver('files/account-bridge/config.json',json.dumps(config).encode())
             before=self.report['actualSmtpCodeDeliveries'];logfile=self.output/('recovery-'+mode+'-instrumentation.log')
@@ -173,6 +171,12 @@ class AccountRun:
             cloud=self.oracles[-1].read_snapshot()
             self.report['recoveryCases'].append(dict(mode=mode,passed=True,freshProductInstalled=True,independentCloudRead=cloud))
         self.report['freshProductRecoveryMatrixPassed']=True
+    def reinstall_product(self):
+        if not self.product_owned:raise RuntimeError('Refuse unowned product reset')
+        self.device.call('shell','am','force-stop',PRODUCT)
+        if 'Success' not in self.device.call('uninstall',PRODUCT):raise RuntimeError('Owned fresh-product uninstall failed')
+        self.device.require_product_absent();verified_file(self.args.app_apk,self.args.app_apk_sha256)
+        if 'Success' not in self.device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Fresh product install failed')
     def execute(self):
         args=self.args
         inputs=[]
@@ -203,6 +207,8 @@ class AccountRun:
         self.business()
         if args.verify_cloud:self.verify_cloud()
         if args.verify_recovery:self.verify_recovery()
+        if args.verify_product_tls:execute_product_tls(self)
+        if args.verify_response_hold:execute_response_hold(self)
         self.environment.health('final');self.report['passed']=True
     def close(self):
         def remove(package,owned,field):
@@ -215,6 +221,9 @@ class AccountRun:
             if self.ime is not None:self.ime.restore();self.report['imeRestored']=self.ime.report['restored']
         def trace():
             if self.fixture is not None and self.fixture.front is not None:self.report['safeHttpTrace']=self.fixture.front.counts()
+        def restore_fixture_certificate():
+            if self.oracles and self.fixture is not None and self.fixture.front is not None and self.fixture.front.certificate_mode!='valid':
+                self.fixture.front.set_certificate('valid')
         def fixture_close():
             if self.fixture is not None:
                 self.fixture.close();self.report['productionStopped']=self.fixture.process is None or self.fixture.process.poll() is not None
@@ -228,6 +237,7 @@ class AccountRun:
                    ('product',lambda:remove(PRODUCT,self.product_owned,'productRemoved')),('ime',restore_ime),
                    ('driver',lambda:remove(DRIVER,self.driver_owned,'driverRemoved')),('mapping',self.device.remove_reverse)]
         self.report['cleanupErrors']=cleanup_steps(guest+[
+            ('fixtureValidCertificate',restore_fixture_certificate),
             *[('oracle'+str(i),oracle.close) for i,oracle in enumerate(self.oracles)],
             ('environment',lambda:self.environment.close() if self.environment is not None else None),
             ('adb',adb_close),('httpMetadata',trace),('productionFixture',fixture_close)])
@@ -248,6 +258,8 @@ def parser():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--verify-cloud',action='store_true',help='Independently decrypt actual UI upload and verify existing/fresh sessions across real production JVM restart')
     p.add_argument('--verify-recovery',action='store_true',help='Requires --verify-cloud; reinstall owned product and test password/email-password/email-recovery with cold OTP and negative controls')
+    p.add_argument('--verify-product-tls',action='store_true',help='Requires --verify-cloud; actual product certificate failures and same-install fresh-process valid retries')
+    p.add_argument('--verify-response-hold',action='store_true',help='Requires --verify-cloud; hold/release a real production reply and verify exact received bytes plus independent decryption; host-only control')
     p.add_argument('--allow-system-ca-bootstrap',action='store_true',required=True)
     p.add_argument('--reset-test-data',action='store_true',required=True,help='Dedicated AVD only; refuse existing product/driver; uninstall only packages installed by this run')
     return p
@@ -255,6 +267,8 @@ def parser():
 def main(argv=None):
     p=parser();args=p.parse_args(argv)
     if args.verify_recovery and not args.verify_cloud:p.error('--verify-recovery requires --verify-cloud')
+    if args.verify_product_tls and not args.verify_cloud:p.error('--verify-product-tls requires --verify-cloud')
+    if args.verify_response_hold and not args.verify_cloud:p.error('--verify-response-hold requires --verify-cloud')
     if args.sdk is None or args.java is None:p.error('Provide SDK and JDK through --sdk/--java or environment')
     args.sdk=args.sdk.resolve();args.java=args.java.resolve()
     if not args.java.is_file():p.error('JDK java executable missing')

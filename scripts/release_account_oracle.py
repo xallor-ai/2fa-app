@@ -88,16 +88,19 @@ class AccountOracle:
         self.context=ssl.create_default_context(cafile=str(root_cert));self.password=password
         self._token=None;self._root=None;self.scope=None;self.events=[]
     def __repr__(self):return '<AccountOracle redacted>'
-    def request(self,method,path,body=None,authenticated=False,expected=200):
+    def request(self,method,path,body=None,authenticated=False,expected=200,fixture_marker=None):
         if (method,path) not in self.ROUTES:raise ValueError('Invalid oracle route')
         connection=http.client.HTTPSConnection('127.0.0.1',self.port,context=self.context,timeout=5)
         headers={'Content-Type':'application/json','Connection':'close'}
+        if fixture_marker is not None:
+            if (method,path)!=('GET','/v1/sync/snapshot') or not isinstance(fixture_marker,str) or not re.fullmatch('[0-9a-f]{32}',fixture_marker):raise ValueError('Invalid oracle fixture marker')
+            headers['X-Xallor-Fixture-Request']=fixture_marker
         if authenticated:
             _wire(self._token,32);headers['Authorization']='Bearer '+self._token
         try:
             connection.request(method,path,json.dumps(body).encode('utf-8') if body is not None else None,headers)
             reply=connection.getresponse();raw=reply.read(LIMIT+1)
-            self.events.append(dict(route=path,method=method,status=reply.status,responseBytes=len(raw)))
+            self.events.append(dict(route=path,method=method,status=reply.status,responseBytes=len(raw),responseSha256=hashlib.sha256(raw).hexdigest()))
             if len(raw)>LIMIT or reply.status!=expected:raise ValueError('Oracle HTTP status or bound rejected')
             try:return json.loads(raw)
             except Exception:raise ValueError('Oracle response JSON rejected') from None
@@ -115,9 +118,9 @@ class AccountOracle:
         # A different real password-derived authenticator must fail at the server.
         wrong=PasswordMaterial(parameters['scope'],parameters['password'],'wrong-public-oracle-password')
         self.request('POST','/v1/auth/password',dict(email=self.email,authentication=_b64(wrong.authentication)),expected=401)
-    def read_snapshot(self):
+    def read_snapshot(self,fixture_marker=None):
         if self._root is None:raise RuntimeError('Oracle is not unlocked')
-        response=self.request('GET','/v1/sync/snapshot',authenticated=True)
+        response=self.request('GET','/v1/sync/snapshot',authenticated=True,fixture_marker=fixture_marker)
         head=response['head'];version=head['version']
         if head['scope']!=self.scope or head['enabled'] is not True or head.get('requiresConfirmation',False) is not False:raise ValueError('Oracle cloud identity/state rejected')
         try:

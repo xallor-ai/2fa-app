@@ -2,6 +2,8 @@
 
 ## 当前 Android 与测试候选（2026-11-15）
 
+同包TLS与响应控制：9e5产品/ff0生产分发，新4c54驱动最终8业务native（基础+3恢复+2证书负例/2正常重试）、4环境控制及host标记响应暂停/原字节/云解密通过，全收尾/SDK/host后验通过。wrong-SAN实际握手1/alert0、unknown issuer证书alert1，两者HTTP0；同安装freshPID validretry各7个HTTP完整回复。236工程235过/1权限skip，CI仅static。ClientHello只作为受控前后对照的连接观测，不单独证明具体异常；host hold不等同App取消/身份隔离。精确边界、失败和版本分账见[专项](release-account-tls.md)。
+
 R8恢复专项：同9e5产品/ff0生产分发，新c4a20独立驱动，基础注册51.168秒及空安装密码34.974、邮箱＋密码51.293、邮箱＋恢复密钥28.341秒共4项真实业务native通过，4环境控制另计。3实际邮件/严格桥，三次初始空/未登录、负例与不同PID独立OTP；host独立解密实际云密文，JVM26180→32848旧/新密码会话同密文/版本读回，每种恢复后再独立核云内容。全收尾/SDK后验通过，工程224中223过/1权限skip，CI两标志接入/static通过。仅API30、AppLock OFF/defaultSync ON、公开单令牌无分组，不继承到同步OFF/并发/清云/晚身份/产品TLS负例或新包锁备份；Linux/远端未跑。见[恢复专项](release-account-recovery.md)。
 
 此前正式CLI基线（新恢复矩阵见上段）：本机 Windows/API30 实跑：`native-03` 同一9e5…产品/267436…驱动/ff0…生产分发，真实SMTP注册→默认同步→云行→冷PID2475→2679/独立OTP→密码登录，1项48.558秒；4项TLS环境控制另计。完整收尾、PID/创建时间跟踪、宿主可见进程与OS监听表后验、原SDK摘要均通过。工程220项中219通过/1宿主权限skip；独立静态审查本轮P2已关，未新增明确P0–P2。新CI job和actionlint已接，Linux/远端未执行；仍仅1种业务路径，不能扩大为完整R8矩阵。入口、严格失败码及可复现条件见[runbook](release-account-cli.md)。

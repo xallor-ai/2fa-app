@@ -7,12 +7,14 @@ from android_release_tls import create_certificates,system_ca_path,TlsFixture
 class TlsFixtureTest(unittest.TestCase):
     def setUp(self):
         self.directory=tempfile.TemporaryDirectory();self.root=Path(self.directory.name)
-        self.certificates=create_certificates(self.root/'certs');self.received=[]
+        self.certificates=create_certificates(self.root/'certs');self.received=[];self.marker_presence=[]
         self.hold_started=threading.Event();self.release=threading.Event()
         received,hold_started,release=self.received,self.hold_started,self.release
+        marker_presence=self.marker_presence
         class Backend(BaseHTTPRequestHandler):
             def do_GET(self):
                 received.append(self.path)
+                marker_presence.append('X-Xallor-Fixture-Request' in self.headers)
                 if self.path=='/nonstring-error':
                     data=b'{"error":[]}'
                     self.send_response(400);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
@@ -26,10 +28,10 @@ class TlsFixtureTest(unittest.TestCase):
         self.front=TlsFixture(self.certificates,self.backend.server_port)
     def tearDown(self):
         self.release.set();self.front.close();self.backend.shutdown();self.backend.server_close();self.thread.join(timeout=5);self.directory.cleanup()
-    def get(self,context,path='/health'):
+    def get(self,context,path='/health',marker=None):
         connection=http.client.HTTPSConnection('127.0.0.1',self.front.port,context=context,timeout=5)
         try:
-            connection.request('GET',path);response=connection.getresponse();return response.status,response.read()
+            connection.request('GET',path,headers={'X-Xallor-Fixture-Request':marker} if marker is not None else {});response=connection.getresponse();return response.status,response.read()
         finally:connection.close()
     def test_target_cannot_escape_system_ca_directory(self):
         for value in ('../x','abcd.0','ABCDEF12','','123456789'):
@@ -38,6 +40,71 @@ class TlsFixtureTest(unittest.TestCase):
     def test_valid_chain_and_ip_san_forward_real_response(self):
         context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
         self.assertEqual((201,b'actual-local-backend'),self.get(context));self.assertEqual(['/health'],self.received)
+    def test_received_backend_response_is_held_then_released_byte_for_byte(self):
+        hold=self.front.hold_next_response('GET','/health',max_seconds=2);result=[]
+        worker=threading.Thread(target=lambda:result.append(self.get(ssl.create_default_context(cafile=str(self.certificates.root_cert)))),daemon=True)
+        worker.start()
+        try:
+            self.assertTrue(hold.entered.wait(3));self.assertEqual(['/health'],self.received)
+            self.assertEqual(1,self.front.counts()['responsesCompleted']);self.assertEqual([],result)
+            hold.release();worker.join(2)
+            self.assertEqual([(201,b'actual-local-backend')],result)
+            deadline=time.monotonic()+1
+            while not hold.snapshot()['proxyWriteCompleted'] and time.monotonic()<deadline:time.sleep(.01)
+            self.assertTrue(hold.snapshot()['proxyWriteCompleted'])
+        finally:hold.cancel();worker.join(2)
+    def test_hold_marker_binds_the_client_and_never_reaches_the_backend(self):
+        hold=self.front.hold_next_response('GET','/health',request_marker='a'*32,max_seconds=2)
+        context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
+        self.assertEqual(201,self.get(context)[0]);self.assertFalse(hold.entered.is_set())
+        self.assertEqual(201,self.get(context,marker='b'*32)[0]);self.assertFalse(hold.entered.is_set())
+        result=[];worker=threading.Thread(target=lambda:result.append(self.get(context,marker='a'*32)),daemon=True);worker.start()
+        try:
+            self.assertTrue(hold.entered.wait(3));self.assertEqual([],result)
+            self.assertEqual([False,False,False],self.marker_presence)
+            hold.release();worker.join(2);self.assertEqual([(201,b'actual-local-backend')],result)
+        finally:hold.cancel();worker.join(2)
+    def test_fixture_close_cancels_a_received_held_response_without_fake_success(self):
+        hold=self.front.hold_next_response('GET','/health');result=[]
+        def read():
+            try:result.append(self.get(ssl.create_default_context(cafile=str(self.certificates.root_cert))))
+            except Exception as error:result.append(type(error).__name__)
+        worker=threading.Thread(target=read,daemon=True);worker.start()
+        try:
+            self.assertTrue(hold.entered.wait(3));started=time.monotonic();self.front.close()
+            self.assertLess(time.monotonic()-started,4);worker.join(2);self.assertFalse(worker.is_alive())
+            self.assertTrue(hold.snapshot()['cancelled']);self.assertFalse(hold.snapshot()['proxyWriteCompleted'])
+            self.assertIsInstance(result[0],str)
+        finally:hold.cancel();worker.join(2)
+    def test_certificate_alert_is_distinguished_from_plain_transport_failure(self):
+        self.front.set_certificate('untrusted')
+        context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
+        with self.assertRaises(ssl.SSLCertVerificationError):self.get(context)
+        deadline=time.monotonic()+2
+        while not self.front.counts().get('certificateAlerts') and time.monotonic()<deadline:time.sleep(.02)
+        counts=self.front.counts()
+        self.assertGreater(sum(counts['certificateAlerts'].values()),0)
+        self.assertEqual(0,counts['forwarded']);self.assertEqual([],self.received)
+    def test_post_handshake_hostname_rejection_has_handshake_without_http(self):
+        self.front.set_certificate('wrong-san')
+        context=ssl.create_default_context(cafile=str(self.certificates.root_cert));context.check_hostname=False
+        # Simulate a client library that checks hostname after TLS, as OkHttp
+        # does. Trust-chain verification stays enabled; no HTTP is sent.
+        with context.wrap_socket(__import__('socket').create_connection(('127.0.0.1',self.front.port),timeout=3),server_hostname='127.0.0.1') as peer:
+            from cryptography import x509
+            from cryptography.x509.oid import ExtensionOID
+            cert=x509.load_der_x509_certificate(peer.getpeercert(binary_form=True))
+            san=cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME).value
+            self.assertEqual(['wrong.xallor.invalid'],san.get_values_for_type(x509.DNSName))
+            deadline=time.monotonic()+2
+            # TLS1.3 client completion can precede server completion. Keep the
+            # peer open while asserting that separate server-side observation.
+            while not self.front.counts().get('handshakesCompleted') and time.monotonic()<deadline:time.sleep(.02)
+        deadline=time.monotonic()+2
+        while not self.front.counts().get('handshakesCompleted') and time.monotonic()<deadline:time.sleep(.02)
+        counts=self.front.counts();self.assertGreater(counts['handshakesCompleted'],0)
+        self.assertGreater(counts['clientHellosObserved'],0)
+        self.assertEqual(0,counts['forwarded']);self.assertEqual([],self.received)
     def test_closing_http10_fixture_explicitly_prevents_stale_connection_reuse(self):
         context=ssl.create_default_context(cafile=str(self.certificates.root_cert))
         connection=http.client.HTTPSConnection('127.0.0.1',self.front.port,context=context,timeout=5)

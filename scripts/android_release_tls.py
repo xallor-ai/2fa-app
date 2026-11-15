@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID,ExtendedKeyUsageOID
 from cancellable_io import CancellationReader
+from response_hold import ResponseHold
 
 
 def system_ca_path(subject_hash:str)->str:
@@ -76,8 +77,8 @@ class _ResponseSocket:
 class _TlsServer(ThreadingHTTPServer):
     """Handshake in workers, so an idle TLS peer cannot block the accept loop."""
     daemon_threads=True
-    def __init__(self,address,handler,context):
-        self.context=context;self.gate=threading.Lock();self.clients=set();self.workers=set();self.stopping=False;self.failure_types={}
+    def __init__(self,address,handler,context,on_failure=None,on_handshake=None):
+        self.context=context;self.gate=threading.Lock();self.clients=set();self.workers=set();self.stopping=False;self.failure_types={};self.on_failure=on_failure;self.on_handshake=on_handshake
         super().__init__(address,handler)
     def get_request(self):
         # On Windows, closing a socket in another thread need not wake a pending
@@ -95,7 +96,14 @@ class _TlsServer(ThreadingHTTPServer):
             worker=threading.Thread(target=self.process_request_thread,args=(request,address),daemon=True)
             self.workers.add(worker);worker.start()
     def process_request_thread(self,request,address):
-        try:super().process_request_thread(request,address)
+        try:
+            # Observe the real TLS boundary separately from HTTP. Some clients
+            # validate hostname only after a trusted handshake, then send no HTTP.
+            try:request.do_handshake()
+            except Exception:
+                self.handle_error(request,address);self.shutdown_request(request);return
+            if self.on_handshake is not None:self.on_handshake()
+            super().process_request_thread(request,address)
         finally:
             with self.gate:self.workers.discard(threading.current_thread())
     def shutdown_request(self,request):
@@ -106,6 +114,10 @@ class _TlsServer(ThreadingHTTPServer):
         # Never print request headers, exception messages, bodies or trace locals.
         kind=sys.exc_info()[0].__name__
         with self.gate:self.failure_types[kind]=self.failure_types.get(kind,0)+1
+        if self.on_failure is not None:
+            error=sys.exc_info()[1]
+            reason=getattr(error,'reason',None) if isinstance(error,ssl.SSLError) else None
+            self.on_failure(kind,reason)
     def stop_clients(self):
         with self.gate:self.stopping=True;workers=list(self.workers)
         # SSLSocket.close from a different thread can itself block on Windows.
@@ -125,6 +137,8 @@ class TlsFixture:
         if not 1<=backend_port<=65535 or not 0<=port<=65535:raise ValueError('Invalid fixture port')
         self.certificates,self.backend_port=certificates,backend_port
         self._lock=threading.Lock();self._forwarded=0;self._responses=0;self._events=[];self._upstreams=set();self._closing=False;self._server=None;self._thread=None
+        self._tls_failures={};self._certificate_alerts={};self._handshakes=0;self._client_hellos=0;self._certificate_mode=None
+        self._response_hold=None
         self._start('valid',port)
     def _start(self,mode,port):
         self._closing=False
@@ -151,10 +165,11 @@ class TlsFixture:
                 self.connection.settimeout(5)
                 connection=http.client.HTTPConnection('127.0.0.1',owner.backend_port,timeout=5)
                 connection.response_class=lambda sock,**kw:http.client.HTTPResponse(_ResponseSocket(sock,lambda:owner._closing),**kw)
+                held=None
                 try:
                     body=self.rfile.read(length)
                     if len(body)!=length:raise ValueError('Incomplete request')
-                    headers={k:v for k,v in self.headers.items() if k.lower() not in owner.HOP|{'host','content-length'}}
+                    headers={k:v for k,v in self.headers.items() if k.lower() not in owner.HOP|{'host','content-length','x-xallor-fixture-request'}}
                     headers['Content-Length']=str(length)
                     with owner._lock:
                         if owner._closing:raise OSError('Fixture closing')
@@ -173,13 +188,21 @@ class TlsFixture:
                     with owner._lock:
                         owner._responses+=1
                         if len(owner._events)<256:owner._events.append(event)
+                        candidate=owner._response_hold
+                        if candidate is not None and candidate.claim(self.command,self.path,self.headers.get('X-Xallor-Fixture-Request')):held=candidate
+                    if held is not None and not held.wait(dict(status=reply.status,bodyBytes=len(data),sha256=hashlib.sha256(data).hexdigest())):
+                        # Close a cancelled/expired hold. Never synthesize a
+                        # successful auth/sync reply in place of the real data.
+                        self.close_connection=True;return
                     self.send_response(reply.status)
                     for k,v in reply.getheaders():
                         if k.lower() not in owner.HOP|{'content-length','server','date'}:self.send_header(k,v)
                     self.send_header('Content-Length',str(len(data)))
                     self.send_header('Connection','close');self.close_connection=True
                     self.end_headers();self.wfile.write(data)
+                    if held is not None:held.mark_written()
                 except (OSError,ValueError,http.client.HTTPException):
+                    if held is not None:held.mark_failed()
                     try:self.send_error(502)
                     except OSError:pass
                 finally:
@@ -187,18 +210,40 @@ class TlsFixture:
                     with owner._lock:owner._upstreams.discard(connection)
         context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(*map(str,pairs[mode]))
-        server=_TlsServer(('127.0.0.1',port),Handler,context)
-        self._server=server;self.port=server.server_port
+        def observe_client_hello(_socket,_name,_context):
+            # Count the parsed TLS ClientHello only; never retain SNI names or
+            # peer data. Abrupt client close can hide server handshake completion.
+            with self._lock:self._client_hellos+=1
+        context.set_servername_callback(observe_client_hello)
+        def observe_failure(kind,reason):
+            with self._lock:
+                self._tls_failures[kind]=self._tls_failures.get(kind,0)+1
+                if reason in ('TLSV1_ALERT_UNKNOWN_CA','SSLV3_ALERT_CERTIFICATE_UNKNOWN','SSLV3_ALERT_BAD_CERTIFICATE'):
+                    self._certificate_alerts[reason]=self._certificate_alerts.get(reason,0)+1
+        def observe_handshake():
+            with self._lock:self._handshakes+=1
+        server=_TlsServer(('127.0.0.1',port),Handler,context,observe_failure,observe_handshake)
+        self._server=server;self.port=server.server_port;self._certificate_mode=mode
         self._thread=threading.Thread(target=lambda:server.serve_forever(poll_interval=.1),daemon=True);self._thread.start()
     def set_certificate(self,mode:str):
         if mode not in ('valid','wrong-san','untrusted'):raise ValueError('Invalid certificate control')
         port=self.port;self.close();self._start(mode,port)
     def counts(self):
-        with self._lock:return {'forwarded':self._forwarded,'responsesCompleted':self._responses,'forwardedScope':'Request attempts, including failed upstream replies','events':[dict(e) for e in self._events]}
+        with self._lock:return {'forwarded':self._forwarded,'responsesCompleted':self._responses,'activeRequests':len(self._upstreams),'forwardedScope':'Request attempts, including failed upstream replies','events':[dict(e) for e in self._events],
+                               'tlsFailureTypes':dict(self._tls_failures),'certificateAlerts':dict(self._certificate_alerts),'handshakesCompleted':self._handshakes,'clientHellosObserved':self._client_hellos}
+    @property
+    def certificate_mode(self):return self._certificate_mode
+    def hold_next_response(self,method,route,max_seconds=10,request_marker=None):
+        hold=ResponseHold(method,route,max_seconds,request_marker)
+        with self._lock:
+            if self._closing or (self._response_hold is not None and not self._response_hold.finished):raise RuntimeError('A response hold is already pending or fixture is closed')
+            self._response_hold=hold
+        return hold
     def close(self):
         if self._server is not None:
-            server=self._server;self._server=None
-            with self._lock:self._closing=True
+            server=self._server;self._server=None;self._certificate_mode=None
+            with self._lock:self._closing=True;held=self._response_hold
+            if held is not None:held.cancel()
             server.shutdown()
             errors=[]
             try:

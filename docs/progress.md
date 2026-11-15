@@ -907,3 +907,12 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - recovery-01同新c4a20驱动：注册51.168秒；卸载重装自有产品的密码34.974、邮箱＋密码51.293、邮箱＋恢复密钥28.341秒全部native通过，分别UID10132/133/134与PID2944→3094、3251→3446、3603→3783。初始空/未登录、wrong code/password/key、邮箱身份单独不能解密、Back后仍空、正确材料恢复及冷独立OTP均观察。3封实际SMTP严格序号1→2→3。
 - 同轮实际JVM26180→32848，旧/新独立密码会话同密文和完整版本保持，各恢复后又独立解密核云内容；这些host集成检查不另算native。4业务JUnit和4TLS环境控制分开计数，全收尾/SDK/host后验过。
 - 工程224项223pass/1符号链接权限skip（76.366秒）。CI接--verify-cloud --verify-recovery并actionlint通过，Linux/远端未执行。单令牌无分组、AppLock OFF/defaultSync ON；同步OFF/清云并发/晚响应身份/产品TLS负例/新包本地锁备份/高OS真机继续开放。Goal保持active。
+
+## 2026-11-15 / 同R8证书矩阵与真实响应暂停
+
+- 同9e/ff0不改产品/服务端，新4c54独立驱动strict build57秒。新增wrongSAN/未知issuer产品UI负例与same-install freshPID正常重试，含冷空/未登录、正确云OTP及冷持久化；独立窗口记录zeroHTTP和TLS peer，host oracle在窗口外。
+- 初始tls-initial-01的wrongSAN native10.921秒已拒绝，但旧alert-only host门槛失败；cleanup当时还因front错SAN使两次oracle logout失败。保留整轮false/exit1，不算接受。独立review离线字节码确认OkHttp5.5.1先TLS握手再hostname verify；工具分记ClientHello/握手/白名单alert。unknownissuer仍必须certalert，wrongSAN完整黑盒前后控，不把ClientHello当单独证书证明。清理先恢复自有fixture valid再oracle，条件有红绿。
+- host完整229轮曾因TLS1.3测试client在server callback前close而失败，保留；测试在peer仍开时观察server完成，未增加业务超时。
+- ResponseHold实际upstream body完整读取后才暂停，10秒内release原字节；cancel/timeout关闭等待reply，close先cancel再join。新增host marker绑定解决旧同路由认领风险，proxy剥离marker，不给生产加测试API。scope仅host原字节/解密控制，不当App取消/身份隔离。
+- tls-corrected-01首个完整8业务/4环境及host hold通过，但无marker版本只保留其范围。最终tls-final-01 marker版同4c54：基础33.116、密码恢复21.645、邮箱密码23.558、邮箱恢复密钥24.149、wrongSAN11.769/valid12.680、unknown11.813/valid19.978秒，8业务native通过，4环境另计；JVM18876→34252、9次独立云读取/host hold核字节保持，全收尾/SDK/host后验过。wrongSAN握手1/alert0/HTTP0，unknown alert1/HTTP0；两次validHTTP各7。
+- 工程236项235pass/1符号链接权限skip（60.944秒），真实TLS16项、gate4项与负例门槛/清理/ownership保护通过。CI四标志接入并actionlint过；Linux/远端未执行。App取消晚响应/身份切换、同步OFF/分组/清云并发、新9e锁备份本地回归、高OS真机等继续，Goal active。

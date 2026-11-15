@@ -1,9 +1,32 @@
 from pathlib import Path
 import sys,tempfile,unittest,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from release_account_runner import finish_report,validate_account_proof,validate_recovery_proof,verified_file
+from release_account_runner import AccountRun,finish_report,validate_account_proof,validate_recovery_proof,verified_file
+from unittest.mock import Mock
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_failure_cleanup_restores_fixture_trust_before_oracle_logout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);run=AccountRun.__new__(AccountRun)
+            run.environment=None;run.server=None;run.ime=None;run.report={'passed':False};run.output=root
+            fixture=Mock();run.fixture=fixture;fixture.process=None;fixture.secret=root/'absent.secret'
+            fixture.certificates=Mock(valid_key=root/'absent1',wrong_san_key=root/'absent2',untrusted_key=root/'absent3')
+            fixture.front.certificate_mode='wrong-san';fixture.front.counts.return_value={}
+            calls=[]
+            def restore(mode):calls.append('restore');fixture.front.certificate_mode=mode
+            fixture.front.set_certificate.side_effect=restore
+            oracle=Mock();run.oracles=[oracle]
+            def logout():
+                calls.append('logout')
+                if fixture.front.certificate_mode!='valid':raise RuntimeError('Invalid fixture trust')
+            oracle.close.side_effect=logout
+            run.close()
+            self.assertEqual(['restore','logout'],calls);self.assertEqual([],run.report['cleanupErrors'])
+            fixture.close.assert_called_once()
+    def test_unowned_product_cannot_be_stopped_or_reinstalled(self):
+        run=AccountRun.__new__(AccountRun);run.product_owned=False;run.device=Mock()
+        with self.assertRaises(RuntimeError):run.reinstall_product()
+        self.assertFalse(run.device.mock_calls)
     def test_fresh_recovery_needs_negative_unlock_and_cold_proof(self):
         case='a'*32
         good=dict(passed=True,caseId=case,mode='email-recovery',driverUid=10101,appUid=10102,firstPid='300',secondPid='301',appLock=False,
