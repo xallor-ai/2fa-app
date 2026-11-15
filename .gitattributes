@@ -5,9 +5,13 @@
 *.py text eol=lf
 *.yml text eol=lf
 *.json text eol=lf
+*.xml text eol=lf
+*.svg text eol=lf
+third-party/texts/*.txt binary
 *.ps1 text eol=lf
 gradlew text eol=lf
 *.bat text eol=crlf
 *.png binary
 *.jar binary
 *.zip binary
+third-party/brand-assets/sources/* binary
