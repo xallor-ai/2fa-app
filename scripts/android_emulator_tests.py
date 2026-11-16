@@ -23,7 +23,7 @@ from android_account_audit import exit_observation
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def await_host_clear(timeout=35, interval=.2, observe=exit_observation,
+def await_host_clear(timeout=35, interval=.2, observe=None,
                      clock=time.monotonic, sleep=time.sleep):
     """Wait briefly for an owned emulator's graceful process teardown.
 
@@ -31,6 +31,8 @@ def await_host_clear(timeout=35, interval=.2, observe=exit_observation,
     or qemu wrapper during its bounded shutdown window is not enough to fail a
     run; a remaining process after the deadline still fails acceptance.
     """
+    if observe is None:
+        observe=exit_observation
     if timeout < 0 or interval < 0:
         raise ValueError('Invalid host observation bounds')
     deadline=clock()+timeout
