@@ -74,16 +74,28 @@ class ManagementBridge:
         self.sequence+=1
         return dict(version=1,caseId=self.case,sequence=self.sequence,stage=event['stage'],event='checked')
 
-def read_fixed_snapshot(oracle,stage,reference=None):
+def read_fixed_snapshot(oracle,stage,reference=None,debug_path=None):
     response=oracle.request('GET','/v1/sync/snapshot',authenticated=True)
     head=response['head'];version=head['version']
     if head['scope']!=oracle.scope or head.get('enabled') is not True or head.get('requiresConfirmation',False) is not False:raise ValueError('Management snapshot identity/state mismatch')
     canonical(version['generation'])
     raw=open_snapshot(oracle._root,oracle.scope,version['epoch'],version['revision'],response['ciphertext'])
+    shape={}
+    try:
+        parsed=json.loads(raw);vault=parsed.get('vault',{})
+        shape=dict(documentVersion=parsed.get('version'),vaultVersion=vault.get('version'),
+            entryCount=len(vault.get('entries',[])) if isinstance(vault.get('entries'),list) else None,
+            groupCount=len(vault.get('groups',[])) if isinstance(vault.get('groups'),list) else None,
+            deletionCount=len(vault.get('deletions',[])) if isinstance(vault.get('deletions'),list) else None,
+            pendingUndoPresent=vault.get('pendingUndo') is not None,
+            deletedGroupCount=len(parsed.get('deletedGroups',[])) if isinstance(parsed.get('deletedGroups'),list) else None)
+    except Exception:shape=dict(parseFailed=True)
+    if debug_path is not None:
+        debug_path.write_text(json.dumps(dict(stage=stage,version=dict(version),shape=shape,plaintextRecorded=False),indent=2)+'\n',encoding='utf-8')
     verified=verify_management_document(raw,stage,reference)
     return dict(head=head,ciphertext=response['ciphertext'],verified=verified,
         proof=dict(passed=True,stage=stage,ciphertextSha256=hashlib.sha256(_wire(response['ciphertext'])).hexdigest(),version=dict(version),
-            tokenCount=verified['tokenCount'],groupAndIdentityPreserved=True,publicCredentialAndParametersVerified=True,
+            tokenCount=verified['tokenCount'],shape=shape,groupAndIdentityPreserved=True,publicCredentialAndParametersVerified=True,
             deletionTombstoneVerified=verified['deletionTombstoneVerified'],plaintextRecorded=False))
 
 def execute_management(run):
@@ -99,9 +111,10 @@ def execute_management(run):
         event=device.read_driver_json(base+'/event.json',limit=2048)
         if event is None or event==last:return
         reply=bridge.accept(event);last=event;stage=event['stage']
+        step.stage=stage
         (run.output/'cloud-management-progress.json').write_text(json.dumps(dict(stage=stage,sequence=bridge.sequence,status='checking',plaintextRecorded=False),indent=2)+'\n',encoding='utf-8')
         if stage in ('grouped','paused','offline','edited','deleted','pre-clear'):
-            current=read_fixed_snapshot(oracle,'offline' if stage=='paused' else stage,reference)
+            current=read_fixed_snapshot(oracle,'offline' if stage=='paused' else stage,reference,run.output/('cloud-management-shape-'+stage+'.json'))
             current['proof']['stage']=stage
             if stage=='grouped':reference=current['verified'];grouped=current['proof']
             elif stage in ('paused','offline'):

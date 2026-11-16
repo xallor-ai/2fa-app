@@ -19,6 +19,7 @@ from release_account_tls import execute_product_tls
 from release_response_hold import execute_response_hold
 from release_account_cancel import execute_cancellation
 from android_launch_diagnostics import collect_launch_failure
+from android_crash_diagnostics import summarize_crash
 from release_cloud_management import execute_management
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -130,7 +131,16 @@ class AccountRun:
                         reply=broker.deliver(request,timeout=10)
                         device.write_driver('files/account-bridge/'+case+'/response.json',json.dumps(reply).encode());seen=request
                         self.report['actualSmtpCodeDeliveries']+=1
-                    if step is not None:step()
+                    if step is not None:
+                        try:step()
+                        except Exception as error:
+                            # The host may intentionally stop instrumentation
+                            # after a strict stage assertion. Preserve only
+                            # type/bounded stage metadata; the raw exception
+                            # may contain request data and is never exported.
+                            self.report['hostStepFailureType']=type(error).__name__
+                            self.report['hostStepFailureStage']=getattr(step,'stage','unknown')
+                            raise
                     time.sleep(.2)
                 native.wait(timeout=5)
             finally:
@@ -143,6 +153,11 @@ class AccountRun:
                 log.flush()
                 if 'System did not report a successful launch' in logfile.read_text(encoding='utf-8',errors='replace'):
                     try:collect_launch_failure(device,logfile.with_name(logfile.stem+'-launch-diagnostics.json'))
+                    except Exception as error:self.report.setdefault('diagnosticErrors',[]).append(type(error).__name__)
+                if 'Process crashed.' in logfile.read_text(encoding='utf-8',errors='replace'):
+                    try:
+                        crash=device.call('logcat','-b','crash','-d',timeout=15)
+                        (logfile.with_name(logfile.stem+'-crash-diagnostics.json')).write_text(json.dumps(summarize_crash(crash),indent=2)+'\n',encoding='utf-8')
                     except Exception as error:self.report.setdefault('diagnosticErrors',[]).append(type(error).__name__)
         return native.returncode
     def verify_cloud(self):
