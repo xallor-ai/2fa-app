@@ -4,6 +4,8 @@
 
 API30 收尾治理后 network-03 已通过；平台网络策略、System health、进程树和宿主后验均通过，关闭等待窗口为35秒，外层75.22秒。它只验证平台明文策略，不扩大到账号服务或公网TLS。
 
+同一收尾逻辑下 local-01 通过18项（17主流程+1隐私诊断），冷启动恢复通过，覆盖真实Keystore/OTP/分组/搜索/SAF备份/剪贴板/删除撤销；绑定debug APK c51c47ac…和androidTest 27ca05fb…，不覆盖后端、真机、物理相机或生物识别。
+
 ## 最新取消专项（2026-11-16）
 
 同9e5产品/ff0生产分发，新7a0驱动的cancel-targeted-01实际5业务native（基础+4取消）/4环境控制通过。Back20.284、切B20.671、同步OFF本地编辑并退出25.490、Home应用锁ON/真实SettingsPIN56.136秒；B不同seed数据/OTP先于A回复release，冷PID/B-only保持；退出保留localalias/OTP和同步OFF；Home错/取消/冷PIN拒绝后合法重试可用。两个真实账号云密文/version未变、0PUT，native/hostSMTP各1，所有PIN/IME/进程/SDK清理过。247工程246过/1权限skip；CI只static。完整扩展回归cancel-final-01在邮箱＋密码恢复冷启动系统timeout（12934ms）已拒绝，根因未证明，专项成功不覆盖该失败，也不继承旧driver恢复/TLS。源冻结后仅修父report.scope元数据标签，rawreport保留，见[具体证据与边界](release-account-cancel.md)。

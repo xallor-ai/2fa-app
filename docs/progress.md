@@ -986,3 +986,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 
 - network-01/02 的业务与系统健康通过，但关闭瞬间观察到一个短暂 emulator.exe，保守判为未清理并保留原报告。新增不发信号的35秒宿主清空等待后，network-03 实际通过：平台明文策略、API30 System health、出生时间保护的进程树、宿主前后观察、ADB/剪贴板清理全部通过，外层75.22秒。
 - 该回归只验证Android平台NetworkSecurityPolicy，不扩大到账号服务TLS、真实后端或公网部署；network-01/02仍作为时序诊断保留。
+
+- local-01 同一API30 AVD通过18项（17主流程+1隐私诊断）、外层256.67秒，冷启动恢复通过；真实Keystore/OTP/分组/搜索/SAF/剪贴板/删除撤销和隐私诊断均有原始证据。当前debug APK SHA c51c47ac34dfa8c688260ea74b8ac47ecbc9223d5922950d38f0382699647fab，androidTest SHA 27ca05fb17af3314197898012121db702b1e54b2219013eafb9dd586b20e4dfe。范围不覆盖后端、账号UI、真机、物理相机或生物识别。
