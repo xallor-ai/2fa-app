@@ -2,10 +2,27 @@ from pathlib import Path
 import sys,tempfile,unittest,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release_account_runner import AccountRun,finish_report,validate_account_proof,validate_recovery_proof,verified_file
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 from types import SimpleNamespace
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_existing_driver_is_a_preflight_failure_and_never_claimed_or_installed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            args=SimpleNamespace(sdk=root,java=root/'java',avd='xallor_tls_fixture',
+                app_apk=root/'app.apk',driver_apk=root/'driver.apk',server_distribution=root/'server.zip',
+                app_apk_sha256='a'*64,driver_apk_sha256='b'*64,server_distribution_sha256='c'*64)
+            for name in ('app.apk','driver.apk','server.zip'):(root/name).write_bytes(b'fixture')
+            run=AccountRun(args,root,root/'private');run.device=Mock()
+            run.device.packages.return_value={'package:com.xallor.device.tests'}
+            with patch('release_account_runner.verified_file',side_effect=lambda p,_:p), \
+                 patch('release_account_runner.verify_identity'),patch('release_account_runner.digest',return_value='0'*64), \
+                 patch('release_account_runner.AccountEnvironment'),patch('release_account_runner.AccountFixture'), \
+                 patch('release_account_runner.x509'),patch('release_account_runner.IsolatedAdb'):
+                with self.assertRaisesRegex(RuntimeError,'existing independent driver'):run.execute()
+            self.assertEqual('driver-preflight',run.phase)
+            self.assertFalse(run.driver_owned);run.device.call.assert_not_called()
+
     def test_failure_report_keeps_safe_stage_without_exception_message(self):
         run=AccountRun.__new__(AccountRun);run.report={'passed':False};run.phase='certificate-preflight'
         run.report.update(failureType='RuntimeError',failurePhase=run.phase)

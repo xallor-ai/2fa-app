@@ -226,6 +226,7 @@ class AccountRun:
         self.server=IsolatedAdb(str(self.device.adb),self.output);self.server.__enter__()
         self.phase='adb-environment-start'
         self.environment.start()
+        self.phase='driver-preflight'
         if 'package:'+DRIVER in self.device.packages():raise RuntimeError('Refuse an existing independent driver')
         verified_file(args.driver_apk,args.driver_apk_sha256)
         self.driver_owned=True
