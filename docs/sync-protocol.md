@@ -1,6 +1,6 @@
 # 加密快照同步协议与服务端事务
 
-实施边界：共享协议、生产 HTTP 客户端、真实 SQLite 存储及接口，以及客户端三方合并核心、持久队列、原子记录和[有界同步执行器](sync-runner.md)已经实现；Android 本地存储及旧库迁移已接入。[Android 自动调度](android-auto-sync.md)、[冲突 UI](android-conflicts.md)和[云端副本管理](android-cloud-copies.md)已接通；真正双 Android 恢复仍待完成。服务接口测试与原生自动同步设备证据分别记录。合并和快照格式见[客户端同步合并](sync-merge.md)，存储边界见[持久队列](sync-journal.md)。
+实施边界：共享协议、生产 HTTP 客户端、真实 SQLite 存储及接口，以及客户端三方合并核心、持久队列、原子记录和[有界同步执行器](sync-runner.md)已经实现；Android 本地存储及旧库迁移已接入。[Android 自动调度](android-auto-sync.md)、[冲突 UI](android-conflicts.md)和[云端副本管理](android-cloud-copies.md)已接通，云端编辑/删除/清空的 management-12 API30 限定验收已通过；双 Android 恢复也有 API30 限定证据，但不覆盖完整系统锁、进程终止、高版本和真机矩阵。服务接口测试与原生自动同步设备证据分别记录。合并和快照格式见[客户端同步合并](sync-merge.md)，存储边界见[持久队列](sync-journal.md)。
 
 ## 身份与版本
 

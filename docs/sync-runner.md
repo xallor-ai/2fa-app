@@ -45,4 +45,4 @@
 python scripts/android-account-http-tests.py --serial emulator-5554 --runner --output evidence/local/android-sync-runner
 ```
 
-具体执行状态、报告与 APK 哈希见 `docs/progress.md` 和阶段证据。CI 已配置该命令，不代表远端已运行。冲突草稿与选择已经持久化；账号偏好、存储绑定、串行 refresh 和进程内取消/重试已由 [Android 自动同步](android-auto-sync.md)接通；原生冲突页面也已接入，下一阶段仍需云副本界面、进程终止恢复与真正的双设备验证。
+具体执行状态、报告与 APK 哈希见 `docs/progress.md` 和阶段证据。CI 已配置该命令，不代表远端已运行。冲突草稿与选择已经持久化；账号偏好、存储绑定、串行 refresh 和进程内取消/重试已由 [Android 自动同步](android-auto-sync.md)接通；原生冲突页面和云端副本管理也已接入。API30 双 Android 恢复已有限定证据，仍需进程终止恢复、系统锁组合、高版本、真机和完整双设备矩阵。
