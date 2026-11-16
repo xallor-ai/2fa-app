@@ -91,7 +91,9 @@ def read_fixed_snapshot(oracle,stage,reference=None,debug_path=None):
             groupCount=len(vault.get('groups',[])) if isinstance(vault.get('groups'),list) else None,
             deletionCount=len(vault.get('deletions',[])) if isinstance(vault.get('deletions'),list) else None,
             pendingUndoPresent=vault.get('pendingUndo') is not None,
-            deletedGroupCount=len(parsed.get('deletedGroups',[])) if isinstance(parsed.get('deletedGroups'),list) else None)
+            deletedGroupCount=len(parsed.get('deletedGroups',[])) if isinstance(parsed.get('deletedGroups'),list) else None,
+            groups=[dict(id=g.get('id'),name=g.get('name'),order=g.get('order')) for g in vault.get('groups',[]) if isinstance(g,dict)],
+            entries=[dict(id=e.get('id'),issuer=e.get('issuer'),account=e.get('account'),groupId=e.get('groupId'),aliasPresent=e.get('alias') is not None,algorithm=e.get('algorithm'),digits=e.get('digits'),period=e.get('period'),secretLength=len(e.get('secret','')) if isinstance(e.get('secret'),str) else None) for e in vault.get('entries',[]) if isinstance(e,dict)])
     except Exception:shape=dict(parseFailed=True)
     if debug_path is not None:
         debug_path.write_text(json.dumps(dict(stage=stage,version=dict(version),shape=shape,plaintextRecorded=False),indent=2)+'\n',encoding='utf-8')
