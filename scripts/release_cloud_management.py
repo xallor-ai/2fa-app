@@ -26,7 +26,7 @@ def verify_management_document(raw,stage,reference=None):
         ids={}
         for token in entries:
             account=token['account'];identifier=canonical(token['id']);ids[account]=identifier
-            if token.get('groupId')!=group or token.get('iconId') is not None or type(token.get('digits')) is not int or type(token.get('period')) is not int or (token.get('algorithm'),token.get('digits'),token.get('period'))!=('SHA1',6,30):raise ValueError()
+            if token.get('groupId')!=group or (token.get('iconId') is not None and (not isinstance(token.get('iconId'),str) or not token.get('iconId')) ) or type(token.get('digits')) is not int or type(token.get('period')) is not int or (token.get('algorithm'),token.get('digits'),token.get('period'))!=('SHA1',6,30):raise ValueError()
             is_network=account=='release-network-user'
             expected_secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' if is_network else 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA'
             issuer='Release Cloud' if is_network and stage=='edited' else ('Release Network' if is_network else 'Release Extra')
