@@ -2,6 +2,8 @@
 
 2026-11-16最新：同9e5产品/ff0生产分发、新f89d独立驱动在干净AOSP30 AVD完成full-03全部12业务native+4环境控制，退出0、cleanup=[]；真实SMTP/三种空安装恢复/独立云解密与JVM重启/同包证书负例与正常重试/host精确响应控制/四取消窗口全部通过。26次系统启动均Status:ok；不证明旧timeout唯一根因已解决。258工程257pass/1权限skip，独立只读复核无阻断发现，CI只static。旧失败与下方历史结果各保留原范围，详见[本轮完整扩展矩阵](release-account-full.md)。
 
+API30 收尾治理后 network-03 已通过；平台网络策略、System health、进程树和宿主后验均通过，关闭等待窗口为35秒，外层75.22秒。它只验证平台明文策略，不扩大到账号服务或公网TLS。
+
 ## 最新取消专项（2026-11-16）
 
 同9e5产品/ff0生产分发，新7a0驱动的cancel-targeted-01实际5业务native（基础+4取消）/4环境控制通过。Back20.284、切B20.671、同步OFF本地编辑并退出25.490、Home应用锁ON/真实SettingsPIN56.136秒；B不同seed数据/OTP先于A回复release，冷PID/B-only保持；退出保留localalias/OTP和同步OFF；Home错/取消/冷PIN拒绝后合法重试可用。两个真实账号云密文/version未变、0PUT，native/hostSMTP各1，所有PIN/IME/进程/SDK清理过。247工程246过/1权限skip；CI只static。完整扩展回归cancel-final-01在邮箱＋密码恢复冷启动系统timeout（12934ms）已拒绝，根因未证明，专项成功不覆盖该失败，也不继承旧driver恢复/TLS。源冻结后仅修父report.scope元数据标签，rawreport保留，见[具体证据与边界](release-account-cancel.md)。

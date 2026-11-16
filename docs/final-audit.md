@@ -12,6 +12,7 @@
 | 同包证书负例与真实回复暂停 | API30同包限定通过 | `docs/release-account-tls.md`；仅默认 AOSP30、SwiftShader |
 | 同次运行的恢复/TLS/取消扩展矩阵 | full-03通过，12业务native＋4环境控制、完整清理 | [`release-account-full.md`](release-account-full.md)；9e产品/f89d驱动/ff0服务，旧失败不改写 |
 | 本地/锁/备份回归 | 9e5 release、lock、backup 通过 | `docs/current-state.md` 与 `evidence/r8-regressions-2026-11-16` |
+| API30 网络策略回归（收尾治理后） | network-03 通过，System health/进程树/宿主后验/ADB 清理通过 | `evidence/r8-api30-cleanup-2026-11-16/network-03/`；仅平台明文策略，不是账号服务验收 |
 | 工程脚本测试 | 当前258项：257通过、1权限跳过 | `evidence/r8-account-full-2026-11-16/engineering-tests.log`；不等同产品UT或全设备矩阵 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |

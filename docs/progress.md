@@ -981,3 +981,8 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 当前9e5/f89d在新 `xallor_current_api36` 及既有 `xallor_api36_aosp_diag` 对照环境各执行真实 release 入口；三轮均在产品安装前被SystemUI/Phone ANR拒绝，业务用例为0，不能算产品失败或通过。原始release-01/02/03、系统ANR和清理报告保留；后续只读观察确认残留emulator进程自行消失，未发信号终止未知PID。
 - `android_emulator_tests.py` 现在使用出生时间保护的 `OwnedProcessTree`，记录hostBefore/hostAfter并在未知模拟器/端口/审计错误时强制失败；新增3项真实子进程/启动器回归，既有6项进程树和4项宿主审计均通过。CI四个通用Android job补齐Python3.12和hash-pinned psutil依赖；workflow静态检查通过。
 - 当前API36镜像三次冷启动仍不满足健康门禁，停止重复业务尝试，等待健康高版本条件或真机。产品、网络超时和系统ANR门禁未放宽；详见 `android-api36-entry-auth.md`。
+
+## 2026-11-16 / API30 收尾治理后的网络回归
+
+- network-01/02 的业务与系统健康通过，但关闭瞬间观察到一个短暂 emulator.exe，保守判为未清理并保留原报告。新增不发信号的35秒宿主清空等待后，network-03 实际通过：平台明文策略、API30 System health、出生时间保护的进程树、宿主前后观察、ADB/剪贴板清理全部通过，外层75.22秒。
+- 该回归只验证Android平台NetworkSecurityPolicy，不扩大到账号服务TLS、真实后端或公网部署；network-01/02仍作为时序诊断保留。

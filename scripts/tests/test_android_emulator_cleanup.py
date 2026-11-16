@@ -8,6 +8,18 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import android_emulator_tests as subject
 
 class EmulatorCleanupTest(unittest.TestCase):
+    def test_host_clear_wait_accepts_transient_emulator_exit_without_signalling(self):
+        observations=iter([
+            {'passed':False,'remaining':[{'pid':7}]},
+            {'passed':False,'remaining':[{'pid':7}]},
+            {'passed':True,'remaining':[]},
+        ])
+        now=[0]
+        def clock():
+            value=now[0];now[0]+=0.1;return value
+        result=subject.await_host_clear(timeout=1,interval=0,observe=lambda:next(observations),clock=clock,sleep=lambda _:None)
+        self.assertTrue(result['passed']);self.assertEqual([],result['remaining'])
+
     def test_observed_tree_exit_cannot_hide_unobserved_host_emulator(self):
         args=SimpleNamespace(avd='xallor_host_cleanup',suite='release',gpu='swiftshader',
             memory=2048,cores=4,visible=False)
