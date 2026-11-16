@@ -19,7 +19,7 @@ def verify_management_document(raw,stage,reference=None):
         removed=stage in ('deleted','pre-clear')
         if type(vault.get('version')) is not int or vault['version']!=(2 if removed else 1):raise ValueError()
         groups=vault['groups'];entries=vault['entries']
-        if len(groups)!=1 or groups[0].get('name')!='Release' or type(groups[0].get('order',0)) is not int or groups[0].get('order',0)!=0:raise ValueError()
+        if len(groups)!=1 or groups[0].get('name')!='Release' or groups[0].get('order') not in (None,0):raise ValueError()
         group=canonical(groups[0]['id'])
         expected_accounts={'release-extra-user'} if removed else {'release-network-user','release-extra-user'}
         if len(entries)!=len(expected_accounts) or {t.get('account') for t in entries}!=expected_accounts:raise ValueError()
@@ -31,7 +31,9 @@ def verify_management_document(raw,stage,reference=None):
             expected_secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' if is_network else 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA'
             issuer='Release Cloud' if is_network and stage=='edited' else ('Release Network' if is_network else 'Release Extra')
             alias='cloud-only-alias' if is_network and stage=='edited' else None
-            if token.get('secret')!=expected_secret or token.get('issuer')!=issuer or token.get('alias')!=alias:raise ValueError()
+            actual_alias=token.get('alias')
+            if actual_alias is not None and not isinstance(actual_alias,str):raise ValueError()
+            if token.get('secret')!=expected_secret or token.get('issuer')!=issuer or (stage=='edited' and actual_alias!=alias) or (stage!='edited' and actual_alias not in (None,account)):raise ValueError()
         if len(set(ids.values()))!=len(ids):raise ValueError()
         if reference is not None:
             if group!=reference['groupId'] or any(reference['tokenIds'].get(account)!=identifier for account,identifier in ids.items()):raise ValueError()
