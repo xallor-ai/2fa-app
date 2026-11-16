@@ -1,6 +1,7 @@
 .gradle/
 .kotlin/
 .tools/
+.task-temp/
 **/build/
 local.properties
 .idea/
