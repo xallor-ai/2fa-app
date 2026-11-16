@@ -232,8 +232,14 @@ def main():
         if args.suite == "copy": labels = ("edited-user", "GitHub")
         if args.suite == "brand": labels = ("brand-user", "GitLab")
         if args.suite == "groups": labels = ("work.alias", "other-user")
-        if args.suite == "about": labels = ("暂无令牌", "Xallor")
-        if all(label in xml for label in labels):
+        if args.suite == "about":
+            # Windows adb text decoding can expose Compose Chinese nodes as
+            # replacement/mixed-codepage glyphs. Keep the ASCII app title and
+            # require one of the observed empty-state encodings; do not dump or
+            # normalize the entire hierarchy.
+            labels = ("Xallor",)
+            about_empty_state = ("暂无令牌", "δ����", "��������", "����", "未����")
+        if all(label in xml for label in labels) and (args.suite != "about" or any(label in xml for label in about_empty_state)):
             (output / "cold-start-ui.xml").write_text(xml, encoding="utf-8")
             restored = True
             break
