@@ -19,6 +19,7 @@
 | API30 release 备份回归（收尾治理后） | release-backup-01 通过，SAF/独立解密/错误与恢复路径通过 | `evidence/r8-api30-cleanup-2026-11-16/release-backup-01/`；9e5 release，OpenSSL/scrypt oracle |
 | API30 关于应用回归（收尾治理后） | about-01 通过，7 项 instrumentation/冷启动/MediaStore/路由通过 | `evidence/r8-api30-cleanup-2026-11-16/about-01/`；不覆盖真实邮件发送、商店评价或社区加入 |
 | API30 manual 输入回归（收尾治理后） | manual-01 通过，主流程与冷进程参数恢复通过 | `evidence/r8-api30-cleanup-2026-11-16/manual-01/`；debug APK c51c47ac… |
+| API30 brand 资源回归（收尾治理后） | brand-01 通过，13 个浅深色品牌资源与加密重开通过 | `evidence/r8-api30-cleanup-2026-11-16/brand-01/`；不覆盖商店品牌审核 |
 | 工程脚本测试 | 当前262项：261通过、1权限跳过 | `evidence/r8-api30-cleanup-2026-11-16/engineering-tests-post-review.log`；不等同产品UT或全设备矩阵 |
 | 后端 fresh 测试 | `:server:test` 51 项，0 失败/错误/跳过 | `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`；真实分发/JVM运维测试包含在内 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |

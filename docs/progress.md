@@ -993,6 +993,7 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - release-backup-01 同一AOSP30环境通过，外层163.36秒；9e5 release真实SAF导出/外部UID读取、独立OpenSSL+scrypt/AES-GCM oracle、删除冷缺失、错误密码/取消/重复恢复、恢复冷OTP/URI/图标/分组均通过，9次系统PIN输入、安装/凭据/IME/宿主收尾通过。写满、断电、其他Provider、真机和生物识别仍开放。
 - about-01 同一AOSP30环境通过，外层106.88秒；7项instrumentation覆盖关于应用、许可全文、作者联系/复制、无邮箱处理器、社区/MediaStore QR、返回导航与冷启动恢复，System health/进程树/宿主后验/ADB清理通过。真实邮件、商店评价、社区外部链接和真机无障碍仍开放。
 - manual-01 同一AOSP30环境通过，外层141.36秒；高级manual表单、参数校验/重置/折叠、加密保存和冷进程参数恢复均通过，System health/进程树/宿主后验/ADB清理通过。
+- brand-01 同一AOSP30环境通过，外层102.67秒；13个浅深色品牌资源、手动选择/编辑/取消/自动、字母筛选、重命名和加密重开均通过，System health/进程树/宿主后验/ADB清理通过。
 
 ## 2026-11-16 / 后端 fresh 测试与临时目录治理
 
