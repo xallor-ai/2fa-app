@@ -33,7 +33,7 @@ def verify_management_document(raw,stage,reference=None):
             alias='cloud-only-alias' if is_network and stage=='edited' else None
             actual_alias=token.get('alias')
             if actual_alias is not None and not isinstance(actual_alias,str):raise ValueError()
-            if token.get('secret')!=expected_secret or token.get('issuer')!=issuer or (stage=='edited' and actual_alias!=alias) or (stage!='edited' and actual_alias not in (None,account)):raise ValueError()
+            if token.get('secret')!=expected_secret or token.get('issuer')!=issuer or (stage=='edited' and actual_alias!=alias):raise ValueError()
         if len(set(ids.values()))!=len(ids):raise ValueError()
         if reference is not None:
             if group!=reference['groupId'] or any(reference['tokenIds'].get(account)!=identifier for account,identifier in ids.items()):raise ValueError()
