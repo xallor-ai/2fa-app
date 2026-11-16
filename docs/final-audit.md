@@ -18,7 +18,7 @@
 | API30 release 应用锁回归（收尾治理后） | release-lock-01 通过，真实系统 PIN 生命周期和持久保护通过 | `evidence/r8-api30-cleanup-2026-11-16/release-lock-01/`；绑定9e5 release APK |
 | API30 release 备份回归（收尾治理后） | release-backup-01 通过，SAF/独立解密/错误与恢复路径通过 | `evidence/r8-api30-cleanup-2026-11-16/release-backup-01/`；9e5 release，OpenSSL/scrypt oracle |
 | API30 关于应用回归（收尾治理后） | about-01 通过，7 项 instrumentation/冷启动/MediaStore/路由通过 | `evidence/r8-api30-cleanup-2026-11-16/about-01/`；不覆盖真实邮件发送、商店评价或社区加入 |
-| 工程脚本测试 | 当前258项：257通过、1权限跳过 | `evidence/r8-account-full-2026-11-16/engineering-tests.log`；不等同产品UT或全设备矩阵 |
+| 工程脚本测试 | 当前262项：261通过、1权限跳过 | `evidence/r8-api30-cleanup-2026-11-16/engineering-tests-post-review.log`；不等同产品UT或全设备矩阵 |
 | 后端 fresh 测试 | `:server:test` 51 项，0 失败/错误/跳过 | `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`；真实分发/JVM运维测试包含在内 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |

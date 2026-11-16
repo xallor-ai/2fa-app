@@ -42,6 +42,8 @@ Windows/JDK17真实分发包ops启动生产维护JVM，服务端通过CIO/SQLite
 
 2026-11-16 后续完整 `:server:test` fresh run 为17类51项，0失败/错误/跳过，2分02秒，日志为 `evidence/server-test-2026-11-16.log`。它独立于以上11-12历史运维专项，不表示本轮重新执行了公网部署、调度器或邮件投递验收。
 
+2026-11-16 post-UI fresh run 仍为17类51项、0失败/错误/跳过，2分36秒，日志为 `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`。本次先暴露工作树 `.tools` junction 导致运维 init 按设计拒绝链接祖先，修正 dev.ps1 使用非链接 `.task-temp` 后重跑通过；该修正只改变测试环境临时目录，不放宽运维路径安全校验。
+
 失败保留：首轮策略测试10项记录9个错误（含清理错误）/1跳过，发现SQLite连接上下文不会关闭连接，已改显式closing；首轮Gradle CopySpec DSL失败50秒、零JVM测试，改为from(listOf(...))；随后Windows测试helper把classpath通配符当Path解析，两项在主服务启动前失败，改为classpath字符串。修正后两项先通过34.502秒，再补错误secret负向并随完整40项重跑通过，不借用旧通过覆盖新断言。
 
 源码/运行输入、JUnit与有限独立只读复核存于 `evidence/server-operations-2026-11-12/`。独立审查不等于全仓无缺陷或安全认证；测试用公开密码/临时秘密与本地收件器，没有访问用户的公网SMTP环境。分发ops使用直接JVM，不以这些测试声称执行了bin脚本或OS定时器。进程测试与哈希不能证明任意崩溃/恶意目录并发替换/硬件断电。
