@@ -61,7 +61,7 @@ The preflight proof schema includes `bootstrapRootUsed`, `acceptanceAdbUid`, pro
 
 **Interfaces:** `AccountFixture.start(runtime: Path) -> FixtureEndpoints` returns TLS18443 mapping metadata, bound backend/SMTP ports and a host-only control capability. `deliver_driver_message(case_id: str, sequence: int, email: str, purpose: str, code: str)` writes a single-use message only under the driver's own `files/account-bridge/` through run-as driver. `close()` independently attempts mapping removal, process termination, listener closure and transient-material deletion; one failure must not skip the rest.
 
-- [ ] First test duplicate sequence, wrong case/email/purpose, late delivery, oversized message and malformed path rejection. The bridge accepts only an existing pending request; no arbitrary paths. Test with temporary driver-owned directories and actual file replacement, not source-string matching.
+- [x] First test duplicate sequence, wrong case/email/purpose, late delivery, oversized message and malformed path rejection. The bridge accepts only an existing pending request; no arbitrary paths. Tests cover actual driver-owned file replacement, strict ADB path/size boundaries, response hold identity/marker, and cancel/management stage replay.
 - [x] Fork the production entry with generated32-byte secret, owned SQLite database, bind127.0.0.1 and explicit fixture-only `XALLOR_SMTP_STARTTLS=false`, `XALLOR_ALLOW_LOCAL_SMTP=true`, SMTP host127.0.0.1. The receiver implements real SMTP/MIME and provides the actual recipient/code/purpose. Do not claim SMTP TLS or public delivery.
 - [x] Forward TLS requests faithfully to this production HTTP service. Preserve real status/body semantics and size bounds. Support holding an actual received server response behind a host-owned barrier; do not replace auth/sync replies with fake success JSON. Log only safe method/route identifiers, counts and body digests, never credentials or full query/body. Final host control binds the independent request marker, strips it before production, compares upstream/client status/body length/SHA, and independently decrypts the actual UI-uploaded cloud payload.
 - [x] Native driver requests a code through UI, then writes a pending bridge descriptor with case/sequence/email/purpose. Host retrieves the matching real SMTP message and sends it to the driver's private one-time slot. Native consumes exactly once and clears the slot. Cleanup clears all driver bridge files even after assertion failure; runtime and private keys are excluded from evidence exports. Actual registration/login sequences1→2→3 passed in recovery-01.
@@ -71,7 +71,7 @@ The preflight proof schema includes `bootstrapRootUsed`, `acceptanceAdbUid`, pro
 
 **Files:** Create `device-tests/src/main/java/com/xallor/device/tests/ReleaseAccountDriver.kt`, `ReleaseAccountUiTest.kt`, `ReleaseAccountSyncTest.kt`, `ReleaseAccountCancelTest.kt`; extend the explicit release account host runner. Product source changes only if a real defect is reproduced, with its own red/green evidence.
 
-- [ ] Build a new candidate, preserving e07 and its original scope:
+- [x] Build a new candidate, preserving e07 and its original scope. The configured 9e5 fixture-origin release and current independent drivers are hash-bound; local release/lock/backup regressions and all account-network runs record their own APK/driver/server SHA. The expanded new-driver recovery run remains a rejected timeout case; this checkbox does not claim the complete matrix.
 
 ```powershell
 . ./scripts/dev.ps1
