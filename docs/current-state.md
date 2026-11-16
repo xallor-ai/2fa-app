@@ -10,6 +10,8 @@ backup-invalid-01 同一 API30 AVD 通过，真实 SAF 对篡改 tag、截断、
 
 release-lock-01 同一 API30 AVD 通过，绑定9e5 release APK，覆盖真实系统 PIN 错误/取消、前后台、冷启动和关闭应用锁后的持久策略；不覆盖生物识别、真机或高版本系统。
 
+release-backup-01 同一 API30 AVD 通过，绑定9e5 release APK，覆盖真实 SAF 导出、外部 UID 读取、独立 OpenSSL/scrypt/AES-GCM 校验、错误密码/取消/重复恢复、删除冷缺失和恢复冷 OTP/URI/图标/分组；不覆盖物理设备、断电或其他 Provider。
+
 ## 最新取消专项（2026-11-16）
 
 同9e5产品/ff0生产分发，新7a0驱动的cancel-targeted-01实际5业务native（基础+4取消）/4环境控制通过。Back20.284、切B20.671、同步OFF本地编辑并退出25.490、Home应用锁ON/真实SettingsPIN56.136秒；B不同seed数据/OTP先于A回复release，冷PID/B-only保持；退出保留localalias/OTP和同步OFF；Home错/取消/冷PIN拒绝后合法重试可用。两个真实账号云密文/version未变、0PUT，native/hostSMTP各1，所有PIN/IME/进程/SDK清理过。247工程246过/1权限skip；CI只static。完整扩展回归cancel-final-01在邮箱＋密码恢复冷启动系统timeout（12934ms）已拒绝，根因未证明，专项成功不覆盖该失败，也不继承旧driver恢复/TLS。源冻结后仅修父report.scope元数据标签，rawreport保留，见[具体证据与边界](release-account-cancel.md)。
