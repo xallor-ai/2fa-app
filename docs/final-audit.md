@@ -14,6 +14,7 @@
 | 单元/集成/主机测试 | 当前 257 项：256 通过、1 权限跳过 | `evidence/final-engineering-2026-11-16.log`；不等同全设备矩阵 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
+| 当前 HEAD 源码快照 | 已重新生成并单独记录，836 文件，SHA-256 `431caa88…b011b` | [`source-head-2026-11-16.md`](source-head-2026-11-16.md)；不覆盖历史交付 manifest |
 | 高 Android 版本、真机、生物识别、物理相机 | 未验证 | 当前环境没有可用真机；API35历史尝试保留失败 |
 | 公网部署、正式签名、商店发布 | 未执行 | 未获发布授权；使用 fixture origin 和临时测试签名 |
 | 账号注销 | 后续功能 | 用户明确决定首版暂不加入 |
