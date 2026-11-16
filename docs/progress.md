@@ -934,3 +934,9 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 ## 2026-11-16 / 分组与云管理起步（未验收）
 
 新增固定group/cloud规则、9-stage bridge、stale-family与clear transition checks及failure-only诊断。management-01菜单时序失败；management-02同基线等待后native Process crashed于grouped阶段，未到后续UI/云断言；两次报告false/exit1、cleanup/SDK/host后验保留。先诊断驱动崩溃再重跑；不以UT/host预案计算native通过。
+
+## 2026-11-16 / 9e发布包本地锁与备份回归
+
+- 同一9e5e7f产品APK、f89d8b独立driver、AOSP30 SwiftShader串行执行三个本地suite：release35.23s、release-lock52.97s、release-backup99.09s，JUnit各1 OK，产品/driver安装卸载和系统清理通过。
+- release核独立UID URI/PNG复制与冷启动；release-lock核真实Settings PIN wrong/cancel/foreground/cold、迁移预览清除与PIN lease恢复；release-backup核真实SAF加密导出、跨UID文件读取、OpenSSL+scrypt/AES-GCM独立oracle、错误密码/取消/重复拒绝/恢复冷OTP/组别图标元数据。
+- 三项只证明API30/SwiftShader和当前9e包，不继承旧e07；高OS/真机/物理生物识别/相机/断电/写满等继续。
