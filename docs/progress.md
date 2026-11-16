@@ -959,3 +959,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 当前HEAD后端严格Gradle `:server:test` fresh run通过51项、0 fail/error/skip（2分02秒），固定本地生产分发与账号集成证据仍分开记账。
 
 - xallor_ui_api30新AVD布局矩阵10/10通过（360/390/412宽度、light/dark、字号1.0/2.0），约787s，系统健康/清理通过；TalkBack/横屏/真机帧性能仍开放。
+
+- xallor_ui_api30 brand suite 3项全过（2主流程+1冷进程恢复）、31.94s，覆盖13品牌浅深色资源、选择/编辑/取消/自动/字母筛选、重命名和加密恢复；完整主题/TalkBack/真机/商店品牌仍开放。

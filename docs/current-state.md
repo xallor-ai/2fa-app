@@ -119,3 +119,5 @@ API30隔离UI AVD local suite补充：18项（17主流程+1隐私诊断）全部
 生产服务模块补充验证：2026-11-16严格依赖 `:server:test` 成功，51 tests、0 failures/errors/skips，Gradle构建2分02秒；不代表公网部署、SMTP投递或远端CI。
 
 API30布局矩阵补充：新xallor_ui_api30 AVD layout suite 10/10组合通过（360/390/412宽度×light/dark×1.0/2.0，约787s），系统健康/ADB/清理通过；不覆盖TalkBack、横屏、真机帧性能或完整无障碍矩阵。
+
+API30品牌资源回归补充：brand suite 3项（2主流程+1冷进程参数恢复）通过，31.94s；覆盖13品牌浅/深色drawable、资源许可、手动选择/编辑/取消/自动/字母筛选、重命名保存和加密重开。仅本地资源/流程，不扩大到完整主题、TalkBack、真机或商店品牌审核。
