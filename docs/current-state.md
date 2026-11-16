@@ -113,3 +113,5 @@ API30 about基础套件已在新隔离xallor_ui_api30 AVD通过：硬件键盘�
 API30隔离UI AVD补充：groups suite真实分组创建/重命名/重复拒绝、详情账号编辑、模糊搜索、分组删除保留令牌和冷启动恢复1/1通过，60.34s；debug APK SHA c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过。about suite同一新AVD 7/7、coldStartRestored通过。仅本地UI，不扩大到后端/双设备/真机。
 
 API30隔离UI AVD网络策略补充：network suite 1/1通过，2.77s；实际安装debug APK验证Android HTTP platform的明文拒绝/loopback策略，系统健康、ADB、清理通过。不代表账号服务TLS/后端或release网络验收。
+
+API30隔离UI AVD local suite补充：18项（17主流程+1隐私诊断）全部通过，223.89s，coldStartRestored=true；覆盖本地APK/Keystore/OTP/分组/搜索/SAF备份/剪贴板/删除撤销/错误密码/重复恢复和隐私诊断。debug APK SHA c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过；不覆盖后端、Google官方导出、真机/物理相机/生物识别。

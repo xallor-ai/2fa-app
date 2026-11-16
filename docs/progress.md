@@ -953,3 +953,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 新xallor_ui_api30 AVD关闭硬件键盘，about7/7+冷启动67.59s通过；groups1/1+冷启动60.34s通过。debug APK c51c47ac…/androidTest27ca05fb…，系统健康/ADB/清理通过。旧tls AVD IME前置失败仍保留。
 
 - 新xallor_ui_api30 AVD network suite 1/1通过、2.77s，debug APK c51c47ac…/androidTest27ca05fb…；只证明Android平台NetworkSecurityPolicy行为，不扩大到账号服务/后端TLS。
+
+- 新xallor_ui_api30 AVD local suite 18项全过（17主流程+1隐私诊断）、223.89s；local regression含Keystore/OTP/groups/search/SAF/clipboard/delete undo/错误密码/重复恢复，coldStartRestored=true。debug c51c47ac…/androidTest27ca05fb…，系统健康/清理过。
