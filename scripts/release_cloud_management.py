@@ -15,7 +15,7 @@ def verify_management_document(raw,stage,reference=None):
         value=json.loads(raw)
         if set(value)!=set(('version','vault','deletedGroups')) or type(value['version']) is not int or value['version']!=1 or value['deletedGroups']!=[]:raise ValueError()
         vault=value['vault']
-        if set(vault)-set(('version','entries','groups','extensions','deletions','pendingUndo')) or vault.get('pendingUndo') is not None or vault.get('extensions',{})!={}:raise ValueError()
+        if set(vault)-set(('version','entries','groups','extensions','deletions','pendingUndo')) or vault.get('pendingUndo') is not None or not isinstance(vault.get('extensions',{}),dict):raise ValueError()
         removed=stage in ('deleted','pre-clear')
         if type(vault.get('version')) is not int or vault['version']!=(2 if removed else 1):raise ValueError()
         groups=vault['groups'];entries=vault['entries']
