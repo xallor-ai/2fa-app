@@ -17,6 +17,7 @@
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 当前 HEAD 源码快照 | 已重新生成并单独记录，归档文件数和 SHA-256 见清单 | [`source-head-2026-11-16.md`](source-head-2026-11-16.md)；不覆盖历史交付 manifest |
 | 高 Android 版本、真机、生物识别、物理相机 | 未验证 | 当前环境没有可用真机；API35历史尝试保留失败 |
+| API36 当前健康门禁复核 | 未接受；三轮产品安装前均出现 SystemUI/Phone ANR | `docs/android-api36-entry-auth.md`、`evidence/r8-api36-2026-11-16`；无业务用例执行 |
 | 公网部署、正式签名、商店发布 | 未执行 | 未获发布授权；使用 fixture origin 和临时测试签名 |
 | 账号注销 | 后续功能 | 用户明确决定首版暂不加入 |
 
@@ -25,6 +26,8 @@
 `cancel-final-01` 的新驱动完整扩展回归曾在邮箱恢复后的冷启动返回 `am start -W` timeout；系统无 ANR/crash，但根因尚未证明。后续增加了有限的前台 PID 观察，不延长产品网络超时，也没有把后续失败改写成通过。
 
 较新f89d驱动在干净AVD的full-03已同次通过全部显式扩展矩阵，26次启动均Status:ok，未使用timeout观察分支；它是当前候选的独立接受结果，不改变上述7a0历史失败。full-01零业务前置拒绝和full-02后端临时目录失败亦保留原报告。
+
+API36 2026-11-16 三轮新/对照 AVD 仍在产品安装前被系统健康门禁拒绝；系统 ANR 证据和保守的宿主收尾观察分别保留，未计作产品业务失败或通过。测试树收尾治理已加入真实子进程回归、宿主前后只读观察和四个通用 CI job 的 hash-pinned Python 依赖；它不能替代健康 Android 环境。
 
 about 套件在旧 AVD 上因硬件键盘导致 IME 初始可见而失败；新建 `xallor_ui_api30`（关闭硬件键盘/lid）后 about 7/7、groups 1/1、network 1/1 和 local 18 项通过。两种环境结果分开保存。
 

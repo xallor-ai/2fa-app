@@ -18,6 +18,8 @@ from android_boot import wait_for_boot
 from android_offline import OfflineNetwork
 from android_clipboard import ClipboardSharing
 from android_ime import ImeVisibilityLease
+from owned_process_tree import OwnedProcessTree
+from android_account_audit import exit_observation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -92,18 +94,23 @@ def run_suite(args, adb, emulator, output, flags):
     def device(*items, **kwargs): return command(adb, '-s', serial, *items, **kwargs)
     started = time.monotonic()
     process = None
+    tree = None
     offline = None
     ime = None
     receipt = {'passed': False, 'avd': args.avd, 'gpu': args.gpu, 'memoryMiB': args.memory, 'cores': args.cores, 'suite': args.suite,'windowVisible':args.visible,
                'physicalCameraVerified': False, 'realGitHubRenameVerified': False}
     try:
+        receipt['hostBefore'] = exit_observation()
+        if not receipt['hostBefore']['passed']:
+            raise RuntimeError('Emulator host is not isolated')
         with (output/'emulator.log').open('w', encoding='utf-8') as log:
             process = subprocess.Popen([str(emulator), '-avd', args.avd, '-port', '5554',
                 *([] if args.visible else ['-no-window']), '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', args.gpu,
                 '-memory', str(args.memory), '-cores', str(args.cores), '-skin', '540x1200'],
                 stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+            tree = OwnedProcessTree(process, require_descendant=True)
             with (output/'boot-observations.log').open('w', encoding='utf-8') as observations:
-                wait_for_boot(process,
+                wait_for_boot(tree,
                     lambda timeout: device('shell', 'getprop', 'sys.boot_completed', timeout=timeout, check=False),
                     note=lambda message: (observations.write(message+'\n'), observations.flush()))
             assert args.avd in device('emu', 'avd', 'name').splitlines()
@@ -193,7 +200,7 @@ def run_suite(args, adb, emulator, output, flags):
                 receipt['passed'] = False
                 receipt['networkControlsRestored'] = False
                 receipt['networkRestoreFailure'] = f'{type(error).__name__}: {error}'
-        if process is not None and process.poll() is None:
+        if tree is not None and process.poll() is None:
             for filename, probe in {
                 'events.log': ('logcat', '-b', 'events', '-d'),
                 'system.log': ('logcat', '-b', 'system', '-d'),
@@ -215,11 +222,42 @@ def run_suite(args, adb, emulator, output, flags):
                     if filename=='events.log':
                         receipt['passed'] = False
                         receipt['systemHealthPassed'] = False
-            try: device('emu', 'kill', check=False)
-            finally:
+            try:
+                device('emu', 'kill', check=False)
                 try: process.wait(timeout=45)
                 except subprocess.TimeoutExpired: process.terminate(); process.wait(timeout=30)
-        receipt['emulatorStopped'] = process is None or process.poll() is not None
+            except Exception as error:
+                receipt['passed'] = False
+                receipt['emulatorStopFailure'] = type(error).__name__
+        if tree is not None:
+            try:
+                receipt['processCleanup'] = tree.close()
+                receipt['emulatorStopped'] = receipt['processCleanup']['stopped']
+            except Exception as error:
+                receipt['emulatorStopped'] = False
+                receipt['processCleanupFailure'] = type(error).__name__
+        elif process is not None:
+            # A failed tracker construction still owns the original Popen
+            # handle, but cannot prove descendant cleanup from parent exit.
+            try:
+                if process.poll() is None:
+                    process.terminate()
+                    try: process.wait(timeout=3)
+                    except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=3)
+            except Exception as error:
+                receipt['emulatorStopFailure'] = type(error).__name__
+            receipt['emulatorStopped'] = False
+        else:
+            receipt['emulatorStopped'] = True
+        try:
+            receipt['hostAfter'] = exit_observation()
+        except Exception as error:
+            receipt['hostAfter'] = {'passed': False, 'errors': [type(error).__name__]}
+        if receipt['hostAfter'].get('passed') is not True:
+            # Unknown peers are observation failures, never termination targets.
+            receipt['emulatorStopped'] = False
+        if not receipt['emulatorStopped']:
+            receipt['passed'] = False
         if receipt.get('systemHealthPassed') is not True:
             receipt['passed'] = False
             receipt.setdefault('failure', 'Final Android system health was not verified')

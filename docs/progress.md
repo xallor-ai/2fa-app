@@ -975,3 +975,9 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - full-03同9e5/ff0、新f89d独立驱动12业务native＋4环境控制全部通过：基础42.724；三恢复21.258/29.244/27.599；wrongSAN12.257/valid12.720、unknown10.620/valid12.652；Back37.884/切B29.551/syncOFF退出25.338/Home真实PIN58.390秒，业务合计320.237秒。26启动Status:ok，未用timeout观察分支，不倒推旧7a0超时原因。
 - 独立云解密与JVM41508→3868旧新会话同密文版本、两产品证书负例HTTP0/同安装valid重试各7HTTP、marker host hold/原字节核对均过；业务SMTP3、host enrollment1分开记账。B不同seed数据/OTP先于A release/冷B-only、退出localalias/OTP/syncOFF保持、Home正确3/错1/取消1与冷PIN均观察；四取消窗口A/B云不变、0PUT。App gate无marker，switch/logout socket写失败不当已消费body覆盖。
 - 全收尾/PIN/IME/锁屏/SDK/host后验过，exit0、cleanup=[]。258工程257pass/1symlink权限skip（63.763秒），仓库/三workflow静态检查过。独立只读源码和终态证据复核无阻断发现，非安全认证/另一轮设备测试。详细证据、输入SHA和剩余边界见release-account-full.md；Goal继续active，公网暂缓/真机无/注销未来。
+
+## 2026-11-16 / API36 健康门禁与收尾治理
+
+- 当前9e5/f89d在新 `xallor_current_api36` 及既有 `xallor_api36_aosp_diag` 对照环境各执行真实 release 入口；三轮均在产品安装前被SystemUI/Phone ANR拒绝，业务用例为0，不能算产品失败或通过。原始release-01/02/03、系统ANR和清理报告保留；后续只读观察确认残留emulator进程自行消失，未发信号终止未知PID。
+- `android_emulator_tests.py` 现在使用出生时间保护的 `OwnedProcessTree`，记录hostBefore/hostAfter并在未知模拟器/端口/审计错误时强制失败；新增3项真实子进程/启动器回归，既有6项进程树和4项宿主审计均通过。CI四个通用Android job补齐Python3.12和hash-pinned psutil依赖；workflow静态检查通过。
+- 当前API36镜像三次冷启动仍不满足健康门禁，停止重复业务尝试，等待健康高版本条件或真机。产品、网络超时和系统ANR门禁未放宽；详见 `android-api36-entry-auth.md`。
