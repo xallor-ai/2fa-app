@@ -989,3 +989,4 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 
 - local-01 同一API30 AVD通过18项（17主流程+1隐私诊断）、外层256.67秒，冷启动恢复通过；真实Keystore/OTP/分组/搜索/SAF/剪贴板/删除撤销和隐私诊断均有原始证据。当前debug APK SHA c51c47ac34dfa8c688260ea74b8ac47ecbc9223d5922950d38f0382699647fab，androidTest SHA 27ca05fb17af3314197898012121db702b1e54b2219013eafb9dd586b20e4dfe。范围不覆盖后端、账号UI、真机、物理相机或生物识别。
 - backup-invalid-01 同一AOSP30环境通过，外层149.17秒；真实SAF损坏/未知备份拒绝、原密文和规范化vault保持、有效控制恢复、不同PID冷UI及系统/宿主收尾均通过。写满、断电、其他Provider和真机仍开放。
+- release-lock-01 同一AOSP30环境通过，外层123.7秒；9e5 release真实系统PIN错误/取消/前后台/冷启动/取消关闭后的持久应用锁策略均通过，System health、PIN/IME、进程树、宿主后验和ADB清理通过。生物识别、高版本和真机仍开放。

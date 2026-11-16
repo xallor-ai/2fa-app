@@ -15,6 +15,7 @@
 | API30 网络策略回归（收尾治理后） | network-03 通过，System health/进程树/宿主后验/ADB 清理通过 | `evidence/r8-api30-cleanup-2026-11-16/network-03/`；仅平台明文策略，不是账号服务验收 |
 | API30 local suite（收尾治理后） | local-01 18/18 通过，冷启动恢复通过 | `evidence/r8-api30-cleanup-2026-11-16/local-01/flow/summary.json`；debug APK c51c47ac…/androidTest 27ca05fb… |
 | API30 损坏备份回归（收尾治理后） | backup-invalid-01 通过，错误输入拒绝且原库保持 | `evidence/r8-api30-cleanup-2026-11-16/backup-invalid-01/`；真实 SAF/冷启动/宿主收尾通过 |
+| API30 release 应用锁回归（收尾治理后） | release-lock-01 通过，真实系统 PIN 生命周期和持久保护通过 | `evidence/r8-api30-cleanup-2026-11-16/release-lock-01/`；绑定9e5 release APK |
 | 工程脚本测试 | 当前258项：257通过、1权限跳过 | `evidence/r8-account-full-2026-11-16/engineering-tests.log`；不等同产品UT或全设备矩阵 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
