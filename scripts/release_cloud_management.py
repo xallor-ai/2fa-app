@@ -77,6 +77,9 @@ class ManagementBridge:
 def read_fixed_snapshot(oracle,stage,reference=None,debug_path=None):
     response=oracle.request('GET','/v1/sync/snapshot',authenticated=True)
     head=response['head'];version=head['version']
+    if debug_path is not None:
+        debug_path.write_text(json.dumps(dict(stage=stage,head=dict(scope=head.get('scope'),enabled=head.get('enabled'),requiresConfirmation=head.get('requiresConfirmation',False),
+            generationPresent=isinstance(version.get('generation'),str),epoch=version.get('epoch'),revision=version.get('revision')),plaintextRecorded=False),indent=2)+'\n',encoding='utf-8')
     if head['scope']!=oracle.scope or head.get('enabled') is not True or head.get('requiresConfirmation',False) is not False:raise ValueError('Management snapshot identity/state mismatch')
     canonical(version['generation'])
     raw=open_snapshot(oracle._root,oracle.scope,version['epoch'],version['revision'],response['ciphertext'])
