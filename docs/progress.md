@@ -930,3 +930,7 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 ## 2026-11-16 / 分组与云管理起步（未验收）
 
 新增固定group/cloud规则、9-stage bridge、stale-family与clear transition checks及failure-only诊断。management-01菜单时序失败；management-02同基线等待后native Process crashed于grouped阶段，未到后续UI/云断言；两轮报告false/exit1、cleanup/SDK/host后验保留。先诊断驱动崩溃，再重跑；不以UT/host预案计算native通过。
+
+## 2026-11-16 / 分组与云管理起步（未验收）
+
+新增固定group/cloud规则、9-stage bridge、stale-family与clear transition checks及failure-only诊断。management-01菜单时序失败；management-02同基线等待后native Process crashed于grouped阶段，未到后续UI/云断言；两次报告false/exit1、cleanup/SDK/host后验保留。先诊断驱动崩溃再重跑；不以UT/host预案计算native通过。
