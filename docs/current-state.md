@@ -109,3 +109,5 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 为复核 cancel-final-01 的系统启动超时，独立驱动 ReleaseUiDriver.start 增加有限5秒 timeout后观察同一前台App诊断：仅已有产品PID且当前包仍是产品才继续，不重启、不修改产品/网络超时；否则仍失败。新driver完整扩展重跑随后在前置阶段RuntimeError拒绝，未产生业务结论；原始timeout失败继续保留。
 
 API30 about基础套件已在新隔离xallor_ui_api30 AVD通过：硬件键盘关闭，7个instrumentation、about/privacy/license/community/MediaStore、rapid IME隐藏边界和冷启动恢复全过，67.59s；APK SHA app-debug c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过。旧tls AVD因硬件键盘前置导致的失败已单独保留，不覆盖本轮。
+
+API30隔离UI AVD补充：groups suite真实分组创建/重命名/重复拒绝、详情账号编辑、模糊搜索、分组删除保留令牌和冷启动恢复1/1通过，60.34s；debug APK SHA c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过。about suite同一新AVD 7/7、coldStartRestored通过。仅本地UI，不扩大到后端/双设备/真机。

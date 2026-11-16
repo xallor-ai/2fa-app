@@ -947,3 +947,7 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 新建xallor_ui_api30专用AVD（硬件键盘关闭）以满足LicenseNavigationTest初始IME隐藏前置。实际about suite 7/7 instrumentation通过、coldStartRestored=true、67.59s；APK app-debug c51c47ac…、androidTest 27ca05fb…、系统健康/ADB/清理通过。
 - 修复android-device-tests.py的Windows adb中文XML冷启动标签误判：about只保留ASCII Xallor并接受已观察的空状态编码候选，不保存/归一化完整UI。
 - 旧tls AVD about失败（IME初始可见）仍保留为历史失败；新AVD结果不能扩大到高OS/真机。
+
+## 2026-11-16 / 隔离UI AVD本地about与groups
+
+- 新xallor_ui_api30 AVD关闭硬件键盘，about7/7+冷启动67.59s通过；groups1/1+冷启动60.34s通过。debug APK c51c47ac…/androidTest27ca05fb…，系统健康/ADB/清理通过。旧tls AVD IME前置失败仍保留。
