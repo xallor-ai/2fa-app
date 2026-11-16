@@ -2,6 +2,8 @@
 
 这份记录只绑定当前工作树的源码快照，不把历史交付目录中的旧 manifest 当成最新版本，也不把源码归档本身当作构建或设备验收证明。
 
+API36 收尾治理后的最新快照另记在 `evidence/local/source/xallor-source-2026-11-16-post-api36.json`，归档为 `xallor-source-2026-11-16-post-api36.zip`；它绑定提交 `5f1e272`、839 个源码文件和该清单中的 SHA-256。
+
 | 项目 | 值 |
 |---|---|
 | Git HEAD | 以本文件所在提交为准 |
