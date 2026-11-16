@@ -69,6 +69,7 @@ class AccountRun:
         self.args=args;self.output=output;self.runtime=runtime
         self.fixture=None;self.environment=None;self.server=None;self.ime=None
         self.oracles=[];self.case_config=None;self.broker=None;self.credential=None
+        self.phase='init'
         self.product_owned=False;self.driver_owned=False
         self.device=AccountDevice(args.sdk/'platform-tools'/('adb.exe' if os.name=='nt' else 'adb'),'emulator-5554')
         self.report={'passed':False,'wholeGoalComplete':False,'scope':'Configured R8 account baseline and explicitly selected optional cases',
@@ -205,6 +206,7 @@ class AccountRun:
         if 'Success' not in self.device.call('install',self.args.app_apk,timeout=120):raise RuntimeError('Fresh product install failed')
     def execute(self):
         args=self.args
+        self.phase='artifact-inputs'
         inputs=[]
         for key in ('app_apk','driver_apk','server_distribution'):
             path=verified_file(getattr(args,key),getattr(args,key+'_sha256'))
@@ -214,29 +216,34 @@ class AccountRun:
         aapt2=args.sdk/'build-tools/36.0.0'/('aapt2.exe' if os.name=='nt' else 'aapt2')
         verify_identity(args.app_apk,aapt2,PRODUCT,False,self.output/'product-identity.json')
         verify_identity(args.driver_apk,aapt2,DRIVER,True,self.output/'driver-identity.json')
+        self.phase='fixture-construct'
         self.environment=AccountEnvironment(args.sdk,args.avd,self.device,self.output)
         self.fixture=AccountFixture(args.server_distribution,args.server_distribution_sha256,self.runtime/'account',self.output/'service',args.java)
         self.root_sha=x509.load_pem_x509_certificate(self.fixture.certificates.root_cert.read_bytes()).fingerprint(hashes.SHA256()).hex()
         self.report.update(rootDerSha256=self.root_sha,appSha256=args.app_apk_sha256,driverSha256=args.driver_apk_sha256,serverSha256=args.server_distribution_sha256)
+        self.phase='fixture-start'
         self.fixture.start()
         self.server=IsolatedAdb(str(self.device.adb),self.output);self.server.__enter__()
+        self.phase='adb-environment-start'
         self.environment.start()
         if 'package:'+DRIVER in self.device.packages():raise RuntimeError('Refuse an existing independent driver')
         verified_file(args.driver_apk,args.driver_apk_sha256)
         self.driver_owned=True
+        self.phase='driver-install'
         if 'Success' not in self.device.call('install',args.driver_apk,timeout=120):raise RuntimeError('Driver install failed')
+        self.phase='tls-environment-preflight'
         self.probe('before-system-ca','valid','untrusted',False)
         self.environment.bootstrap(self.fixture.certificates)
         self.probe('valid-system-ca','valid','valid',True)
         self.probe('wrong-san-system-ca','wrong-san','wrong-san',True)
         self.probe('untrusted-issuer-system-ca','untrusted','untrusted',True)
-        self.business()
-        if args.verify_cloud:self.verify_cloud()
-        if args.verify_recovery:self.verify_recovery()
-        if args.verify_product_tls:execute_product_tls(self)
-        if args.verify_response_hold:execute_response_hold(self)
-        if args.verify_cancellation:execute_cancellation(self)
-        if args.verify_management:execute_management(self)
+        self.phase='baseline-business';self.business()
+        if args.verify_cloud:self.phase='cloud-oracle';self.verify_cloud()
+        if args.verify_recovery:self.phase='recovery';self.verify_recovery()
+        if args.verify_product_tls:self.phase='product-tls';execute_product_tls(self)
+        if args.verify_response_hold:self.phase='response-hold';execute_response_hold(self)
+        if args.verify_cancellation:self.phase='cancellation';execute_cancellation(self)
+        if args.verify_management:self.phase='cloud-management';execute_management(self)
         self.environment.health('final');self.report['passed']=True
     def close(self):
         def remove(package,owned,field):
@@ -318,7 +325,7 @@ def main(argv=None):
     if runtime.is_relative_to(output) or output.is_relative_to(runtime):raise ValueError('Evidence must be separate from private runtime')
     run=AccountRun(args,output,runtime)
     try:run.execute()
-    except BaseException as error:run.report.update(passed=False,failureType=type(error).__name__)
+    except BaseException as error:run.report.update(passed=False,failureType=type(error).__name__,failurePhase=run.phase)
     finally:run.close()
     code=finish_report(run.report,output)
     print(json.dumps(dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False)))

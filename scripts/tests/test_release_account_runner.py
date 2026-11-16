@@ -6,6 +6,11 @@ from unittest.mock import Mock
 from types import SimpleNamespace
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_failure_report_keeps_safe_stage_without_exception_message(self):
+        run=AccountRun.__new__(AccountRun);run.report={'passed':False};run.phase='certificate-preflight'
+        run.report.update(failureType='RuntimeError',failurePhase=run.phase)
+        run.report.pop('failureMessage',None)
+        self.assertEqual('certificate-preflight',run.report['failurePhase']);self.assertNotIn('message',run.report)
     def test_parent_scope_does_not_describe_protected_optional_case_as_lock_off(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);run=AccountRun(SimpleNamespace(sdk=root),root,root/'private')
