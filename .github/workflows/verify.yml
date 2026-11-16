@@ -55,6 +55,18 @@ jobs:
             --avd xallor_tls_ci_api30 --output evidence/local/r8-account-network \
             --verify-cloud --verify-recovery --verify-product-tls --verify-response-hold --verify-cancellation \
             --allow-system-ca-bootstrap --reset-test-data
+      - name: Real grouped cloud management and stale-generation controls
+        shell: bash
+        run: |
+          app=evidence/local/r8-account-signing/app-release-local-test.apk
+          driver=device-tests/build/outputs/apk/debug/device-tests-debug.apk
+          server=server/build/distributions/server-0.1.0-dev.zip
+          python3 scripts/android-release-account-tests.py \
+            --app-apk "$app" --app-apk-sha256 "$(sha256sum "$app" | cut -d ' ' -f 1)" \
+            --driver-apk "$driver" --driver-apk-sha256 "$(sha256sum "$driver" | cut -d ' ' -f 1)" \
+            --server-distribution "$server" --server-distribution-sha256 "$(sha256sum "$server" | cut -d ' ' -f 1)" \
+            --avd xallor_tls_ci_api30 --output evidence/local/r8-account-management \
+            --verify-cloud --verify-management --allow-system-ca-bootstrap --reset-test-data
       - name: Upload redacted evidence and public build artifacts only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -62,6 +74,7 @@ jobs:
           name: r8-account-network-limited-slice
           path: |
             evidence/local/r8-account-network/
+            evidence/local/r8-account-management/
             evidence/local/r8-account-signing/
             evidence/local/r8-account-notices.json
             device-tests/build/outputs/apk/debug/device-tests-debug.apk
