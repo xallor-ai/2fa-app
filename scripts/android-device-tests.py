@@ -232,7 +232,7 @@ def main():
         if args.suite == "copy": labels = ("edited-user", "GitHub")
         if args.suite == "brand": labels = ("brand-user", "GitLab")
         if args.suite == "groups": labels = ("work.alias", "other-user")
-        if args.suite == "about": labels = ("鏆傛棤浠ょ墝", "Xallor")
+        if args.suite == "about": labels = ("暂无令牌", "Xallor")
         if all(label in xml for label in labels):
             (output / "cold-start-ui.xml").write_text(xml, encoding="utf-8")
             restored = True
