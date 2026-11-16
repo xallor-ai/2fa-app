@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+**2026-11-16完整R8扩展矩阵：** full-03同9e5/ff0、新f89d驱动，12业务native（基础1/恢复3/产品TLS4/取消4）及4环境控制全部通过，业务320.237秒、exit0/cleanup=[]。独立JVM41508→3868/旧新会话与密文读回、marker host hold、两证书负例HTTP0/同安装valid重试、B数据/不同seedOTP先于release、Home真实PIN及冷状态与全部收尾均实测。26次启动Status:ok，没有使用timeout观察分支；旧7a0失败不重写，原根因仍未证明。App取消gate无marker、switch/logout socket已取消，不当已解码迟到回调覆盖。258工程257pass/1权限skip，独立只读复核无阻断发现，远端CI未跑。见[完整扩展矩阵](release-account-full.md)。
+
 **2026-11-16 App晚回复专项：** 新7a0驱动/原9e和ff0，基础＋Back/切B/syncOFF退出/Home应用锁ON共5业务native和4环境控制限定通过。A真实keys或snapshot在生产已返回后hold，native动作先于release；B数据及不同seed OTP在release前核对、冷B-only，退出保留本地alias/OTP和syncOFF，Home错/取消/冷系统PIN门禁及合法重试均观察。A/B云cipher/version不变、0PUT，全清理/SDK通过，工程247中246pass/1权限skip。Switch/Logout旧socket拒绝写出不等于App接受/解码旧body；已排队回调及更多锁/OS仍待验。完整扩展回归冷启动timeout失败不被专项覆盖，CI只static，见[取消专项](release-account-cancel.md)。
 
 **2026-11-15 同包证书/真实响应控制：** 同9e/ff0，新4c54驱动最终8业务+4环境通过；wrong-SAN与unknownissuer的真实产品UI拒绝/冷空及零HTTP窗口已验，恢复有效证书后同安装freshPID恢复云OTP，均有独立peer观测与正常前后控。host独立reader精确marker、真实server回复暂停/原字节释放/独立解密通过，但不当App取消/晚身份证明。236工程235pass/1权限skip，全收尾/SDK后验过，CI只static，见[专项](release-account-tls.md)。

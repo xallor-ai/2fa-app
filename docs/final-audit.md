@@ -10,8 +10,9 @@
 | Back/切账号/同步关闭/Home 锁晚回复隔离 | 四场景限定通过 | `docs/release-account-cancel.md`；Switch/Logout 的旧 socket 被取消，未宣称已解码回调覆盖 |
 | 分组、云端编辑/删除/清空、旧 generation 拒绝 | management-12 已通过 | `docs/superpowers/plans/2026-11-16-r8-cloud-management.md`、`management-12` evidence；早期失败运行保留 |
 | 同包证书负例与真实回复暂停 | API30同包限定通过 | `docs/release-account-tls.md`；仅默认 AOSP30、SwiftShader |
+| 同次运行的恢复/TLS/取消扩展矩阵 | full-03通过，12业务native＋4环境控制、完整清理 | [`release-account-full.md`](release-account-full.md)；9e产品/f89d驱动/ff0服务，旧失败不改写 |
 | 本地/锁/备份回归 | 9e5 release、lock、backup 通过 | `docs/current-state.md` 与 `evidence/r8-regressions-2026-11-16` |
-| 单元/集成/主机测试 | 当前 257 项：256 通过、1 权限跳过 | `evidence/final-engineering-2026-11-16.log`；不等同全设备矩阵 |
+| 工程脚本测试 | 当前258项：257通过、1权限跳过 | `evidence/r8-account-full-2026-11-16/engineering-tests.log`；不等同产品UT或全设备矩阵 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 当前 HEAD 源码快照 | 已重新生成并单独记录，归档文件数和 SHA-256 见清单 | [`source-head-2026-11-16.md`](source-head-2026-11-16.md)；不覆盖历史交付 manifest |
@@ -22,6 +23,8 @@
 ## 明确未闭合的失败
 
 `cancel-final-01` 的新驱动完整扩展回归曾在邮箱恢复后的冷启动返回 `am start -W` timeout；系统无 ANR/crash，但根因尚未证明。后续增加了有限的前台 PID 观察，不延长产品网络超时，也没有把后续失败改写成通过。
+
+较新f89d驱动在干净AVD的full-03已同次通过全部显式扩展矩阵，26次启动均Status:ok，未使用timeout观察分支；它是当前候选的独立接受结果，不改变上述7a0历史失败。full-01零业务前置拒绝和full-02后端临时目录失败亦保留原报告。
 
 about 套件在旧 AVD 上因硬件键盘导致 IME 初始可见而失败；新建 `xallor_ui_api30`（关闭硬件键盘/lid）后 about 7/7、groups 1/1、network 1/1 和 local 18 项通过。两种环境结果分开保存。
 

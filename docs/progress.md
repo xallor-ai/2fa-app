@@ -967,3 +967,11 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - xallor_ui_api30 manual suite 2项通过（主流程+cold parameter），25.62s；高级manual表单/校验/重置/折叠、加密保存、重建、冷启动、独立RFC OTP/URI/参数均过。
 
 - xallor_ui_api30 backup-invalid 1/1通过、67.91s，真实SAF损坏/未知备份拒绝、原cipher/vault保留、valid control及冷PID通过；写满/断电/Provider/真机仍开放。
+
+## 2026-11-16 / 同次R8恢复、TLS与取消完整扩展矩阵
+
+- full-01零业务拒绝于粗粒度adb-environment-start；独立启动诊断两次成功，第二次确认旧AVD有独立driver残留。旧报告不能证明唯一根因；增加driver-preflight阶段的一行修正与真实execute路径负向UT，先红后绿，拒绝仍在所有权/安装前。保留旧AVD与包，创建xallor_tls_full_api30。
+- full-02生产JVM在启动阶段UnixDomainSockets Invalid argument:connect失败，TEMP/TMP为8.3别名，未启动AVD。full-03先执行既有dev.ps1正常临时目录，产品/网络超时均不改；原两失败report均false/cleanup=[]。
+- full-03同9e5/ff0、新f89d独立驱动12业务native＋4环境控制全部通过：基础42.724；三恢复21.258/29.244/27.599；wrongSAN12.257/valid12.720、unknown10.620/valid12.652；Back37.884/切B29.551/syncOFF退出25.338/Home真实PIN58.390秒，业务合计320.237秒。26启动Status:ok，未用timeout观察分支，不倒推旧7a0超时原因。
+- 独立云解密与JVM41508→3868旧新会话同密文版本、两产品证书负例HTTP0/同安装valid重试各7HTTP、marker host hold/原字节核对均过；业务SMTP3、host enrollment1分开记账。B不同seed数据/OTP先于A release/冷B-only、退出localalias/OTP/syncOFF保持、Home正确3/错1/取消1与冷PIN均观察；四取消窗口A/B云不变、0PUT。App gate无marker，switch/logout socket写失败不当已消费body覆盖。
+- 全收尾/PIN/IME/锁屏/SDK/host后验过，exit0、cleanup=[]。258工程257pass/1symlink权限skip（63.763秒），仓库/三workflow静态检查过。独立只读源码和终态证据复核无阻断发现，非安全认证/另一轮设备测试。详细证据、输入SHA和剩余边界见release-account-full.md；Goal继续active，公网暂缓/真机无/注销未来。
