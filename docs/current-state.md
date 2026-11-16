@@ -101,3 +101,5 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 分组/云管理专项 management-01 在第二令牌菜单时序失败；management-02 改为基线等待后独立驱动在grouped阶段Process crashed，未执行后续编辑/删除/清空/旧family拒绝。两轮cleanup/SDK/host后验保留，报告false/exit1，规则UT与host预案不替代真实UI验收。计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。
 
 分组/云端管理专项尚未接受：management-01在第二令牌菜单时序失败；management-02改为基线等待后独立驱动在grouped阶段Process crashed，未执行后续编辑/删除/清空/旧family拒绝。两轮cleanup/SDK/host后验保留，报告false/exit1，规则UT和host预案不替代真实UI验收。管理计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。
+
+管理专项最终 management-12 已接受：同9e5产品/ff0服务、新f89d独立驱动，9个真实stage和4项TLS环境控制通过，原生57.768秒、report.passed=true、cleanup=[]。实测2令牌/Release分组、syncOFF零PUT、云编辑revision6、删除tombstone revision7、清空generation变化/epoch+1/revision0/null/confirmation、旧family read/旧prepared write/旧授权/新family隐式重建均拒绝；重登录和冷启动不重建云副本，本地分组/两OTP保持。management-01..11失败证据继续保留。

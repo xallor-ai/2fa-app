@@ -67,7 +67,13 @@ class ReleaseCloudManagementTest:ReleaseAccountDriver() {
         otp("local-offline-alias","12345678901234567890");otp("release-extra-user","12345678901234567890123456789012")
     }
     private fun chooseGroup(issuer:String) {
-        text(issuer).click();text("未分组").click();text("Release").click();button("保存更改");text(issuer)
+        val input=File(fixtureContext.filesDir,"test-evidence/release-cloud-management.json")
+        fun mark(step:String) { input.writeText(JSONObject().put("passed",false).put("chooseGroupStep",step).toString()) }
+        mark("issuer-row");find(By.pkg(app).text(issuer),30000).click()
+        mark("ungrouped-option");find(By.pkg(app).text("未分组"),30000).click()
+        mark("release-option");find(By.pkg(app).text("Release"),30000).click()
+        mark("save");button("保存更改")
+        mark("saved-row");find(By.pkg(app).text(issuer),30000)
     }
     private fun cloudRowButton(account:String,label:String) {
         var node:UiObject2?=find(By.pkg(app).text(account))

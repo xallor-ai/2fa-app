@@ -167,3 +167,5 @@ API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，�
 **2026-11-16 分组/云管理：** 尚未通过。management-01菜单时序失败，management-02独立进程在grouped阶段崩溃；后续云管理stage未执行，失败证据保留。
 
 **2026-11-16 分组/云管理：** 尚未通过。management-01第二令牌菜单定位失败，management-02独立进程在grouped阶段崩溃；后续云管理stage未执行，失败证据保留。
+
+**2026-11-16 管理专项最终：** management-12 同9e/ff0/f89d通过9个真实UI/host stages和4个TLS环境控制，2令牌/Release分组、syncOFF零PUT、cloud edit/delete、clear generation/epoch/revision reset、旧family读写/授权拒绝、relogin不重建及cold本地分组/OTP均已核验；57.768秒、cleanup成功。此前失败运行继续列为历史失败，不能合并计数。
