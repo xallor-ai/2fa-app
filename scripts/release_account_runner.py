@@ -18,6 +18,8 @@ from release_account_oracle import AccountOracle
 from release_account_tls import execute_product_tls
 from release_response_hold import execute_response_hold
 from release_account_cancel import execute_cancellation
+from android_launch_diagnostics import collect_launch_failure
+from release_cloud_management import execute_management
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -113,7 +115,7 @@ class AccountRun:
         if returncode!=0:raise RuntimeError('Native account client failed')
         self.report['accountUiPassed']=True
     def instrument_with_mail(self,test_class,logfile,broker,case,step=None):
-        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest','ReleaseAccountCancelTest'):raise ValueError('Invalid native account class')
+        if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest','ReleaseAccountCancelTest','ReleaseCloudManagementTest'):raise ValueError('Invalid native account class')
         device=self.device;native=None;seen=None
         with logfile.open('w',encoding='utf-8') as log:
             native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
@@ -136,6 +138,12 @@ class AccountRun:
                     # A failing guest call must not leave the owned host client.
                     try:device.call('shell','am','force-stop',DRIVER,check=False)
                     finally:native.terminate();native.wait(timeout=10)
+                # Flush the file before inspecting only the known failure marker.
+                # Do not change the result, relaunch, increase timeouts or dump UI.
+                log.flush()
+                if 'System did not report a successful launch' in logfile.read_text(encoding='utf-8',errors='replace'):
+                    try:collect_launch_failure(device,logfile.with_name(logfile.stem+'-launch-diagnostics.json'))
+                    except Exception as error:self.report.setdefault('diagnosticErrors',[]).append(type(error).__name__)
         return native.returncode
     def verify_cloud(self):
         config=self.case_config
@@ -213,6 +221,7 @@ class AccountRun:
         if args.verify_product_tls:execute_product_tls(self)
         if args.verify_response_hold:execute_response_hold(self)
         if args.verify_cancellation:execute_cancellation(self)
+        if args.verify_management:execute_management(self)
         self.environment.health('final');self.report['passed']=True
     def close(self):
         def remove(package,owned,field):
@@ -270,6 +279,7 @@ def parser():
     p.add_argument('--verify-product-tls',action='store_true',help='Requires --verify-cloud; actual product certificate failures and same-install fresh-process valid retries')
     p.add_argument('--verify-response-hold',action='store_true',help='Requires --verify-cloud; hold/release a real production reply and verify exact received bytes plus independent decryption; host-only control')
     p.add_argument('--verify-cancellation',action='store_true',help='Requires --verify-cloud; actual held replies across Back, identity switch, offline logout and protected Home')
+    p.add_argument('--verify-management',action='store_true',help='Requires --verify-cloud; separate baseline run for group/cloud edit/delete/clear and stale-family controls')
     p.add_argument('--cancellation-mode',choices=('all','back','switch','logout-off','home-locked'),default='all',help='Explicit diagnostic selection; default all four cancellation cases')
     p.add_argument('--allow-system-ca-bootstrap',action='store_true',required=True)
     p.add_argument('--reset-test-data',action='store_true',required=True,help='Dedicated AVD only; refuse existing product/driver; uninstall only packages installed by this run')
@@ -281,6 +291,7 @@ def main(argv=None):
     if args.verify_product_tls and not args.verify_cloud:p.error('--verify-product-tls requires --verify-cloud')
     if args.verify_response_hold and not args.verify_cloud:p.error('--verify-response-hold requires --verify-cloud')
     if args.verify_cancellation and not args.verify_cloud:p.error('--verify-cancellation requires --verify-cloud')
+    if args.verify_management and (not args.verify_cloud or args.verify_recovery or args.verify_product_tls or args.verify_cancellation):p.error('--verify-management requires --verify-cloud and a separate baseline without recovery/product-tls/cancellation resets')
     if args.sdk is None or args.java is None:p.error('Provide SDK and JDK through --sdk/--java or environment')
     args.sdk=args.sdk.resolve();args.java=args.java.resolve()
     if not args.java.is_file():p.error('JDK java executable missing')

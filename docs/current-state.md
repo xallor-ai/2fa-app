@@ -98,3 +98,4 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 ## 独立源码目录构建补充
 
 实际从冻结ZIP解压后，JUnit发现门禁遇到Windows长路径读取失败，已修复扫描根并补正/负工程用例；没有跳过类或降低门禁。首轮构建失败不计通过，修复后的完整构建继续，见[记录](independent-source-build.md)。资料阶段冻结清单漏两份原始JUnit指纹已按ADDENDUM-01修订，原清单保留。
+分组/云管理专项 management-01 在第二令牌菜单时序失败；management-02 改为基线等待后独立驱动在grouped阶段Process crashed，未执行后续编辑/删除/清空/旧family拒绝。两轮cleanup/SDK/host后验保留，报告false/exit1，规则UT与host预案不替代真实UI验收。计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。

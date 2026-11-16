@@ -164,3 +164,4 @@ API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，�
 ## 2026-11-12 R8二维码/URI真实接收补充
 
 当前R8 unsigned469dac…/临时签名8a5237…/驱动ba7c26…在API30非root的真实UI与独立UID剪贴板接收1项通过（flow38.23/总102.36秒），同时覆盖独立OTP、编辑、冷PID2237→2328及删除撤销。release65项、工程125项、lint/实际manifest/91依赖许可通过。应用锁OFF，公网/SMTP按用户要求暂缓，完整release账号/恢复/系统认证和真机仍未验；不继承debug到期/强杀专项。见[发布验证](release-validation.md)及evidence/release-transfer-2026-11-12。
+**2026-11-16 分组/云管理：** 尚未通过。management-01菜单时序失败，management-02独立进程在grouped阶段崩溃；后续云管理stage未执行，失败证据保留。

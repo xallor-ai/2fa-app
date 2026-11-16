@@ -927,3 +927,6 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 所有gate真实200/body先held、用户动作再release且未过10sec；Back/Home proxy写完，Switch/logout socket取消导致writefailed，不称App接收旧body/已解码回调已验。B-only/不同seedOTP在前后及cold保持，logoutlocalalias/OTP保留+syncOFF，A/Bcloudcipher/version不变、按累计route计数0PUT。诊断events封顶不能当精确请求计数，260真TLS请求回归覆盖。
 - host全245轮证书alert测试曾因自动close在Windows丢alert失败；MemoryBIO保持TCP，实际trustfail发OpenSSL原alert后再close，17socket过，非Androidalert证明。最终247工程246pass/1符号链接权限skip（60.955秒）；新PIN cleanup故障仍独立attempt其余资源控制通过。
 - 原生冻结后仅改父report scope元数据，分baseOFF和optional独立锁条件，精确SHA/diff在post-native-metadata-source.json；不重写rawreport、不把标签UT当新native。CI加取消标志/actionlint过，Linux/远端未执行。完整Goal及新driver full regression、queued callbacks/其他操作锁OS/清云并发/正式包本地锁备份/高OS真机等继续开放。
+## 2026-11-16 / 分组与云管理起步（未验收）
+
+新增固定group/cloud规则、9-stage bridge、stale-family与clear transition checks及failure-only诊断。management-01菜单时序失败；management-02同基线等待后native Process crashed于grouped阶段，未到后续UI/云断言；两轮报告false/exit1、cleanup/SDK/host后验保留。先诊断驱动崩溃，再重跑；不以UT/host预案计算native通过。
