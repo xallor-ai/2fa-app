@@ -941,3 +941,9 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - release核独立UID URI/PNG复制与冷启动；release-lock核真实Settings PIN wrong/cancel/foreground/cold、迁移预览清除与PIN lease恢复；release-backup核真实SAF加密导出、跨UID文件读取、OpenSSL+scrypt/AES-GCM独立oracle、错误密码/取消/重复拒绝/恢复冷OTP/组别图标元数据。
 - 三项只证明API30/SwiftShader和当前9e包，不继承旧e07；高OS/真机/物理生物识别/相机/断电/写满等继续。
 - 9e本地release/lock/backup三项回归通过；针对cancel-final冷启动timeout增加同PID/前台观察诊断，但新driver完整扩展重跑在前置阶段RuntimeError拒绝，未形成新业务结论，原失败仍开放。
+
+## 2026-11-16 / API30 about基础套件
+
+- 新建xallor_ui_api30专用AVD（硬件键盘关闭）以满足LicenseNavigationTest初始IME隐藏前置。实际about suite 7/7 instrumentation通过、coldStartRestored=true、67.59s；APK app-debug c51c47ac…、androidTest 27ca05fb…、系统健康/ADB/清理通过。
+- 修复android-device-tests.py的Windows adb中文XML冷启动标签误判：about只保留ASCII Xallor并接受已观察的空状态编码候选，不保存/归一化完整UI。
+- 旧tls AVD about失败（IME初始可见）仍保留为历史失败；新AVD结果不能扩大到高OS/真机。

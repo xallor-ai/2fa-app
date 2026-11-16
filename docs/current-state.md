@@ -107,3 +107,5 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 9e5e7f实际发布包本地回归补齐：在专用AOSP30/SwiftShader上release 35.23秒、release-lock 52.97秒、release-backup 99.09秒均通过，均绑定当前f89d驱动；release冷启动/独立剪贴板，应用锁真实PIN错误/取消/冷PID与PIN清理，SAF加密备份/独立OpenSSL+scrypt/AES-GCM oracle/错误密码/取消/恢复冷OTP均通过。每轮产品/driver卸载和系统状态清理成功。此前旧e07结果不继承，本段只针对9e5。
 
 为复核 cancel-final-01 的系统启动超时，独立驱动 ReleaseUiDriver.start 增加有限5秒 timeout后观察同一前台App诊断：仅已有产品PID且当前包仍是产品才继续，不重启、不修改产品/网络超时；否则仍失败。新driver完整扩展重跑随后在前置阶段RuntimeError拒绝，未产生业务结论；原始timeout失败继续保留。
+
+API30 about基础套件已在新隔离xallor_ui_api30 AVD通过：硬件键盘关闭，7个instrumentation、about/privacy/license/community/MediaStore、rapid IME隐藏边界和冷启动恢复全过，67.59s；APK SHA app-debug c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过。旧tls AVD因硬件键盘前置导致的失败已单独保留，不覆盖本轮。

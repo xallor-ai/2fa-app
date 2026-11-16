@@ -171,3 +171,5 @@ API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，�
 **2026-11-16 管理专项最终：** management-12 同9e/ff0/f89d通过9个真实UI/host stages和4个TLS环境控制，2令牌/Release分组、syncOFF零PUT、cloud edit/delete、clear generation/epoch/revision reset、旧family读写/授权拒绝、relogin不重建及cold本地分组/OTP均已核验；57.768秒、cleanup成功。此前失败运行继续列为历史失败，不能合并计数。
 
 **2026-11-16 9e5发布包本地/锁/备份回归：** 专用API30/SwiftShader实际release 35.23s、release-lock 52.97s、release-backup 99.09s全通过，APK SHA `9e5e7f…`，driver SHA `f89d8b…`。分别覆盖独立UID URI/PNG剪贴板与冷启动、真实系统PIN wrong/cancel/foreground/cold及清理、SAF加密导出/独立解密/错误密码/取消/重复拒绝/恢复冷OTP。每轮JUnit OK、安装清理、PIN/lockscreen恢复通过；不覆盖高OS/真机/物理生物识别/相机。
+
+**2026-11-16 about基础套件：** 新隔离API30 AVD（hw.keyboard=no/lid=no）实际7 tests passed、coldStartRestored=true、67.59s；about/legal/privacy/license/community/MediaStore/rapid hidden-IME边界均通过，系统健康和清理通过。该套件仍不声称真机、真实邮件客户端、商店评价或物理相机。
