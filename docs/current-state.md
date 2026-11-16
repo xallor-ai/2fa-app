@@ -115,3 +115,5 @@ API30隔离UI AVD补充：groups suite真实分组创建/重命名/重复拒绝�
 API30隔离UI AVD网络策略补充：network suite 1/1通过，2.77s；实际安装debug APK验证Android HTTP platform的明文拒绝/loopback策略，系统健康、ADB、清理通过。不代表账号服务TLS/后端或release网络验收。
 
 API30隔离UI AVD local suite补充：18项（17主流程+1隐私诊断）全部通过，223.89s，coldStartRestored=true；覆盖本地APK/Keystore/OTP/分组/搜索/SAF备份/剪贴板/删除撤销/错误密码/重复恢复和隐私诊断。debug APK SHA c51c47ac…/androidTest 27ca05fb…，系统健康/ADB/清理通过；不覆盖后端、Google官方导出、真机/物理相机/生物识别。
+
+生产服务模块补充验证：2026-11-16严格依赖 `:server:test` 成功，51 tests、0 failures/errors/skips，Gradle构建2分02秒；不代表公网部署、SMTP投递或远端CI。
