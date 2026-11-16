@@ -175,3 +175,5 @@ API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，�
 **2026-11-16 about基础套件：** 新隔离API30 AVD（hw.keyboard=no/lid=no）实际7 tests passed、coldStartRestored=true、67.59s；about/legal/privacy/license/community/MediaStore/rapid hidden-IME边界均通过，系统健康和清理通过。该套件仍不声称真机、真实邮件客户端、商店评价或物理相机。
 
 **2026-11-16 API30本地分组/关于回归：** 新xallor_ui_api30（硬件键盘关闭）上，about 7/7与groups 1/1通过，分别67.59s/60.34s，冷启动/系统健康/ADB/清理通过；groups覆盖真实分组CRUD、重复拒绝、账号编辑、模糊搜索、删除保留令牌。本地UI结果不替代云端/双设备/真机验收。
+
+**2026-11-16 Android网络平台回归：** 新隔离API30 AVD network suite 1/1通过（2.77s），确认系统HTTP平台遵守明文网络策略；不替代账号服务TLS、后端转发或release APK网络验收。
