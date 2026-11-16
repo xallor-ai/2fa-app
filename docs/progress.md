@@ -957,3 +957,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 新xallor_ui_api30 AVD local suite 18项全过（17主流程+1隐私诊断）、223.89s；local regression含Keystore/OTP/groups/search/SAF/clipboard/delete undo/错误密码/重复恢复，coldStartRestored=true。debug c51c47ac…/androidTest27ca05fb…，系统健康/清理过。
 
 - 当前HEAD后端严格Gradle `:server:test` fresh run通过51项、0 fail/error/skip（2分02秒），固定本地生产分发与账号集成证据仍分开记账。
+
+- xallor_ui_api30新AVD布局矩阵10/10通过（360/390/412宽度、light/dark、字号1.0/2.0），约787s，系统健康/清理通过；TalkBack/横屏/真机帧性能仍开放。
