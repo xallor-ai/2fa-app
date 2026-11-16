@@ -940,3 +940,4 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 同一9e5e7f产品APK、f89d8b独立driver、AOSP30 SwiftShader串行执行三个本地suite：release35.23s、release-lock52.97s、release-backup99.09s，JUnit各1 OK，产品/driver安装卸载和系统清理通过。
 - release核独立UID URI/PNG复制与冷启动；release-lock核真实Settings PIN wrong/cancel/foreground/cold、迁移预览清除与PIN lease恢复；release-backup核真实SAF加密导出、跨UID文件读取、OpenSSL+scrypt/AES-GCM独立oracle、错误密码/取消/重复拒绝/恢复冷OTP/组别图标元数据。
 - 三项只证明API30/SwiftShader和当前9e包，不继承旧e07；高OS/真机/物理生物识别/相机/断电/写满等继续。
+- 9e本地release/lock/backup三项回归通过；针对cancel-final冷启动timeout增加同PID/前台观察诊断，但新driver完整扩展重跑在前置阶段RuntimeError拒绝，未形成新业务结论，原失败仍开放。

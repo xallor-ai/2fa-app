@@ -105,3 +105,5 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 管理专项最终 management-12 已接受：同9e5产品/ff0服务、新f89d独立驱动，9个真实stage和4项TLS环境控制通过，原生57.768秒、report.passed=true、cleanup=[]。实测2令牌/Release分组、syncOFF零PUT、云编辑revision6、删除tombstone revision7、清空generation变化/epoch+1/revision0/null/confirmation、旧family read/旧prepared write/旧授权/新family隐式重建均拒绝；重登录和冷启动不重建云副本，本地分组/两OTP保持。management-01..11失败证据继续保留。
 
 9e5e7f实际发布包本地回归补齐：在专用AOSP30/SwiftShader上release 35.23秒、release-lock 52.97秒、release-backup 99.09秒均通过，均绑定当前f89d驱动；release冷启动/独立剪贴板，应用锁真实PIN错误/取消/冷PID与PIN清理，SAF加密备份/独立OpenSSL+scrypt/AES-GCM oracle/错误密码/取消/恢复冷OTP均通过。每轮产品/driver卸载和系统状态清理成功。此前旧e07结果不继承，本段只针对9e5。
+
+为复核 cancel-final-01 的系统启动超时，独立驱动 ReleaseUiDriver.start 增加有限5秒 timeout后观察同一前台App诊断：仅已有产品PID且当前包仍是产品才继续，不重启、不修改产品/网络超时；否则仍失败。新driver完整扩展重跑随后在前置阶段RuntimeError拒绝，未产生业务结论；原始timeout失败继续保留。
