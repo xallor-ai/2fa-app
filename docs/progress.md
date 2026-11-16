@@ -963,3 +963,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - xallor_ui_api30 brand suite 3项全过（2主流程+1冷进程恢复）、31.94s，覆盖13品牌浅深色资源、选择/编辑/取消/自动/字母筛选、重命名和加密恢复；完整主题/TalkBack/真机/商店品牌仍开放。
 
 - xallor_ui_api30 copy suite 1/1通过、51.92s，覆盖添加/编辑/OTP/URI+PNG clipboard/delete undo/暂停渲染回调/cold restore，debug hashes绑定；后端/系统认证/真机仍开放。
+
+- xallor_ui_api30 manual suite 2项通过（主流程+cold parameter），25.62s；高级manual表单/校验/重置/折叠、加密保存、重建、冷启动、独立RFC OTP/URI/参数均过。

@@ -123,3 +123,5 @@ API30布局矩阵补充：新xallor_ui_api30 AVD layout suite 10/10组合通过�
 API30品牌资源回归补充：brand suite 3项（2主流程+1冷进程参数恢复）通过，31.94s；覆盖13品牌浅/深色drawable、资源许可、手动选择/编辑/取消/自动/字母筛选、重命名保存和加密重开。仅本地资源/流程，不扩大到完整主题、TalkBack、真机或商店品牌审核。
 
 API30 copy suite补充：隔离UI AVD实际1/1通过，51.92s，覆盖添加/编辑/OTP、URI/PNG剪贴板、删除撤销、Compose暂停渲染回调和冷启动恢复；debug APK c51c47ac…/androidTest27ca05fb…，系统健康/清理通过。不覆盖后端、系统认证、真机。
+
+API30手动输入回归补充：manual suite 2项（主流程+冷进程参数恢复）通过，25.62s；覆盖高级表单、校验/重置/折叠、加密保存、Activity重建、冷启动和独立RFC OTP/URI/参数校验。仅本地UI，不覆盖后端/相机/系统认证/双设备。
