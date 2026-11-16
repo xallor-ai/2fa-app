@@ -125,3 +125,5 @@ API30品牌资源回归补充：brand suite 3项（2主流程+1冷进程参数�
 API30 copy suite补充：隔离UI AVD实际1/1通过，51.92s，覆盖添加/编辑/OTP、URI/PNG剪贴板、删除撤销、Compose暂停渲染回调和冷启动恢复；debug APK c51c47ac…/androidTest27ca05fb…，系统健康/清理通过。不覆盖后端、系统认证、真机。
 
 API30手动输入回归补充：manual suite 2项（主流程+冷进程参数恢复）通过，25.62s；覆盖高级表单、校验/重置/折叠、加密保存、Activity重建、冷启动和独立RFC OTP/URI/参数校验。仅本地UI，不覆盖后端/相机/系统认证/双设备。
+
+API30错误备份回归补充：backup-invalid suite 1/1通过，67.91s；实际SAF拒绝篡改tag/截断/未知envelope/已认证未知版本，原密文/公共vault保持，正常控制恢复和不同PID冷启动通过。仅SwiftShader/API30，不覆盖写满/断电/其他Provider/真机。
