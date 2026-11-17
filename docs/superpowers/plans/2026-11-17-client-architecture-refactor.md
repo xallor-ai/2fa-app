@@ -6,16 +6,16 @@
 
 - [x] F1/F6：verify.yml的R8任务显式生成thirdPartyInventory；profile-live固定Python依赖。增加workflow前置关系负向测试、actionlint。
 - [x] F4：SecretBytes借用仅在短锁内复制，回调在锁外执行。线程屏障测试覆盖close、拒绝新借用、并发隔离副本和异常清零；core/model/vault/sync及App构建回归通过。
-- [x] F7：EncryptedFileStore使用有界单锁条带，避免嵌套存储操作反向锁顺序死锁；保留OS文件锁和提交gate，真实路径并发回归通过。
+- [x] F7：68247fe 将256条锁替换为按路径引用计数注册表，持有者/等待者都保留lease，操作结束才回收；不保留历史路径，也不让无关路径因哈希碰撞互相阻塞。保留OS文件锁和提交gate。该实现不解决真正A→B/B→A反向嵌套，调用者仍需保持逻辑锁顺序；原“有界单锁条带避免死锁”描述不符合实现，已更正。
 - [x] F2：迁移UI从Activity抽出TransferSheet，二维码编码与Bitmap平台渲染分离，在后台生成并处理容量失败，保留URI复制；architecture suite覆盖长合法标签、容量回退和完整URI剪贴板。
 - [x] F3：抽取代次化同步暂停资源，失败/取消/读取错误都释放当前hold，旧任务不能释放新hold；sync/logout故障注入和后续本地协调回归已加入。
 - [x] F8：缺失的详情/分组目标显式返回；删除无用importSkipped/SettingRow参数和过期readyDeletions辅助，保留完整batch SyncProjection与撤销测试。
 
 ## 第二阶段：Android职责与工具整合
 
-- [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。AccountController/Import/Backup等生命周期拆分仍后续。
+- [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。
 - [ ] AccountController前台账号操作与AutoSyncScheduler分离；第一步已抽出纯策略调度器（退避/wake/结果间隔）并有单测，controller仍暂时持有IO编排；完整分离和账号HTTP回归仍后续。
-- [ ] VaultViewModel抽取Import与BackupRecovery协调器，仍由一个解锁会话持有密钥/文档，禁止跨协调器泄漏借用句柄。
+- [x] VaultViewModel的Import/Backup材料协调器由896de5b抽出，11项定向UT（Import5/Backup3/OwnedWork3）、App双变体各92项通过；独立API30 local18、architecture3、key-recovery3及全收尾通过。解锁会话唯一持有主保险库/设备密钥及原子激活，平台认证/SAF效果不移入材料协调器。限定为Debug/API30/公开夹具，不扩大为云账号恢复、物理相机、高OS或真机验收。
 - [ ] 普通模块OwnedEmulator/Device/BackendFixture供多端设备场景调用；迁移并发/双AVD/中断测试的不同收尾实现，保留文本/二进制传输和hash检查。
 
 ## 第三阶段：多端协议与客户端SDK
@@ -23,16 +23,23 @@
 - [x] 第一小步：增加只读 `CloudVaultReader` JVM参考实现和 `client-sdk-contract.md`，证明网页/桌面客户端可以在本地解密整库快照并计算OTP，同时没有authorize/PUT/clear能力；互操作、浏览器和其他平台仍未实现。
 
 - [x] 固定当前wire的JS数值范围：SyncVersion epoch/revision限制为9007199254740991安全整数，并加入协议负例测试；超过范围需未来版本化十进制字符串，不静默改变v1格式。完整跨语言schema/向量扩展仍后续。
-- [ ] 常规加密云读取从恢复预览流程分离；SDK暴露authenticate/unlock/list/observeCode/sync/lock能力，各平台UI独立。
-- [ ] Crypto/Storage/SessionStore/KeyProtection/Transport/Clock平台端口由实际Android与独立Web客户端消费，避免只有接口没有实现。
-- [ ] Web验证客户端真实连接后端：登录≠解密、正确材料解密、本地OTP/周期、手机离线、锁定与取消、刷新竞争、清云冲突；受信任整库客户端与第三方单卡隔离分别建模。
-- [ ] API文档明确浏览器同源接入、受限session权限、根钥持有范围；单卡投影及可信设备授权不冒充已实现能力。
+- [x] 常规加密云读取已通过独立CloudVaultReader从恢复预览分离；aa0d826补齐快照close/copy、取消与最终发布门禁，调用方密钥/已发布快照各自独立持有。独立重跑确认空快照关闭、在途HTTP取消、中断前置、已发布所有权和head变化负例实际执行。
+- [ ] deferred：完整authenticate/unlock/list/observeCode/sync/lock SDK与各平台UI。用户明确将Web/macOS/鸿蒙/小程序列为新特性并延后；本轮继续治理已有JVM reader/协议，不实现新客户端。
+- [ ] deferred：Crypto/Storage/SessionStore/KeyProtection/Transport/Clock平台端口由独立Web/其他平台实际消费，随对应客户端建设，避免只造空接口。
+- [ ] deferred：实际Web客户端与后端互操作、浏览器部署、受限session capability及单卡加密投影，依据同上；不能由Android或JVM结果代替。
+- [x] client-sdk-contract.md明确浏览器同源接入、普通session/整库根钥权限边界及未实现的受限session/单卡投影；保持E2EE，不把只读方法包装误称服务端只读授权。
 
 ## 验证与交付
 
-先红后绿；独立任务可并行修改，Gradle/模拟器串行由主线程执行；每阶段审查diff和真实回归，保留失败及其产物绑定。JVM模型/协议/存储、App debug/release UT、实际Android QR/锁/备份/账号同步各自记账。高OS/真机/公网/远端CI仍受原环境约束，重构不自动关闭它们。
+先红后绿；独立任务可并行修改，Gradle/模拟器由主线程统一调度、严格串行，独立审查窗口可独占执行并回传原始证据；每阶段审查diff和真实回归，保留失败及其产物绑定。JVM模型/协议/存储、App debug/release UT、实际Android QR/锁/备份/账号同步各自记账。高OS/真机/公网/远端CI仍受原环境约束，重构不自动关闭它们。
 
 本计划是执行跟踪表，未勾选不代表已完成。保持现有工作树为唯一实施版本，不在落后63提交的主目录重复改动。
+
+## 当前实施切片：导入与备份材料所有权
+
+- `app/importing/ImportCoordinator.kt`负责PendingImport、扫描代次与只含显示字段的预览；`PreparedImport`拥有独立编码副本、提交时调用BackupService重新去重，不保存主保险库引用。ViewModel只做锁定/busy/UI与事务接线。已加标准URI和Google批次UT，设备回归单独执行。
+- `app/backup/BackupRecoveryCoordinator.kt`负责导出待写密文、恢复待解密密文及已解密预览；输入/预览以代次接纳，过期结果就地关闭/清零，返回给worker的副本有独立所有权。解锁密钥、主文档、Android系统认证和VaultReplacement提交仍由唯一宿主会话管理，不移入一个跨域万能管理器。
+- 先执行资源生命周期负例（旧选择、晚解密、取消/关闭、已转出副本），再接ViewModel；之后执行App双变体UT、实际Android本地导入/SAF备份/冷进程回归和独立审查。不能仅以新类存在勾选协调器整项完成。
 
 ## 完整治理范围与责任边界
 

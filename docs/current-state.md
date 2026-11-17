@@ -1,5 +1,16 @@
 # 当前工程状态
 
+## 当前治理检查点（2026-11-17）
+
+现有治理仍在执行，唯一跟踪表为[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)，本轮问题与独立验证见[续审](reviews/2026-11-17-governance-followup.md)。保留E2EE；新Web/macOS/鸿蒙/小程序客户端按用户决定延后。
+
+- 16b8672已实施typed导航，33dc541已抽AutoSync纯策略；完整IO/任务生命周期分离仍待做。
+- aa0d826/0c730c7修复reader关闭和发布门禁并修正测试发现签名，822f1cf补齐wire安全整数后继，68247fe改活跃路径lease锁。独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过。
+- 896de5b抽出Import/Backup材料协调器和launchOwned启动前取消清理。主线程App debug/release各92项UT通过，Debug及androidTest构建成功；4核心模块现存XML164项全通过，部分任务复用up-to-date，不能称164项本轮全新执行。JVM发现门禁316注解方法无非法签名，仅代表形状检查。
+- 新APK独立API30 local18、architecture3、key-recovery3共24项通过，包括导入/SAF备份、长URI/同步故障、设备钥丢失后的新Keystore与不同进程PIN恢复；三轮系统健康/进程树/宿主前后/私有ADB清理均通过。绑定ec2d7a90产品/3c097a96测试包，不继承下方旧R8设备范围。完整后台同步拆分和测试资源工具统一仍继续，真机/高OS/公网/远端CI保持未验收。
+
+## 冻结设备候选及历史专项（2026-11-16）
+
 2026-11-16最新：同9e5产品/ff0生产分发、新f89d独立驱动在干净AOSP30 AVD完成full-03全部12业务native+4环境控制，退出0、cleanup=[]；真实SMTP/三种空安装恢复/独立云解密与JVM重启/同包证书负例与正常重试/host精确响应控制/四取消窗口全部通过。26次系统启动均Status:ok；不证明旧timeout唯一根因已解决。当前工程脚本262项261pass/1权限skip，独立只读复核无阻断发现，CI只static。旧失败与下方历史结果各保留原范围，详见[本轮完整扩展矩阵](release-account-full.md)。
 
 第一阶段整改后的多端基础：`CloudVaultReader` 在 JVM 侧读取稳定的整库密文快照并二次校验 head，仍由客户端根钥解密；跨平台契约见 `docs/client-sdk-contract.md`。Web、macOS、鸿蒙、小程序尚未实现。
@@ -25,8 +36,6 @@ brand-01 同一 API30 AVD 通过，覆盖13个浅深色品牌资源、手动选�
 groups-02 同一 API30 AVD 通过，覆盖分组创建/重命名/重复拒绝、详情账号编辑、模糊搜索、删除分组保留凭据和冷启动恢复；groups-01 首轮在 URI 输入控件初始化时序处失败，系统健康/宿主收尾仍通过，原始失败保留。
 
 后端 fresh `:server:test` 已通过51项、0失败/错误/跳过，2分36秒；包含安装分发目录加载、真实CIO/SQLite/SMTP、运维备份/恢复和迁移过程测试。此前失败源于 `dev.ps1` 将 TEMP 指向工作树 `.tools` junction，运维入口按设计拒绝链接祖先；已改用非链接 `.task-temp` 并加入忽略规则。
-
-2026-11-17 第一阶段架构整改：e02f181 引入独立二维码/TransferSheet、token-scoped SyncHold、SecretBytes短临界区、有界文件锁、详情缺失状态和CI前置测试；JVM/App build、workflow tests/actionlint及API30 architecture suite（长URI回退+两项同步故障）通过。保留E2EE和密文协议，多端SDK/typed navigation/AutoSync拆分仍未实施。
 
 ## 最新取消专项（2026-11-16）
 

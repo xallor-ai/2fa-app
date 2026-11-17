@@ -24,7 +24,7 @@
 | core:vault | 文档及分组模型、分组变更、单写事务、原子文件提交、锁定会话 | 明文磁盘索引、失败后重建覆盖 |
 | core:backup | 独立密码导出、恢复预览/去重/分组映射 | 绕过预览覆盖本地保险库 |
 | core:account | 账号密码派生/用途隔离、根钥包装、恢复钥、快照 AEAD、加密落盘前的本机会话格式 | HTTP、将密码或根钥上传、以邮箱登录代替解密 |
-| core:account-client | Android/JVM 共享 HTTPS、一次性可取消请求、响应限额和身份校验 | 原密码/根钥、磁盘会话、UI、隐式重试变更 |
+| core:account-client | Android/JVM共享HTTPS、一次性可取消请求、身份校验、独立恢复预览与只读密文reader | 长期保存原密码/根钥、上传解密材料、磁盘会话、UI、隐式重试变更 |
 | core:sync | 离线变更、CAS、合并、tombstone、epoch/任务代次 | UI 逻辑、以名字作为身份 |
 | protocol | 序列化 HTTP DTO、限额、格式版本 | 保险库明文结构或种子 |
 | app | Compose 页面、平台 Keystore/认证、相机、剪贴板、Worker | 直接拼装加密算法、从服务器获取 OTP |
@@ -34,6 +34,8 @@
 | server | 身份、邮件、会话、限流、密文 CAS、清云；注销为后续规划，第一版不加入 | 持有保险库解密钥、请求日志包含凭据 |
 
 模块按实现逐个加入，禁止只有空目录却标记完成。扩展通过注入适配器列表接入，空列表必须走通完整核心功能。
+
+Android宿主分工补充（896de5b）：ImportCoordinator持暂存扫描材料，PreparedImport持独立提交副本；BackupRecoveryCoordinator持待写导出/待解密文件及解密预览，用代次拒绝晚结果。主保险库、设备密钥、系统认证和VaultReplacement原子激活仍由一个解锁会话管理。launchOwned只负责已捕获资源在任务未启动/完成/异常/取消时恰好释放一次，UI回调保留主线程代次门禁。当前所有借用工作使用withContext并等待结束，不允许资源逃逸至超过block返回期限的工作。App双变体各92项UT通过；实际设备结果单独记账。
 
 设备密钥失效恢复的独立目录与原子选择事务位于`core:sync`（`VaultLocations`/`VaultReplacement`），保留旧密文并阻止失败、取消和并发恢复覆盖当前库。Android已接入目录选择、锁定时的独立备份/云端恢复、新Keystore包装验证及Activity重建；API30真实失效夹具恢复与不同进程PIN读取通过。独立备份路径的无安全锁屏前置检查及设置返回已验；独立备份恢复后真实账号重新登录、自动合并、云端编辑和新进程继续上传也已验证，新账号/同步/云操作均使用新目录。恢复中配置新PIN后的独立备份返回路径已由API30专项验证；云端无锁屏专项、其他系统/真机等仍待验；接线契约和边界见[设备密钥恢复](android-key-recovery.md)。
 

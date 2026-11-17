@@ -1012,3 +1012,12 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - b59e17e 新增只读 `CloudVaultReader`，复用生产 AccountClient、密文 snapshot 和 SyncEncryption，二次 head 校验后返回有所有权的快照；account-client 18项测试通过。新增 `client-sdk-contract.md`，明确 Transport/Crypto/KeyProtection/Storage/Session/Clock 边界和网页卡片 E2EE 规则；Web UI、平台SDK、CORS和单卡投影未实现。
 
 - wire contract 补充治理：`SyncVersion` epoch/revision限制在9007199254740991以内，新增协议边界测试，防止JS Number精度丢失；完整跨语言schema与客户端SDK仍待实现。
+
+## 2026-11-17 / 现有实现所有权治理与独立复验
+
+- aa0d826/0c730c7修复只读reader最终发布/关闭竞态及空快照关闭契约；测试发现两个表达式体方法推断非Unit而未执行，显式修正并由独立窗口核对XML。此前报告不被扩大解释。
+- 822f1cf统一write/clear/authorize的JS安全整数边界，提前拒绝没有可表达后继的变更与队列；协议与同步负例在旧实现分别失败，修复后通过。68247fe改活跃路径lease注册表，原256条锁碰撞测试旧实现超时、修复后真实文件并行通过；持有者/等待者与异常回收、归一化及既有并发回归保留。
+- 独立窗口强制重跑vault35/account-client21/protocol11共67项，0失败/错误/跳过；JVM发现形状检查不混同实际执行数。随后主线程四核心XML164项全过（部分任务up-to-date）；工程264项中263过/1权限skip，仓库/actionlint静态过，远端未跑。
+- 896de5b抽取ImportCoordinator/PreparedImport、BackupRecoveryCoordinator与launchOwned，主文档/设备密钥/原子激活继续单一宿主持有；新增11项定向生命周期/Google批次/取消测试，App debug/release各92项全过，Debug/androidTest构建成功。旧导入切片的R8成功不冒充此新源码的release APK验收。
+- 独立API30 local-01通过18项/199.62秒、冷进程恢复，architecture-01通过3项/85.91秒；key-recovery-01另通过3项/197.19秒，覆盖无安全锁屏前置、真实新Keystore/取消/不同PID PIN恢复。输入hash为ec2d7a90产品/3c097a96测试包，三轮系统健康、进程树、宿主前后、隔离ADB及测试PIN/锁屏恢复全部通过。具体日志与边界见 `docs/reviews/2026-11-17-governance-followup.md` 和 `evidence/local/governance-2026-11-17/`。
+- README/current-state/final-audit/架构/导入/同步/源码交付状态同步治理，11-16源码包固定20e1495且不再称当前HEAD。完整后台同步编排、公共测试资源工具迁移仍继续；Web/macOS/鸿蒙/小程序按用户决定延期，治理Goal保持active。

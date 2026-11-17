@@ -145,4 +145,4 @@ lock(VaultSession) / revokeDevice(sessionId)
 - 二维码：二维码编码独立为可测试组件，按 UTF-8 容量上限拒绝不可扫描内容，URI 仍完整可复制；迁移弹层在后台生成、失败显示可复制 URI，复制取消不会误报错误，Bitmap 生命周期显式回收。API30 architecture suite 已通过3项（长URI回退+两项同步故障恢复）。
 - 页面状态：详情令牌/分组在后台删除后显示明确的缺失状态和返回入口；无用的 `importSkipped` 与 `SettingRow` value 参数已移除。
 
-仍未做的重构：完整 typed navigation、AccountController 与 AutoSyncScheduler 分离、VaultViewModel 的备份/导入协调器拆分、跨脚本 OwnedEmulator 公共库、多端 wire/client SDK 和真实网页客户端。这些属于后续阶段，不能由本阶段单测或 API30 结果代替。
+以上是第一阶段当时状态。后续16b8672已实施typed导航，33dc541已抽AutoSync纯策略，aa0d826/822f1cf/68247fe补齐reader/数值/按路径锁治理；详见[续审](2026-11-17-governance-followup.md)和实施计划。完整IO编排、备份/导入协调器及测试资源工具统一继续治理；Web/其他新平台按用户决定延期。后续结果不能继承本阶段旧APK验收。
