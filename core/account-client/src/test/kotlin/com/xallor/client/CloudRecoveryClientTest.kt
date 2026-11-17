@@ -14,6 +14,7 @@ import java.net.InetSocketAddress
 import java.util.UUID
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
 
 /** Protocol/lifetime unit fixtures use real HTTP and AEAD; real account authentication is tested in server integration. */
@@ -91,10 +92,70 @@ class CloudRecoveryClientTest {
         CloudVaultReader(f.endpoint).use { reader ->
             reader.read(f.session, f.enrollment.vaultKey).use { snapshot ->
                 snapshot.copyDocument().use { document -> assertEquals("unit-user", document.vault.entries.single().accountLabel) }
+                snapshot.close()
+                assertFailsWith<IllegalStateException> { snapshot.copyDocument() }
+                snapshot.close()
             }
         }
         assertFalse(f.requests.any { it.contains("authorize") || it.startsWith("PUT") || it.startsWith("POST /v1/sync/clear") })
         assertEquals("CloudVaultReader([REDACTED])", CloudVaultReader(f.endpoint).also { it.close() }.toString())
+    }
+
+    @Test fun `closed or interrupted reader rejects before HTTP and retains caller key ownership`() = Fixture().use { f ->
+        CloudVaultReader(f.endpoint).use { reader ->
+            Thread.currentThread().interrupt()
+            try { assertFailsWith<CancellationException> { reader.read(f.session, f.enrollment.vaultKey) } }
+            finally { Thread.interrupted() }
+            reader.close()
+            assertFailsWith<CancellationException> { reader.read(f.session, f.enrollment.vaultKey) }
+        }
+        assertTrue(f.requests.isEmpty())
+        f.enrollment.vaultKey.managementProof().use { proof -> proof.useBytes { assertEquals(32, it.size) } }
+    }
+
+    @Test fun `closing during final head check rejects an unpublished snapshot`() = Fixture().use { f ->
+        val heads = AtomicInteger()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val executor = Executors.newSingleThreadExecutor()
+        CloudVaultReader(f.endpoint).use { reader ->
+            f.onHead = {
+                if (heads.incrementAndGet() == 2) {
+                    entered.countDown()
+                    check(release.await(10, TimeUnit.SECONDS))
+                }
+                f.head
+            }
+            try {
+                val result = executor.submit<CloudVaultSnapshot> { reader.read(f.session, f.enrollment.vaultKey) }
+                assertTrue(entered.await(10, TimeUnit.SECONDS))
+                reader.close()
+                release.countDown()
+                val failure = assertFailsWith<ExecutionException> { result.get(10, TimeUnit.SECONDS).use { error("Closed reader published a snapshot") } }
+                assertIs<CancellationException>(failure.cause)
+            } finally {
+                release.countDown()
+                executor.shutdownNow()
+                assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS))
+            }
+        }
+    }
+
+    @Test fun `published snapshots outlive reader and reject changed cloud heads`() = Fixture().use { f ->
+        CloudVaultReader(f.endpoint).use { reader ->
+            reader.read(f.session, f.enrollment.vaultKey).use { snapshot ->
+                reader.close()
+                snapshot.copyDocument().use { owned ->
+                    snapshot.close()
+                    owned.vault.entries.single().secret.useBytes { assertTrue(it.all { byte -> byte == 3.toByte() }) }
+                }
+            }
+        }
+        val heads = AtomicInteger()
+        f.onHead = { if (heads.incrementAndGet() == 1) f.head else f.head.copy(version = f.head.version.copy(revision = 2)) }
+        CloudVaultReader(f.endpoint).use { reader ->
+            assertFailsWith<IllegalArgumentException> { reader.read(f.session, f.enrollment.vaultKey).use {} }
+        }
     }
 
     @Test fun `email challenge is bound expiring and separate from root decryption`() = Fixture().use { f ->

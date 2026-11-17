@@ -9,7 +9,7 @@
 1. 调用方先用账号密码或恢复密钥完成客户端解包，得到 `AccountVaultKey`；邮箱验证码单独只建立账号会话。
 2. reader 请求 `GET /v1/sync/head`、`GET /v1/sync/snapshot`，要求 enabled、非 confirmation、revision>0。
 3. reader 校验两次 head 一致后用客户端密钥解密 `SyncDocument`，服务端不会看到令牌名称、种子或六位码。
-4. 返回的 `CloudVaultSnapshot` 必须由调用方关闭；reader 没有 authorize、PUT、clear 或 management proof 能力。
+4. 返回的 `CloudVaultSnapshot` 必须由调用方关闭；关闭后再次复制被拒绝，重复关闭安全。reader 没有 authorize、PUT、clear 或 management proof 能力。
 
 网页卡片可在此之上自行实现 UI，并在本地按 `period` 计算验证码。它不需要 Android 在线，但浏览器端的可见字符串、运行时内存和 XSS 风险不能承诺物理擦除。
 
