@@ -21,6 +21,41 @@ class EncryptedFileStoreTest {
     private val context = "xallor:local:test"
     private fun store(fault: () -> Unit = {}) = EncryptedFileStore(directory.resolve("vault.bin"), key, context, fault)
 
+    @Test fun `unrelated paths sharing a historical stripe cannot block each other`() {
+        fun historicalBucket(path: Path): Int {
+            val hash = path.toAbsolutePath().normalize().hashCode()
+            return (hash xor (hash ushr 16)) and 255
+        }
+        val outer = directory.resolve("outer.bin")
+        val independent = (0..16384).asSequence().map { directory.resolve("inner-$it.bin") }
+            .first { historicalBucket(it) == historicalBucket(outer) }
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            EncryptedFileStore(outer, key, context).use { a ->
+                EncryptedFileStore(independent, key, context).use { b ->
+                    val held = pool.submit<Int> { a.inspect {
+                        entered.countDown()
+                        check(release.await(10, TimeUnit.SECONDS))
+                        1
+                    } }
+                    try {
+                        assertTrue(entered.await(5, TimeUnit.SECONDS))
+                        assertNull(pool.submit<ByteArray?> { b.read() }.get(2, TimeUnit.SECONDS))
+                    } finally {
+                        release.countDown()
+                        assertEquals(1, held.get(5, TimeUnit.SECONDS))
+                    }
+                }
+            }
+        } finally {
+            release.countDown()
+            pool.shutdownNow()
+            assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS))
+        }
+    }
+
     @Test fun `temporary rename denial retries commit only and permanent denial preserves old file`() {
         val path = directory.resolve("vault.bin")
         store().use { it.update { "0".toByteArray() } }

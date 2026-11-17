@@ -10,7 +10,6 @@ import java.nio.file.AccessDeniedException
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.*
-import kotlin.concurrent.withLock
 
 /**
  * Owns one unlocked key session. Only ciphertext and an empty lock file touch disk.
@@ -85,7 +84,7 @@ class EncryptedFileStore(
 
     private fun <T> withFileLock(block: () -> T): T {
         requireOpen()
-        return locks.forPath(file).withLock {
+        return locks.withLock(file) {
             FileChannel.open(file.resolveSibling("${file.fileName}.lock"), CREATE, WRITE).use { channel ->
                 channel.lock().use { block() }
             }
@@ -115,6 +114,6 @@ class EncryptedFileStore(
         }
     }
 
-    companion object { private val locks = PathLockStripes() }
+    companion object { private val locks = PathLockRegistry() }
 }
 
