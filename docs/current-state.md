@@ -2,6 +2,8 @@
 
 2026-11-16最新：同9e5产品/ff0生产分发、新f89d独立驱动在干净AOSP30 AVD完成full-03全部12业务native+4环境控制，退出0、cleanup=[]；真实SMTP/三种空安装恢复/独立云解密与JVM重启/同包证书负例与正常重试/host精确响应控制/四取消窗口全部通过。26次系统启动均Status:ok；不证明旧timeout唯一根因已解决。当前工程脚本262项261pass/1权限skip，独立只读复核无阻断发现，CI只static。旧失败与下方历史结果各保留原范围，详见[本轮完整扩展矩阵](release-account-full.md)。
 
+第一阶段整改后的多端基础：`CloudVaultReader` 在 JVM 侧读取稳定的整库密文快照并二次校验 head，仍由客户端根钥解密；跨平台契约见 `docs/client-sdk-contract.md`。Web、macOS、鸿蒙、小程序尚未实现。
+
 API30 收尾治理后 network-03 已通过；平台网络策略、System health、进程树和宿主后验均通过，关闭等待窗口为35秒，外层75.22秒。它只验证平台明文策略，不扩大到账号服务或公网TLS。
 
 同一收尾逻辑下 local-01 通过18项（17主流程+1隐私诊断），冷启动恢复通过，覆盖真实Keystore/OTP/分组/搜索/SAF备份/剪贴板/删除撤销；绑定debug APK c51c47ac…和androidTest 27ca05fb…，不覆盖后端、真机、物理相机或生物识别。

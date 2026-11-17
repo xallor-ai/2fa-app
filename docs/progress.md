@@ -1006,3 +1006,7 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 
 - fresh `./gradlew.bat --no-daemon --no-parallel --max-workers=1 :server:test` 通过51项、0失败/错误/跳过，2分36秒。包含生产安装分发JVM、CIO/SQLite/SMTP、备份/恢复和v1→v2迁移过程测试。
 - 首轮失败保留：两个运维过程测试的 `init` 返回 `ValueError`。诊断确认 `dev.ps1` 将 TEMP/TMP 放在 `.tools/tmp`，而本工作树 `.tools` 是指向另一 checkout 的 junction；运维脚本明确拒绝链接祖先。修正 `dev.ps1` 使用 `.task-temp`，加入`.gitignore`，最小复现和两个定向过程测试先失败后通过，随后 fresh 全量通过。
+
+## 2026-11-17 / 多端只读客户端基础
+
+- b59e17e 新增只读 `CloudVaultReader`，复用生产 AccountClient、密文 snapshot 和 SyncEncryption，二次 head 校验后返回有所有权的快照；account-client 18项测试通过。新增 `client-sdk-contract.md`，明确 Transport/Crypto/KeyProtection/Storage/Session/Clock 边界和网页卡片 E2EE 规则；Web UI、平台SDK、CORS和单卡投影未实现。
