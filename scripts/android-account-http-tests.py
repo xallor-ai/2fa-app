@@ -1,7 +1,6 @@
 """Mode-specific Android device tests against real CIO/SQLite, using dedicated public fixtures."""
 from pathlib import Path
 import argparse
-import base64
 import hashlib
 import json
 import os
@@ -9,6 +8,7 @@ import re
 import shutil
 import subprocess
 import time
+from android_test_resources import Device
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xallor.app.debug'
@@ -43,33 +43,22 @@ def main():
     runtime = output / f'runtime-{time.time_ns()}'
     runtime.mkdir()
 
-    internal_files = args.ui or args.cloud or args.profile or args.lock_sync or secure_recovery
+    internal_files = args.auto or args.ui or args.cloud or args.profile or args.lock_sync or secure_recovery
     fixture_root = 'files' if internal_files else f'/sdcard/Android/data/{PACKAGE}/files'
+    transport = Device(adb, args.serial)
 
     def run(*command, timeout=120):
-        # Account UI, cloud-copy and profile fixtures use internal app files: neither shell nor run-as can reliably
-        # access Android/data on API 30. Other suites retain their existing transport.
+        # Internal fixtures use one shared binary transport and verify device hashes.
         if internal_files and command[0] in ('push', 'pull'):
             direction, source, destination = command
-            remote_path = str(destination if direction == 'push' else source)
-            assert remote_path.startswith('files/') and '..' not in remote_path.split('/')
-            assert re.fullmatch(r'[A-Za-z0-9/_.-]+', remote_path)
             if direction == 'push':
-                data = Path(source).read_bytes()
-                result = subprocess.run([adb, '-s', args.serial, 'shell', '-T',
-                    f"run-as {PACKAGE} sh -c 'base64 -d > {remote_path}'"],
-                    input=base64.b64encode(data), capture_output=True, timeout=timeout)
-                assert result.returncode == 0, 'Debug fixture transfer failed'
+                transport.write_private(PACKAGE, str(destination), Path(source).read_bytes(), timeout=timeout)
             else:
-                encoded = run('shell', '-T', 'run-as', PACKAGE, 'base64', remote_path, timeout=timeout)
-                data = base64.b64decode(''.join(encoded.split()), validate=True)
-            digest = run('shell', '-T', 'run-as', PACKAGE, 'sha256sum', remote_path).split()[0]
-            assert re.fullmatch('[0-9a-f]{64}', digest) and hashlib.sha256(data).hexdigest() == digest, 'Fixture hash differs from device'
-            if direction == 'pull':
+                data = transport.read_private(PACKAGE, str(source), timeout=timeout)
                 target = Path(destination)
                 if target.suffix == '.png': assert data.startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid PNG'
                 target.write_bytes(data)
-                target.with_name(target.name + '.sha256').write_text(digest + '\n', encoding='ascii')
+                target.with_name(target.name + '.sha256').write_text(hashlib.sha256(data).hexdigest() + '\n', encoding='ascii')
             return ''
         result = subprocess.run([adb, '-s', args.serial, *command], capture_output=True,
                                 text=True, encoding='utf-8', errors='replace', timeout=timeout)

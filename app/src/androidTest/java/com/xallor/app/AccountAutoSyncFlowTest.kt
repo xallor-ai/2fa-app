@@ -27,7 +27,7 @@ class AccountAutoSyncFlowTest {
         @JvmStatic @BeforeClass fun configure() {
             val context=InstrumentationRegistry.getInstrumentation().targetContext
             check(context.packageName=="com.xallor.app.debug" && !context.noBackupFilesDir.resolve("vault-state").exists())
-            fixture=Json.parseToJsonElement(context.getExternalFilesDir(null)!!.resolve("account-http-input.json").readText()).jsonObject
+            fixture=Json.parseToJsonElement(context.filesDir.resolve("account-http-input.json").readText()).jsonObject
             check(context.getSharedPreferences("preferences",0).edit().putBoolean("app_lock",false)
                 .putString("debug_account_origin","http://127.0.0.1:${fixture.getValue("port").jsonPrimitive.int}").commit())
         }
@@ -107,7 +107,7 @@ class AccountAutoSyncFlowTest {
             }
         } } finally { password.fill('\u0000') }
         val context=InstrumentationRegistry.getInstrumentation().targetContext
-        context.getExternalFilesDir("test-evidence")!!.apply { mkdirs() }.resolve("auto-sync.json").writeText(buildJsonObject {
+        context.filesDir.resolve("test-evidence").apply { mkdirs() }.resolve("auto-sync.json").writeText(buildJsonObject {
             put("passed",true); put("automaticUploadFromUi",true); put("offNoRequestsPastPollInterval",true)
             put("automaticRemoteRefresh",true); put("logoutPreservesLocal",true); put("androidDevices",1)
         }.toString())

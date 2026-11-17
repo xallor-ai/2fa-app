@@ -40,7 +40,7 @@ class AutoSyncCancellationTest {
     @Test fun closingControllerRejectsDelayedHeadAndKeepsLocalState() = exercise(true)
 
     @Test fun backgroundRefreshRetainsRunnerRootAndNextAccountActionReadsRotatedSession() {
-        val fixture=Json.parseToJsonElement(context.getExternalFilesDir(null)!!.resolve("account-http-input.json").readText()).jsonObject
+        val fixture=Json.parseToJsonElement(context.filesDir.resolve("account-http-input.json").readText()).jsonObject
         val directory=context.cacheDir.resolve("sync-refresh-${UUID.randomUUID()}").apply { mkdirs() }
         val preferences=context.getSharedPreferences(directory.name,0)
         val endpoint=AccountEndpoint.loopbackForTests("http://127.0.0.1:${fixture.getValue("port").jsonPrimitive.int}")
@@ -83,7 +83,7 @@ class AutoSyncCancellationTest {
     }
 
     private fun exercise(close: Boolean) {
-        val fixture=Json.parseToJsonElement(context.getExternalFilesDir(null)!!.resolve("account-http-input.json").readText()).jsonObject
+        val fixture=Json.parseToJsonElement(context.filesDir.resolve("account-http-input.json").readText()).jsonObject
         val directory=context.cacheDir.resolve("sync-cancel-${UUID.randomUUID()}").apply { mkdirs() }
         val preferences=context.getSharedPreferences(directory.name,0)
         val parent=SupervisorJob()
