@@ -14,6 +14,7 @@
 - `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；独立窗口修复runtime ownership后运行 `sync-crash-02` passed、144.62s，真实晚ACK重放/当前同步状态/OwnedEmulator/BackendFixture/ADB cleanup通过。首次WinError183 pretest仍保留。
 - `android-recovery-crash-tests.py` 现通过共享 Device 的 reverse ownership 和 `read_private` 显式只读 `no_backup/active-vault` 路径，所有写入仍限 `files/`；独立API30 backup source before/after两轮 passed（129.66s/139.36s），真实FileChannel gate、force-stop、冷进程、新Keystore/SAF、测试PIN与清理均通过；cloud recovery/高OS/真机仍未验收。
 - 同一独立窗口完成 cloud recovery/password、sync disabled、before cut 一轮，passed 186.26s；真实 BackendFixture、云密文保护、quiet window 34.933s、FileChannel gate、force-stop/冷进程、OwnedEmulator、PIN/ADB/backend cleanup 全部通过。cloud after 两次按同一冻结参数执行均失败：第一次在after-activation barrier前 instrumentation结束（223.84s，pins=3），第二次断言失败（151.33s）；两次receipt passed=false但清理全部通过，原始目录 `independent-cloud-recovery-after-01/02` 保留，不放宽断言或覆盖失败。
+- 增加脱敏 timeout 状态诊断并重编 test APK 后，cloud recovery after-03 通过（104.77s）：云密文/账号root/session、旧密文保持、force-stop后冷进程、同步继续、PIN/OwnedEmulator/reverse/backend/ADB cleanup均通过，PID 2183→2529；新androidTest SHA `02bf32ca…`。after-01/02失败仍保留，未覆盖。
 - 同时在线双 AVD `independent-concurrent-01` 的 edit-delete 场景 passed、286.33s；真实冲突/编辑/删除/重连、双设备、BackendFixture、OwnedEmulator、ADB/host清理通过，范围不含在途强杀。
 - cloud recovery after 曾执行一轮，instrumentation 在预期 barrier 前结束，receipt passed=false、cleanup/PIN/ADB/backend收尾通过；原始失败保留在 `independent-cloud-recovery-after-01`，不以 before 结果覆盖，也未扩大为产品失败结论。
 
@@ -23,6 +24,6 @@
 
 独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
-尚未完成：cloud recovery after（同一边界连续两次失败）、同时在线/在途强杀和全量ReverseLease迁移仍需独立验收。`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
+尚未完成：同时在线/在途强杀和全量ReverseLease迁移仍需独立验收；cloud after 已在诊断候选中通过，初始失败边界仍保留。`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
 
 同步强杀首次新候选在业务前因runtime-test双重拥有失败；修复后sync-crash-02真实通过，两个receipt均保留。
