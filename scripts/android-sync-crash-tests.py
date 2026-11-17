@@ -17,6 +17,7 @@ import urllib.request
 from android_adb import IsolatedAdb
 from android_cloud_reset import cloud_state,assert_same_vault
 from android_sync_crash import receipt_state,validate_cut,validate_before_restart,validate_replay
+from android_backend_fixture import BackendFixture
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('concurrent_harness',ROOT/'scripts/android-concurrent-tests.py')
@@ -38,7 +39,7 @@ def main():
     assert adb and java.is_file() and emulator.is_file()
     apks=[ROOT/'app/build/outputs/apk/debug/app-debug.apk',ROOT/'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk']
     hashes={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in apks}
-    started=time.monotonic();backend=None;device=None;failure=None;business=False;cleanup=[];gate=None
+    started=time.monotonic();backend_fixture=BackendFixture(ROOT,out,harness.stop_owned,harness.FLAGS);backend=None;device=None;failure=None;business=False;cleanup=[];gate=None
     isolated=IsolatedAdb(adb,out)
     def save(name,value):
         (out/(name+'.json')).write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8')
@@ -46,16 +47,7 @@ def main():
     try:
         with isolated,(out/'server.log').open('w',encoding='utf-8') as log:
             try:
-                classpath=(ROOT/'server/build/device-harness-classpath.txt').read_text(encoding='utf-8')
-                backend=subprocess.Popen([str(java),'-Xmx256m','-cp',classpath,'com.xallor.server.AndroidAccountHarnessKt',str(runtime)],
-                    stdout=log,stderr=subprocess.STDOUT,creationflags=harness.FLAGS)
-                deadline=time.monotonic()+90
-                while time.monotonic()<deadline:
-                    assert backend.poll() is None,'Backend exited during initialization'
-                    if (runtime/'input.json').exists() and 'harness ready' in (out/'server.log').read_text(encoding='utf-8'):break
-                    time.sleep(.25)
-                else:raise TimeoutError('Backend initialization')
-                fixture=json.loads((runtime/'input.json').read_text(encoding='utf-8'))
+                fixture=backend_fixture.start(); backend=backend_fixture.process
                 def control(path,method='GET'):
                     req=urllib.request.Request(f'http://127.0.0.1:{fixture["controlPort"]}{path}',method=method,
                         headers={'Authorization':'Bearer '+fixture['controlToken']})
@@ -144,8 +136,9 @@ def main():
                     try:device.close()
                     except BaseException as error:cleanup.append('device '+type(error).__name__)
                 if backend is not None and backend.poll() is None:
-                    backend.terminate();harness.stop_owned(backend,'backend',cleanup,[])
-                (runtime/'input.json').unlink(missing_ok=True)
+                    backend_fixture.close(cleanup)
+                elif backend_fixture.receipt is None:
+                    backend_fixture.close(cleanup)
     except BaseException as error:
         failure=type(error).__name__+': '+str(error);raise
     finally:

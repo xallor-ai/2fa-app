@@ -11,6 +11,7 @@
 - `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
 - `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；本轮只完成脚本编译/离线工具测试，真实双AVD仍须独立执行。
 - 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
+- `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；本轮仅py_compile与离线工具UT通过，未重新执行强杀设备业务。
 
 ## 证据与边界
 
@@ -18,4 +19,4 @@
 
 独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
-尚未完成：把 `android-concurrent-tests.py`、`android-two-device-tests.py`、`android-sync-crash-tests.py`、`android-recovery-crash-tests.py` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。
+尚未完成：把 `android-recovery-crash-tests.py` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。同步强杀脚本已接BackendFixture，但真实强杀矩阵仍须独立回归。
