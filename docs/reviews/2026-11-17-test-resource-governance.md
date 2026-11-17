@@ -13,6 +13,7 @@
 - 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
 - `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；本轮仅py_compile与离线工具UT通过，未重新执行强杀设备业务。
 - `android-recovery-crash-tests.py` 现通过共享 Device 的 reverse ownership 和 `read_private` 显式只读 `no_backup/active-vault` 路径，所有写入仍限 `files/`；独立API30 backup source before/after两轮 passed（129.66s/139.36s），真实FileChannel gate、force-stop、冷进程、新Keystore/SAF、测试PIN与清理均通过；cloud recovery/高OS/真机仍未验收。
+- 同一独立窗口完成 cloud recovery/password、sync disabled、before cut 一轮，passed 186.26s；真实 BackendFixture、云密文保护、quiet window 34.933s、FileChannel gate、force-stop/冷进程、OwnedEmulator、PIN/ADB/backend cleanup 全部通过；cloud after仍未执行。
 
 ## 证据与边界
 
@@ -20,4 +21,4 @@
 
 独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
-尚未完成：cloud recovery、同步强杀真实矩阵、同时在线/在途强杀和全量ReverseLease迁移仍需独立验收。`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
+尚未完成：cloud recovery after、同步强杀真实矩阵、同时在线/在途强杀和全量ReverseLease迁移仍需独立验收。`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
