@@ -19,6 +19,7 @@ import time
 import urllib.request
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
+from android_test_resources import OwnedEmulator
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE='com.xallor.app.debug'
@@ -64,6 +65,7 @@ class Device:
         self.adb,self.emulator,self.name,self.port,self.memory=adb,emulator,name,port,memory
         self.serial=f'emulator-{port}';self.output=output;output.mkdir()
         self.process=None;self.worker=None;self.logs=[];self.owned=False;self.reverses=[]
+        self.emulator_owner=None
         self.receipt=dict(passed=False,avd=name,serial=self.serial,requestedMemoryMiB=memory,cores=4)
 
     def run(self,*args,**kw):return command(self.adb,'-s',self.serial,*args,**kw)
@@ -72,9 +74,12 @@ class Device:
     def start(self,gpu):
         with socket.socket() as s:s.bind(('127.0.0.1',self.port))
         log=(self.output/'emulator.log').open('w',encoding='utf-8');self.logs.append(log)
-        self.process=subprocess.Popen([str(self.emulator),'-avd',self.name,'-port',str(self.port),
+        command=[str(self.emulator),'-avd',self.name,'-port',str(self.port),
             '-no-window','-no-audio','-no-boot-anim','-no-snapshot','-gpu',gpu,
-            '-memory',str(self.memory),'-cores','4','-skin','540x1200'],stdout=log,stderr=subprocess.STDOUT,creationflags=FLAGS)
+            '-memory',str(self.memory),'-cores','4','-skin','540x1200']
+        self.emulator_owner=OwnedEmulator()
+        self.emulator_owner.start(command,log,FLAGS)
+        self.process=self.emulator_owner.process
         with (self.output/'boot.log').open('w',encoding='utf-8') as boot:
             wait_for_boot(self.process,lambda timeout:self.text('shell','getprop','sys.boot_completed',timeout=timeout,check=False),
                           note=lambda x:(boot.write(x+'\n'),boot.flush()))
@@ -190,7 +195,11 @@ class Device:
         except BaseException as e:errors.append('cleanup '+type(e).__name__)
         finally:
             # Failure/timeout of one owned handle must not skip the other or receipt.
-            for process,label in [(self.process,'emulator'),(self.worker,'instrumentation')]:
+            if self.emulator_owner is not None:
+                try:
+                    self.receipt['emulatorResourceReceipt']=self.emulator_owner.close()
+                except BaseException as e:errors.append('emulator resource receipt: '+type(e).__name__)
+            for process,label in ([(self.process,'emulator')] if self.emulator_owner is not None else [(self.process,'emulator')])+[(self.worker,'instrumentation')]:
                 try:stop_owned(process,label,errors,escalations)
                 except BaseException as e:errors.append(label+': '+type(e).__name__)
             for log in self.logs:
