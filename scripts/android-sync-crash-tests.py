@@ -32,7 +32,9 @@ def main():
     p.add_argument('--output',required=True,type=Path);args=p.parse_args()
     assert re.fullmatch('xallor_[a-zA-Z0-9_]+',args.avd)
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);assert not any(out.iterdir())
-    runtime=out/'runtime-test';runtime.mkdir()
+    # BackendFixture owns creation and cleanup of runtime-test; do not create
+    # the directory here as a second owner (WinError 183 on Windows).
+    runtime=out/'runtime-test'
     sdk=Path(os.environ['ANDROID_HOME']);adb=shutil.which('adb')
     java=Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java')
     emulator=sdk/'emulator'/('emulator.exe' if os.name=='nt' else 'emulator')
