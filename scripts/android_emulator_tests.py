@@ -1,6 +1,6 @@
 """Cold-boot one dedicated AVD for an explicit Android acceptance suite.
 
-Requires already-built APKs. Profile mode also needs server deviceHarnessClasspath;
+Requires already-built APKs. Account/profile modes also need server deviceHarnessClasspath;
 its child harness owns temporary server/reverse mappings. Owns only its emulator and
 never clears system events. Local/manual/copy/about modes do not start a backend.
 """
@@ -51,7 +51,7 @@ def main(default_suite='local'):
     parser.add_argument('--reset-test-data', action='store_true', required=True)
     parser.add_argument('--offline', action='store_true', help='Disable radios for the complete local suite, check no default network, then restore controls')
     parser.add_argument('--show-ime-with-hardware-keyboard',action='store_true',help='Temporarily enable on-screen IME even if the guest reports a hardware keyboard, then restore the original setting')
-    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'architecture', 'release', 'release-lock', 'release-backup', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
+    parser.add_argument('--suite', choices=('local', 'manual', 'copy', 'backup-invalid', 'about', 'profile', 'profile-lock', 'http-close', 'qr-expiry', 'clipboard-process', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'ime', 'ime-flow', 'account-ui', 'auto-sync', 'brand', 'cloud-ui', 'groups', 'layout', 'large-vault', 'read-failure', 'network', 'architecture', 'release', 'release-lock', 'release-backup', 'auth', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), default=default_suite)
     parser.add_argument('--allow-public-github',action='store_true',help='Explicit opt-in to public unauthenticated GitHub HTTPS for profile-lock')
     parser.add_argument('--deletion-case',choices=('before-lock','after-lock'),default='before-lock')
     parser.add_argument('--deletion-cut',choices=('before','after'),default='before')
@@ -178,6 +178,7 @@ def run_suite(args, adb, emulator, output, flags):
             if args.suite == 'lock-sync': child = ['scripts/android-lock-sync-tests.py']
             if args.suite == 'cloud-ui': child = ['scripts/android-account-http-tests.py', '--cloud']
             if args.suite == 'account-ui': child = ['scripts/android-account-http-tests.py', '--ui']
+            if args.suite == 'auto-sync': child = ['scripts/android-account-http-tests.py', '--auto']
             if args.suite == 'large-vault': child = ['scripts/android-large-vault-tests.py']
             if args.suite == 'read-failure': child = ['scripts/android-large-vault-tests.py', '--mode', 'read-failure']
             if args.suite == 'layout':
@@ -187,7 +188,7 @@ def run_suite(args, adb, emulator, output, flags):
                 child = ['scripts/android-sensitive-input-tests.py']
                 if args.suite == 'ime-flow': child += ['--flow-only']
             if args.app_apk:
-                assert args.suite not in ('profile', 'profile-lock', 'qr-expiry', 'account-ui', 'cloud-ui', 'auth', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), 'This suite does not support explicit APK comparison'
+                assert args.suite not in ('profile', 'profile-lock', 'qr-expiry', 'account-ui', 'auto-sync', 'cloud-ui', 'auth', 'locked-undo', 'locked-undo-window', 'delete-inflight', 'delete-cut', 'lock-sync', 'key-recovery', 'key-recovery-pin-setup', 'recovery-account', 'cloud-key-recovery', 'selection-recovery'), 'This suite does not support explicit APK comparison'
                 child += ['--app-apk', str(args.app_apk.resolve())]
             if args.detail_input_mode != 'settled':
                 assert args.suite in ('local', 'copy', 'groups'), 'Immediate detail mode only applies to local/copy/groups'

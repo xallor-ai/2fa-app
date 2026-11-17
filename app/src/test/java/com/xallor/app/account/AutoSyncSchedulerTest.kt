@@ -12,9 +12,9 @@ class AutoSyncSchedulerTest {
     }
     @Test fun `failure backoff doubles and caps then success resets`() {
         val scheduler=AutoSyncScheduler()
-        assertEquals(5_000L,scheduler.failureDelay());assertEquals(10_000L,scheduler.failureDelay())
+        assertEquals(10_000L,scheduler.failureDelay());assertEquals(20_000L,scheduler.failureDelay())
         repeat(10) { scheduler.failureDelay() };assertEquals(300_000L,scheduler.failureDelay())
-        scheduler.resetRetry();assertEquals(5_000L,scheduler.failureDelay())
+        scheduler.resetRetry();assertEquals(10_000L,scheduler.failureDelay())
     }
     @Test fun `progress retry and undo use bounded short coordination delay`() {
         val scheduler=AutoSyncScheduler()
@@ -23,5 +23,12 @@ class AutoSyncSchedulerTest {
         }
         assertEquals(0L,scheduler.nextDelay(SyncRunResult.UP_TO_DATE,false,true))
         assertEquals(30_000L,scheduler.nextDelay(SyncRunResult.UP_TO_DATE,false,false))
+    }
+    @Test fun `wake overrides delay without discarding a failed attempt from backoff history`() {
+        val scheduler=AutoSyncScheduler()
+        assertEquals(0L,scheduler.nextDelay(null,true,true))
+        assertEquals(20_000L,scheduler.nextDelay(null,true,false))
+        scheduler.resetRetry()
+        assertEquals(10_000L,scheduler.nextDelay(null,true,false))
     }
 }

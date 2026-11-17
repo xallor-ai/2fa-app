@@ -47,10 +47,6 @@ class AccountController(private val context: Context, private val scope: Corouti
     private var currentCall: AccountCall<*>? = null
     @Volatile private var challenge: Challenge? = null
     private val operations = Mutex()
-    private var syncJob: Job? = null
-    @Volatile private var syncGeneration = 0L
-    private var syncRunning = false
-    private val scheduler = AutoSyncScheduler()
     private var syncCall: AccountCall<*>? = null
     private var currentJournal: SyncJournalStore? = null
     private var journalIsBackground = false
@@ -64,96 +60,54 @@ class AccountController(private val context: Context, private val scope: Corouti
         vaultAvailable = true; syncClock = clock; vaultChanged = changed
         if (wake) requestSync()
     }
-    private fun stopSync() {
-        val refresh = syncRunning
-        syncGeneration++; syncJob?.cancel(); syncJob = null; syncRunning = false; scheduler.consumeWake()
-        synchronized(networkGuard) {
-            syncCall?.close(); syncCall = null
-            if (journalIsBackground) { currentJournal?.close(); currentJournal = null; journalIsBackground = false }
-        }
-        if (refresh) vaultChanged?.invoke()
-    }
-    private fun requestSync(waitMillis: Long = 0) {
-        val value = state.value
-        if (!vaultAvailable || syncHold.held || !value.ready || value.busy || value.route in setOf("conflicts", "cloud", "syncReset")) return
-        if (syncJob?.isActive == true) {
-            if (syncRunning) { if (waitMillis == 0L) scheduler.requestImmediate(); return }
-            if (waitMillis != 0L) return
-            stopSync()
-        }
-        // Also reconcile a logged-out/disabled binding locally, without network.
-        val turn = generation; val syncTurn = syncGeneration
-        val db = store ?: return
-        val clock = syncClock ?: return
-        syncJob = scope.launch {
-            delay(waitMillis)
-            syncRunning = true
-            var outcome: SyncRunResult? = null
-            var failure: Exception? = null
-            var changed = false
-            var pendingCloud: PendingCloudUi? = null
-            val jobContext = currentCoroutineContext()
-            try {
-                withContext(Dispatchers.IO) { operations.withLock {
-                    val worker = Worker(db, turn, read(db), background = true) {
-                        jobContext.ensureActive()
-                        if (syncTurn != syncGeneration) throw CancellationException("Sync task cancelled")
-                    }
-                    worker.use {
-                        worker.active()
-                        worker.withJournal { journal ->
-                            val before = journal.status().localRevision
-                            try {
-                            worker.reconcileBinding(journal)
-                            val session = worker.value.session
-                            val root = worker.value.root
-                            if (session == null || root == null) {
-                                outcome = SyncRunResult.DISABLED
-                            } else if (worker.withCloudActions(root.scope) { it.pending()?.let { action -> PendingCloudUi(action.id,action.clear!=null) } }.also { pendingCloud=it }!=null) {
-                                outcome = SyncRunResult.NEEDS_RESOLUTION
-                            } else if (!worker.value.syncEnabled) {
-                                outcome = SyncRunResult.DISABLED
-                            } else {
-                                // Session refresh replaces/closes worker.value; the runner owns a separate root handle.
-                                worker.value.copyOwned(recovery=null).use { material ->
-                                val runnerRoot=checkNotNull(material.root)
-                                val remote = AccountSyncRemote(worker.api, runnerRoot.scope, { worker.session().accessToken },
-                                    object : AccountSyncRemote.Executor {
-                                        override fun <T> execute(call: AccountCall<T>): T = worker.call(call)
-                                    })
-                                outcome = SyncRunner(journal, runnerRoot, remote, clock, worker::active).run()
-                                }
-                            }
-                            } finally { changed = runCatching { journal.status().localRevision != before }.getOrDefault(false) }
-                        }
-                    }
-                } }
-            } catch (_: CancellationException) { }
-            catch (error: Exception) { failure = error }
-            finally {
-                if (turn == generation && syncTurn == syncGeneration) {
-                    syncJob = null; syncRunning = false
-                    if (changed) vaultChanged?.invoke()
-                    val status = when {
-                        pendingCloud != null -> "cloudPending"
-                        failure is AccountClientException && (failure as AccountClientException).code in setOf("invalid_credentials", "reauthentication_required", "sync_reauthentication_required") -> "reauth"
-                        failure != null -> "error"
-                        outcome == SyncRunResult.UP_TO_DATE -> "current"
-                        outcome == SyncRunResult.NEEDS_RESOLUTION -> "conflict"
-                        outcome == SyncRunResult.RESET_REQUIRED -> "reset"
-                        outcome == SyncRunResult.DISABLED -> if (state.value.info == null) "local" else if (!state.value.unlocked) "locked" else "paused"
-                        else -> "waiting"
-                    }
-                    mutable.update { it.copy(syncStatus = status, syncError = failure?.let { "同步未完成，本地数据已保留" },cloudPending=pendingCloud ?: if(failure!=null) it.cloudPending else null) }
-                    if (failure == null) scheduler.resetRetry()
-                    val wake = scheduler.consumeWake()
-                    if (outcome != SyncRunResult.DISABLED && status !in setOf("reset", "reauth", "cloudPending"))
-                        requestSync(scheduler.nextDelay(outcome, failure != null, wake))
-                }
+    private val autoSync = AutoSyncCoordinator(scope,
+        eligible = {
+            val value = state.value
+            vaultAvailable && !syncHold.held && value.ready && !value.busy &&
+                value.route !in setOf("conflicts", "cloud", "syncReset")
+        },
+        capture = {
+            val db = store
+            val clock = syncClock
+            val turn = generation
+            if (db == null || clock == null) null else AccountSyncCycle(operations, { active ->
+                Worker(db, turn, read(db), background = true, guard = active)
+            }, clock)
+        },
+        publish = ::publishAutoSync,
+        stopped = { refresh ->
+            synchronized(networkGuard) {
+                syncCall?.close(); syncCall = null
+                if (journalIsBackground) { currentJournal?.close(); currentJournal = null; journalIsBackground = false }
             }
+            if (refresh) vaultChanged?.invoke()
+        },
+        starting = {
+            val value = state.value
+            if (value.info != null && value.unlocked && value.syncEnabled)
+                mutable.update { it.copy(syncStatus = "syncing", syncError = null) }
+        },
+        changed = { vaultChanged?.invoke() })
+
+    private fun stopSync() = autoSync.stop()
+    private fun requestSync(waitMillis: Long = 0) = autoSync.request(waitMillis)
+    private fun publishAutoSync(update: AutoSyncUpdate): Boolean {
+        val failure = update.failure
+        val outcome = update.result
+        val pending = update.pendingCloud
+        val status = when {
+            pending != null -> "cloudPending"
+            failure is AccountClientException && failure.code in setOf("invalid_credentials", "reauthentication_required", "sync_reauthentication_required") -> "reauth"
+            failure != null -> "error"
+            outcome == SyncRunResult.UP_TO_DATE -> "current"
+            outcome == SyncRunResult.NEEDS_RESOLUTION -> "conflict"
+            outcome == SyncRunResult.RESET_REQUIRED -> "reset"
+            outcome == SyncRunResult.DISABLED -> if (state.value.info == null) "local" else if (!state.value.unlocked) "locked" else "paused"
+            else -> "waiting"
         }
-        if (waitMillis == 0L && value.info != null && value.unlocked && value.syncEnabled)
-            mutable.update { it.copy(syncStatus = "syncing", syncError = null) }
+        mutable.update { it.copy(syncStatus = status, syncError = failure?.let { "同步未完成，本地数据已保留" },
+            cloudPending = pending ?: if (failure != null) it.cloudPending else null) }
+        return outcome != SyncRunResult.DISABLED && status !in setOf("reset", "reauth", "cloudPending")
     }
 
     fun attach(key: ByteArray) {
@@ -218,15 +172,15 @@ class AccountController(private val context: Context, private val scope: Corouti
     private fun endpoint(): AccountEndpoint {
         return AccountConnection.endpoint(context)
     }
-    private inner class Worker(val db: EncryptedFileStore, val turn: Long, var value: AccountLocalState,
-        val background: Boolean = false, private val guard: () -> Unit = {}) : Closeable {
+    private inner class Worker(val db: EncryptedFileStore, val turn: Long, override var value: AccountLocalState,
+        val background: Boolean = false, private val guard: () -> Unit = {}) : AutoSyncAccountSession {
         private var connection: AccountClient?=null
         val origin: String get() = endpoint().origin
         val api: AccountClient get() {
             check(value.session==null || value.origin==origin) { "account_origin_changed" }
             return connection ?: AccountClient(endpoint()).also { connection=it }
         }
-        fun active() { if(turn!=generation) throw CancellationException("Account task cancelled"); guard() }
+        override fun active() { if(turn!=generation) throw CancellationException("Account task cancelled"); guard() }
         fun <T> call(operation: AccountCall<T>): T {
             synchronized(networkGuard) {
                 try { active() } catch (error: Exception) { operation.close(); throw error }
@@ -258,7 +212,7 @@ class AccountController(private val context: Context, private val scope: Corouti
         fun email(input: String): String = AccountInput.email(input).also {
             require(value.session==null || value.session!!.account.email==it) { "Sign out before changing accounts" }
         }
-        fun <T> withJournal(block: (SyncJournalStore) -> T): T {
+        override fun <T> withJournal(block: (SyncJournalStore) -> T): T {
             active(); check(vaultAvailable)
             val journal = checkNotNull(deviceKey).useBytes { SyncJournalStore(vaultDirectory.resolve("vault-state").toPath(), it) }
             try {
@@ -269,7 +223,7 @@ class AccountController(private val context: Context, private val scope: Corouti
                 synchronized(networkGuard) { if(currentJournal===journal) { currentJournal=null; journalIsBackground=false } }
             }
         }
-        fun reconcileBinding(journal: SyncJournalStore) {
+        override fun reconcileBinding(journal: SyncJournalStore) {
             active()
             val status=journal.status(); val identity=value.session?.account?.scope
             if (identity==null) { if(status.scope!=null) journal.unbind(); return }
@@ -277,6 +231,13 @@ class AccountController(private val context: Context, private val scope: Corouti
             if(status.scope!=identity) journal.bind(identity,enabled)
             else if(status.enabled!=enabled) journal.setEnabled(enabled)
         }
+        override fun pendingCloud(scope: AccountScope): PendingCloudUi? = withCloudActions(scope) {
+            it.pending()?.let { action -> PendingCloudUi(action.id, action.clear != null) }
+        }
+        override fun remote(root: AccountVaultKey): SyncRemote = AccountSyncRemote(api, root.scope, { session().accessToken },
+            object : AccountSyncRemote.Executor {
+                override fun <T> execute(call: AccountCall<T>): T = this@Worker.call(call)
+            })
         override fun close() { connection?.close(); value.close() }
     }
     // finished is a thread-safe resource release, unlike main-thread UI callbacks done/settled.

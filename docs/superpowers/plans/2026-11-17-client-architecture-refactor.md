@@ -41,6 +41,12 @@
 - `app/backup/BackupRecoveryCoordinator.kt`负责导出待写密文、恢复待解密密文及已解密预览；输入/预览以代次接纳，过期结果就地关闭/清零，返回给worker的副本有独立所有权。解锁密钥、主文档、Android系统认证和VaultReplacement提交仍由唯一宿主会话管理，不移入一个跨域万能管理器。
 - 先执行资源生命周期负例（旧选择、晚解密、取消/关闭、已转出副本），再接ViewModel；之后执行App双变体UT、实际Android本地导入/SAF备份/冷进程回归和独立审查。不能仅以新类存在勾选协调器整项完成。
 
+## 当前实施切片：完整自动同步职责
+
+- `AutoSyncCoordinator`拥有主线程job/running/wake/退避/同步代次，先登记lazy job再start，拒绝旧完成清除新任务；AccountController仅提供有限的门控、捕获本次操作、状态发布及取消资源接口。
+- `AccountSyncCycle`负责每轮IO与SyncRunner编排，通过共用账号工作会话读取最新磁盘记录、绑定journal、查云操作、复制runner根钥并调用远端；不复制refresh/save实现。前后台继续使用同一个operations Mutex、origin校验、刷新先落盘和网络/提交取消门禁。
+- 先红后绿恢复原有退避：首错10秒，即使wake改成立即执行仍推进失败历史；stop不重置，成功重置。协调器UT覆盖sleep wake、运行中唤醒合并、Main.immediate重入、stop后旧finally隔离、取消scope和主线程发布；实际Android保留auto4、account-ui4、architecture3及lock-sync真实系统PIN范围，独立窗口串行执行并核对原始证据。
+
 ## 完整治理范围与责任边界
 
 这份计划是当前 Goal 的唯一治理清单。普通功能需求、视觉调整或新平台请求必须先判断是否属于下列范围；不能通过新增临时代码绕过治理门禁。
