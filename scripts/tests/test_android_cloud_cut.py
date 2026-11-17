@@ -1,6 +1,7 @@
 """Engineering counterexamples; actual cloud recovery uses installed Android + CIO."""
 import copy
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -69,6 +70,8 @@ class CloudCutWitnessTest(unittest.TestCase):
             fixture.process.terminate.side_effect=OSError('fixture termination refusal')
             errors=[];fixture.close(errors)
             stopped.assert_called_once();self.assertTrue(errors);self.assertTrue(fixture.stream.closed)
+            receipt=json.loads((out/'backend-receipt.json').read_text(encoding='utf-8'))
+            self.assertFalse(receipt['passed']);self.assertIn('runtime database remains local evidence',receipt['scope'])
             self.assertFalse((fixture.runtime/'input.json').exists())
 
 
