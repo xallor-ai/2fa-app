@@ -50,7 +50,7 @@ class AccountController(private val context: Context, private val scope: Corouti
     private var syncJob: Job? = null
     @Volatile private var syncGeneration = 0L
     private var syncRunning = false
-    private var syncWake = false
+    private val scheduler = AutoSyncScheduler()
     private var syncCall: AccountCall<*>? = null
     private var currentJournal: SyncJournalStore? = null
     private var journalIsBackground = false
@@ -58,7 +58,6 @@ class AccountController(private val context: Context, private val scope: Corouti
     private val syncHold = SyncHold()
     private var syncClock: (() -> VaultTime)? = null
     private var vaultChanged: (() -> Unit)? = null
-    private var retryDelay = 5000L
 
     /** Called only after the local migration/read succeeds. No network runs before this gate. */
     fun vaultReady(clock: () -> VaultTime, changed: () -> Unit, wake: Boolean = true) {
@@ -67,7 +66,7 @@ class AccountController(private val context: Context, private val scope: Corouti
     }
     private fun stopSync() {
         val refresh = syncRunning
-        syncGeneration++; syncJob?.cancel(); syncJob = null; syncRunning = false; syncWake = false
+        syncGeneration++; syncJob?.cancel(); syncJob = null; syncRunning = false; scheduler.consumeWake()
         synchronized(networkGuard) {
             syncCall?.close(); syncCall = null
             if (journalIsBackground) { currentJournal?.close(); currentJournal = null; journalIsBackground = false }
@@ -78,7 +77,7 @@ class AccountController(private val context: Context, private val scope: Corouti
         val value = state.value
         if (!vaultAvailable || syncHold.held || !value.ready || value.busy || value.route in setOf("conflicts", "cloud", "syncReset")) return
         if (syncJob?.isActive == true) {
-            if (syncRunning) { if (waitMillis == 0L) syncWake = true; return }
+            if (syncRunning) { if (waitMillis == 0L) scheduler.requestImmediate(); return }
             if (waitMillis != 0L) return
             stopSync()
         }
@@ -146,10 +145,10 @@ class AccountController(private val context: Context, private val scope: Corouti
                         else -> "waiting"
                     }
                     mutable.update { it.copy(syncStatus = status, syncError = failure?.let { "同步未完成，本地数据已保留" },cloudPending=pendingCloud ?: if(failure!=null) it.cloudPending else null) }
-                    if (failure == null) retryDelay = 5000 else retryDelay = (retryDelay * 2).coerceAtMost(300000)
-                    val wake = syncWake; syncWake = false
+                    if (failure == null) scheduler.resetRetry()
+                    val wake = scheduler.consumeWake()
                     if (outcome != SyncRunResult.DISABLED && status !in setOf("reset", "reauth", "cloudPending"))
-                        requestSync(if (wake) 0 else if (failure != null) retryDelay else if (outcome in setOf(SyncRunResult.PROGRESS, SyncRunResult.RETRY, SyncRunResult.WAITING_UNDO)) 1000 else 30000)
+                        requestSync(scheduler.nextDelay(outcome, failure != null, wake))
                 }
             }
         }
