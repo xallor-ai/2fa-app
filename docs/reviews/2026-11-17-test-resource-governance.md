@@ -12,6 +12,6 @@
 
 资源层 UT 7 项通过，覆盖私有路径、二进制/hash、唯一临时文件、primary failure 不被 cleanup failure 覆盖、reverse ownership 和 tracker 失败；失败日志与绿色日志均留在 `evidence/local/governance-resources-2026-11-17/`。旧 auto-sync-01 在迁移前因 API30 外部目录 permission denied、native0 失败，保留为 pretest 错误，不改写。
 
-独立窗口将用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行执行 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮真实后端/冷进程/故障注入/系统PIN结果须逐轮绑定 receipt、摘要、哈希和清理；当前文档不提前声明通过。
+独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
 尚未完成：把 `android-concurrent-tests.py`、`android-two-device-tests.py`、`android-sync-crash-tests.py`、`android-recovery-crash-tests.py` 和 `BackendFixture` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。

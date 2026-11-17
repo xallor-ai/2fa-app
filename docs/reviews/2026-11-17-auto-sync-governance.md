@@ -18,6 +18,6 @@
 
 主线程最终App debug/release各104项、失败/错误/跳过0；Debug/androidTest和deviceHarnessClasspath构建成功，3m1s、132任务13执行。工程264项中263通过/1权限跳过；仓库和workflow/actionlint静态检查通过。原始日志在 `evidence/local/governance-sync-2026-11-17/`，包含scheduler-red、reentry-capture-red、terminal-retry-red和最终构建，不能用后续绿色覆盖。
 
-独立窗口已只读复核实际接线，未见新的确认P0–P2；这不是完整安全审计。已授权按冻结APK串行复跑auto-sync、account-ui、architecture、lock-sync，所有用例、真实后端/refresh/冷进程/PIN及进程/ADB收尾必须逐轮核证。当前记录不声明这些运行已通过。
+独立窗口已只读复核实际接线，未见新的确认P0–P2；这不是完整安全审计。be4334b候选已严格串行复跑四轮：auto-sync-02 4项/flow92.73s/receipt186.86s，account-ui-02 4项/66.16s/157.81s，architecture-02 3项/14.42s/130.11s，lock-sync-02 1项/65.92s/136.36s。全部exit0、0失败，真实后端/refresh/冷进程/PIN、系统健康、OwnedProcessTree、host前后和私有ADB清理均通过。完整receipt与SHA绑定见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。旧auto-sync-01的外部目录permission拒绝/native0仍原样保留，不被新候选覆盖。
 
 产品SHA：`12cfad39c5522ddec13065d15003ee9f1bc62ccee0742113f802b1cd8ea0c1ca`；androidTest SHA：`5ab5aeda0f9681352830121e278d2c4434d129ee83b86bd19a537ed17e7db640`。不能继承896de5b或11-16旧包的设备结果；本轮未构建新R8正式验收包，远端CI/公网/真机/高OS保持原边界。

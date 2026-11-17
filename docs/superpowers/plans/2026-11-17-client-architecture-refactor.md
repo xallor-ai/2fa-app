@@ -14,7 +14,7 @@
 ## 第二阶段：Android职责与工具整合
 
 - [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。
-- [ ] 3f34b5b已完成AccountController前台账号操作、AutoSyncCoordinator生命周期与AccountSyncCycle单轮IO分离，共用账号Worker/Mutex/刷新落盘；App双变体各104项及构建通过。独立auto-sync/account-ui/architecture/lock-sync实际HTTP与系统认证验收在执行，证据闭合前保持未勾选，见自动同步治理专项。
+- [x] 3f34b5b已完成AccountController前台账号操作、AutoSyncCoordinator生命周期与AccountSyncCycle单轮IO分离，共用账号Worker/Mutex/刷新落盘；App双变体各104项及构建通过。be4334b独立API30 auto-sync/account-ui/architecture/lock-sync共12项通过，真实后端/冷进程/系统PIN/OwnedProcessTree/host与ADB收尾有receipt绑定。仅限Debug/API30/公开fixture，不扩大为release/真机/高OS/公网。
 - [x] VaultViewModel的Import/Backup材料协调器由896de5b抽出，11项定向UT（Import5/Backup3/OwnedWork3）、App双变体各92项通过；独立API30 local18、architecture3、key-recovery3及全收尾通过。解锁会话唯一持有主保险库/设备密钥及原子激活，平台认证/SAF效果不移入材料协调器。限定为Debug/API30/公开夹具，不扩大为云账号恢复、物理相机、高OS或真机验收。
 - [ ] 测试资源治理分阶段进行：be4334b已抽受限Device/OwnedEmulator草稿并迁移账号auto fixture binary/hash路径，资源UT7过；旧auto01外部目录拒绝保留。并发/双AVD/同步强杀/恢复强杀/BackendFixture仍未迁移，需保留多设备host聚合、出生时间收尾、ReverseLease、后端凭据清理范围后再勾选。
 
