@@ -113,7 +113,7 @@ class CloudRecoveryClientTest {
         f.enrollment.vaultKey.managementProof().use { proof -> proof.useBytes { assertEquals(32, it.size) } }
     }
 
-    @Test fun `closing during final head check rejects an unpublished snapshot`() = Fixture().use { f ->
+    @Test fun `closing during final head check rejects an unpublished snapshot`(): Unit = Fixture().use { f ->
         val heads = AtomicInteger()
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
@@ -141,7 +141,7 @@ class CloudRecoveryClientTest {
         }
     }
 
-    @Test fun `published snapshots outlive reader and reject changed cloud heads`() = Fixture().use { f ->
+    @Test fun `published snapshots outlive reader and reject changed cloud heads`(): Unit = Fixture().use { f ->
         CloudVaultReader(f.endpoint).use { reader ->
             reader.read(f.session, f.enrollment.vaultKey).use { snapshot ->
                 reader.close()
