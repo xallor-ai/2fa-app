@@ -982,6 +982,12 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - `android_emulator_tests.py` 现在使用出生时间保护的 `OwnedProcessTree`，记录hostBefore/hostAfter并在未知模拟器/端口/审计错误时强制失败；新增3项真实子进程/启动器回归，既有6项进程树和4项宿主审计均通过。CI四个通用Android job补齐Python3.12和hash-pinned psutil依赖；workflow静态检查通过。
 - 当前API36镜像三次冷启动仍不满足健康门禁，停止重复业务尝试，等待健康高版本条件或真机。产品、网络超时和系统ANR门禁未放宽；详见 `android-api36-entry-auth.md`。
 
+## 2026-11-17 / 第一阶段架构整改
+
+- 用户要求实施全面架构评审结论。保留核心协议/E2EE/事务边界，先处理正确性和资源所有权：SecretBytes短锁、EncryptedFileStore有界锁、SyncHold代次生命周期、长URI二维码容量回退与后台生成、详情/分组缺失状态、无用UI状态清理。
+- CI R8 job补thirdPartyInventory，profile-live补hash-pinned Python process依赖；新增workflow前置测试，actionlint通过。API30 architecture suite 3/3通过（长URI完整剪贴板回退、sync失败恢复两项），JVM/App debug/release编译和定向测试通过。
+- 评审确认多端基础是“可复用协议/格式+JVM实现”，不是现成跨平台客户端；网页卡片应保留E2EE并在客户端解密/生成OTP。下一阶段需语言无关wire schema、client SDK/capability、浏览器同源接入和实际Web验证客户端，不能由当前Android API验收替代。
+
 ## 2026-11-16 / API30 收尾治理后的网络回归
 
 - network-01/02 的业务与系统健康通过，但关闭瞬间观察到一个短暂 emulator.exe，保守判为未清理并保留原报告。新增不发信号的35秒宿主清空等待后，network-03 实际通过：平台明文策略、API30 System health、出生时间保护的进程树、宿主前后观察、ADB/剪贴板清理全部通过，外层75.22秒。

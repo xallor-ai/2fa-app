@@ -26,6 +26,7 @@
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 当前综合交付目录 | 已生成，绑定当前源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据 | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
+| 第一阶段架构整改 | e02f181 已实施并通过 JVM/Android build、API30 architecture suite、workflow prerequisite tests/actionlint | `docs/reviews/2026-11-17-architecture-review.md`、`docs/superpowers/plans/2026-11-17-client-architecture-refactor.md`；完整多端 SDK/typed navigation仍后续 |
 | 当前 HEAD 源码快照 | 已重新生成并单独记录，归档文件数和 SHA-256 见清单 | [`source-head-2026-11-16.md`](source-head-2026-11-16.md)；不覆盖历史交付 manifest |
 | 高 Android 版本、真机、生物识别、物理相机 | 未验证 | 当前环境没有可用真机；API35历史尝试保留失败 |
 | API36 当前健康门禁复核 | 未接受；三轮产品安装前均出现 SystemUI/Phone ANR | `docs/android-api36-entry-auth.md`、`evidence/r8-api36-2026-11-16`；无业务用例执行 |
