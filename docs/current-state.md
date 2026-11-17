@@ -4,7 +4,7 @@
 
 现有治理仍在执行，唯一跟踪表为[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)，本轮问题与独立验证见[续审](reviews/2026-11-17-governance-followup.md)。保留E2EE；新Web/macOS/鸿蒙/小程序客户端按用户决定延后。
 
-最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。独立窗口真实后端/账号冷进程/保存故障/系统PIN同步验收在执行，尚未标记本项完成；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
+最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。be4334b独立窗口已完成auto-sync/account-ui/architecture/lock-sync四轮共12项真实后端/账号冷进程/保存故障/系统PIN验收；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
 
 be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选auto-sync-02/account-ui-02/architecture-02/lock-sync-02共12项已由独立窗口串行通过，真实后端/冷进程/系统PIN和收尾receipt均已绑定，见自动同步治理与`independent-four-suite-summary.json`。测试资源全量迁移仍待做，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
 
