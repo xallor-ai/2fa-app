@@ -34,12 +34,15 @@ class Device:
 
     @classmethod
     def private_path(cls,package,path):
-        if package not in cls.PACKAGES or not re.fullmatch(r'files/[A-Za-z0-9/_.-]+',path) or '..' in path.split('/'):
+        if package not in cls.PACKAGES or '..' in path.split('/') or not (
+            re.fullmatch(r'files/[A-Za-z0-9/_.-]+',path) or path == 'no_backup/active-vault'):
             raise ValueError('Invalid scoped test path')
         return path
 
     def write_private(self,package,path,data,timeout=30):
         self.private_path(package,path)
+        if not path.startswith('files/'):
+            raise ValueError('Read-only scoped path')
         if len(data)>self.LIMIT:raise ValueError('Test input exceeds bound')
         parent=path.rsplit('/',1)[0]
         temporary=path+'.tmp-'+uuid.uuid4().hex

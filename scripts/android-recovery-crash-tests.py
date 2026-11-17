@@ -61,8 +61,7 @@ def main():
                 if backend:
                     device.text('shell','run-as',PACKAGE,'mkdir','-p','files/test-evidence')
                     for port in {fixture['port'],fixture['heldHeadPort'],fixture['controlPort']}:
-                        assert f'tcp:{port}' not in device.text('reverse','--list')
-                        device.text('reverse',f'tcp:{port}',f'tcp:{port}');device.reverses.append(port)
+                        device.scoped.ensure_reverse(port,port);device.reverses.append(port)
                     device.push('files/account-http-input.json',json.dumps(fixture).encode())
                 classpath=resolve_apk_classpath(device.run,save)
                 phase='recovery-'+args.cut;device.phase=phase
@@ -98,7 +97,8 @@ def main():
                     exists='active-vault' in listing.splitlines()
                     save(label+'-presence',dict(parentListingSucceeded=True,exists=exists,parentListingSha256=hashlib.sha256(listing.encode()).hexdigest()))
                     if not exists:return None
-                    data=device.pull('no_backup/active-vault',device.output/(label+'.txt'))
+                    data=device.scoped.read_private(PACKAGE,'no_backup/active-vault',timeout=30)
+                    (device.output/(label+'.txt')).write_bytes(data)
                     return data
                 if args.cut=='before' and args.selector_state!='missing':
                     shell=device.run('shell','run-as',PACKAGE,'cat','no_backup/active-vault').stdout
