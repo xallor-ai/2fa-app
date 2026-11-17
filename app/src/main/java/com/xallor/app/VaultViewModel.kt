@@ -49,7 +49,7 @@ data class VaultUiState(
     val documentAction: String? = null, val notice: String? = null,
     val importGeneration: Long = 0, val importGoogle: Boolean = false,
     val importReceived: Int = 0, val importExpected: Int = 0,
-    val importRows: List<ImportRow>? = null, val importSkipped: Int = 0,
+    val importRows: List<ImportRow>? = null,
     val importSkipReasons: Map<MigrationSkip, Int> = emptyMap(),
     val undoOperation: String? = null, val undoRemainingMillis: Long = 0,
     val recoveryAvailable: Boolean = false, val recoveringKey: Boolean = false,
@@ -317,7 +317,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
             session.accept(text)
             mutable.update { it.copy(importReceived = session.received, importExpected = session.expected,
                 importRows = if (session.complete) session.rows(document?.entries.orEmpty()) else null,
-                importSkipped = session.skipped.values.sum(), importSkipReasons = session.skipped) }
+                importSkipReasons = session.skipped) }
         } catch (_: Exception) { error(if (session.google) "二维码无效、批次不一致或超出限额，请扫描同一批导出二维码" else "这不是支持的验证器二维码，请检查网站提供的绑定码") }
     }
 
@@ -346,7 +346,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelImport() {
         pendingImport?.close(); pendingImport = null
-        mutable.update { it.copy(importGeneration = it.importGeneration + 1, importRows = null, importReceived = 0, importExpected = 0, importSkipped = 0, importSkipReasons = emptyMap()) }
+        mutable.update { it.copy(importGeneration = it.importGeneration + 1, importRows = null, importReceived = 0, importExpected = 0, importSkipReasons = emptyMap()) }
     }
     fun uri(id: String): String? = token(id)?.let(OtpUri::export)
     fun error(message: String?) { mutable.update { it.copy(error = message) } }

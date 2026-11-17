@@ -29,7 +29,10 @@ private data class Challenge(val email: String,val purpose: EmailPurpose,val rep
 
 /** Main-thread coordinator; each worker owns independent key handles and one cancellable call. */
 class AccountController(private val context: Context, private val scope: CoroutineScope,
-    private val vaultDirectory: java.io.File = context.noBackupFilesDir) : Closeable {
+    private val vaultDirectory: java.io.File = context.noBackupFilesDir,
+    private val accountStoreFactory: (java.nio.file.Path, ByteArray) -> EncryptedFileStore = { path, key ->
+        EncryptedFileStore(path, key, "xallor:account-local:v1")
+    }) : Closeable {
     private val mutable = MutableStateFlow(AccountUiState())
     val state = mutable.asStateFlow()
     /** Synchronous policy invalidation; optional observers must not delay account operations. */
@@ -52,7 +55,7 @@ class AccountController(private val context: Context, private val scope: Corouti
     private var currentJournal: SyncJournalStore? = null
     private var journalIsBackground = false
     @Volatile private var vaultAvailable = false
-    private var syncHeld = false
+    private val syncHold = SyncHold()
     private var syncClock: (() -> VaultTime)? = null
     private var vaultChanged: (() -> Unit)? = null
     private var retryDelay = 5000L
@@ -73,7 +76,7 @@ class AccountController(private val context: Context, private val scope: Corouti
     }
     private fun requestSync(waitMillis: Long = 0) {
         val value = state.value
-        if (!vaultAvailable || syncHeld || !value.ready || value.busy || value.route in setOf("conflicts", "cloud", "syncReset")) return
+        if (!vaultAvailable || syncHold.held || !value.ready || value.busy || value.route in setOf("conflicts", "cloud", "syncReset")) return
         if (syncJob?.isActive == true) {
             if (syncRunning) { if (waitMillis == 0L) syncWake = true; return }
             if (waitMillis != 0L) return
@@ -160,7 +163,7 @@ class AccountController(private val context: Context, private val scope: Corouti
         reload()
     }
     private fun newStore() = checkNotNull(deviceKey).useBytes {
-        EncryptedFileStore(vaultDirectory.resolve("account.bin").toPath(),it,"xallor:account-local:v1")
+        accountStoreFactory(vaultDirectory.resolve("account.bin").toPath(),it)
     }
     private fun read(db: EncryptedFileStore): AccountLocalState {
         val bytes=db.read()
@@ -203,7 +206,7 @@ class AccountController(private val context: Context, private val scope: Corouti
     }
     private fun invalidate() {
         publishPolicy(AccountUiState())
-        stopSync(); vaultAvailable = false; syncClock = null; vaultChanged = null; syncHeld = false
+        stopSync(); vaultAvailable = false; syncClock = null; vaultChanged = null; syncHold.clear()
         generation++; job?.cancel(); job=null
         synchronized(networkGuard) { currentCall?.close(); currentCall=null; currentJournal?.close(); currentJournal=null; journalIsBackground=false }
         store?.close(); store=null; challenge=null
@@ -277,10 +280,16 @@ class AccountController(private val context: Context, private val scope: Corouti
         }
         override fun close() { connection?.close(); value.close() }
     }
-    private fun work(cleanup: ()->Unit = {}, done: ()->Unit = {}, settled: (Boolean)->Unit = {}, block: Worker.()->String?) {
+    // finished is a thread-safe resource release, unlike main-thread UI callbacks done/settled.
+    // Job completion also covers cancellation before the coroutine body ever starts.
+    private fun work(cleanup: ()->Unit = {}, done: ()->Unit = {}, settled: (Boolean)->Unit = {},
+        finished: ()->Unit = {}, block: Worker.()->String?) {
         val db=store
         val snapshot=record
-        if(state.value.busy || !state.value.ready || db==null || snapshot==null) { cleanup(); return }
+        if(state.value.busy || !state.value.ready || db==null || snapshot==null) {
+            try { cleanup() } finally { finished() }
+            return
+        }
         var worker: Worker?=null
         val turn=generation
         mutable.update { it.copy(busy=true,error=null) }
@@ -305,6 +314,10 @@ class AccountController(private val context: Context, private val scope: Corouti
                 mutable.update { it.copy(busy=false,route=route ?: it.route,error=failure?.let(::message)) }
                 publish()
                 settled(failure==null)
+                // Release the sync hold before user callbacks can navigate or re-enter
+                // account operations. Token identity/generation fencing prevents old
+                // completion handlers from releasing a newer operation.
+                finished()
                 if(failure==null) done()
             } catch (_: CancellationException) { }
             catch (_: Exception) {
@@ -316,7 +329,7 @@ class AccountController(private val context: Context, private val scope: Corouti
             }
             finally { loaded?.close(); worker?.close(); cleanup() }
         }
-        job?.invokeOnCompletion { worker?.close(); cleanup() }
+        job?.invokeOnCompletion { try { worker?.close(); cleanup() } finally { finished() } }
     }
     fun sendCode(email: String, purpose: EmailPurpose) = work {
         val normalized=email(email)
@@ -554,20 +567,32 @@ class AccountController(private val context: Context, private val scope: Corouti
     }
     fun sync(enabled: Boolean) {
         if(state.value.busy || !state.value.ready) return
-        stopSync(); syncHeld=true
+        val release = holdSync()
+        stopSync()
         mutable.update { it.copy(syncStatus=if(enabled) "waiting" else "paused",syncError=null) }
-        work(done={ syncHeld=false; requestSync() }) { save(value.copyOwned(syncEnabled=enabled)); null }
+        work(finished=release) { save(value.copyOwned(syncEnabled=enabled)); null }
     }
     fun logout(done: ()->Unit) {
         if(state.value.busy || !state.value.ready) return
-        stopSync(); syncHeld=true
-        work(done={ syncHeld=false; requestSync(); done() }) {
+        val release = holdSync()
+        stopSync()
+        work(done=done,finished=release) {
         val old=value.session
         val oldOrigin=value.origin
         save(AccountLocalState(syncEnabled=value.syncEnabled))
         // Local sign-out succeeds offline; never claim remote revocation if it could not complete.
         if(old!=null && runCatching { origin==oldOrigin }.getOrDefault(false)) runCatching { call(api.logout(old.accessToken)) }
         "login"
+        }
+    }
+    private fun holdSync(): () -> Unit {
+        val token = syncHold.acquire()
+        val turn = generation
+        return {
+            if (token.release()) scope.launch(Dispatchers.Main.immediate) {
+                if (turn == generation) requestSync()
+            }
+            Unit
         }
     }
     private fun message(error: Exception): String = when {

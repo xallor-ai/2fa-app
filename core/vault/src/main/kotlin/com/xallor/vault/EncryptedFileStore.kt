@@ -10,8 +10,6 @@ import java.nio.file.AccessDeniedException
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.*
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
@@ -87,7 +85,7 @@ class EncryptedFileStore(
 
     private fun <T> withFileLock(block: () -> T): T {
         requireOpen()
-        return locks.computeIfAbsent(file) { ReentrantLock() }.withLock {
+        return locks.forPath(file).withLock {
             FileChannel.open(file.resolveSibling("${file.fileName}.lock"), CREATE, WRITE).use { channel ->
                 channel.lock().use { block() }
             }
@@ -117,6 +115,6 @@ class EncryptedFileStore(
         }
     }
 
-    companion object { private val locks = ConcurrentHashMap<Path, ReentrantLock>() }
+    companion object { private val locks = PathLockStripes() }
 }
 

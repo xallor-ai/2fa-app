@@ -33,7 +33,7 @@ jobs:
           bash ./gradlew --dependency-verification strict --no-daemon --no-parallel --max-workers=1
           '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' '-Pkotlin.compiler.execution.strategy=in-process'
           '-PaccountOrigin=https://127.0.0.1:18443'
-          :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease :device-tests:assembleDebug :server:distZip --console=plain
+          thirdPartyInventory :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease :device-tests:assembleDebug :server:distZip --console=plain
       - name: Sign separate fixture-only release and verify packaged notices
         run: |
           python3 scripts/prepare-release-test.py --output evidence/local/r8-account-signing

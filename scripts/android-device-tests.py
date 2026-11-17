@@ -19,7 +19,7 @@ PACKAGE = "com.xallor.app.debug"
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--suite", choices=("local", "manual", "copy", "backup-invalid", "about", "brand", "groups", "network", "http-close"), default="local")
+    parser.add_argument("--suite", choices=("local", "manual", "copy", "backup-invalid", "about", "brand", "groups", "network", "http-close", "architecture"), default="local")
     parser.add_argument("--detail-input-mode", choices=("settled", "immediate"), default="settled")
     parser.add_argument("--app-apk", type=Path, default=ROOT / "app/build/outputs/apk/debug/app-debug.apk")
     parser.add_argument("--reset-test-data", action="store_true",
@@ -89,6 +89,7 @@ def main():
     if args.suite == "about": classes = "com.xallor.app.AboutAssetsTest,com.xallor.app.AboutFlowTest,com.xallor.app.LicenseNavigationTest,com.xallor.app.CommunityImageSaveTest"
     if args.suite == "brand": classes = "com.xallor.app.BrandAssetsTest,com.xallor.app.BrandFlowTest"
     if args.suite == "groups": classes = "com.xallor.app.GroupSearchFlowTest"
+    if args.suite == "architecture": classes = "com.xallor.app.TokenTransferCapacityTest,com.xallor.app.AccountSyncHoldLifecycleTest"
     if args.suite == "network": classes = "com.xallor.app.AndroidNetworkPlatformTest"
     if args.suite == "http-close": classes = "com.xallor.app.HttpCloseLifecycleTest"
     started = time.monotonic()
@@ -99,7 +100,7 @@ def main():
     (output / "instrumentation.log").write_text(log, encoding="utf-8")
     health("events-after-tests.log")
     match = re.search(r"OK \((\d+) tests?\)", log)
-    expected = 17 if args.suite == "local" else 7 if args.suite == "about" else 2 if args.suite == "brand" else 1
+    expected = 3 if args.suite == "architecture" else 17 if args.suite == "local" else 7 if args.suite == "about" else 2 if args.suite == "brand" else 1
     if not match or int(match[1]) != expected or "FAILURES" in log or "INSTRUMENTATION_FAILED" in log:
         if args.suite=="backup-invalid":
             try: collect_fixture("invalid-backup.json")
@@ -141,6 +142,12 @@ def main():
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
         raise RuntimeError(f"Device tests did not pass; inspect {output / 'instrumentation.log'}")
+    if args.suite == "architecture":
+        summary=dict(passed=True,tests=3,failures=0,suite="architecture",apkSha256=hashes,
+            seconds=round(time.monotonic()-started,2),
+            scope="Real installed long-label QR failure/complete sensitive URI clipboard and two encrypted account-save failures resuming local automatic reconciliation. No backend HTTP, full sync, release or other platform acceptance.")
+        (output/"summary.json").write_text(json.dumps(summary,indent=2)+'\n',encoding="utf-8")
+        print(json.dumps(summary,indent=2));return
     if args.suite == "backup-invalid":
         collect_fixture("invalid-backup.json")
         assert verify_invalid_backup_proof(json.loads((output/"invalid-backup.json").read_text(encoding="utf-8"))), "Incomplete invalid backup proof"

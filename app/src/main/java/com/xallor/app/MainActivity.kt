@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -40,9 +39,6 @@ import com.xallor.app.brands.ServiceBrand
 import com.xallor.app.brands.IconChoice
 import com.xallor.app.transfer.QrImageTransfer
 import com.xallor.app.clipboard.SensitiveClipboard
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
-import com.google.zxing.EncodeHintType
 import com.xallor.model.TokenEntry
 import com.xallor.model.TokenSearch
 import com.xallor.vault.TokenGroup
@@ -344,8 +340,12 @@ class MainActivity : ComponentActivity() {
                                 model.addManual(issuer,account,secret,algorithm,digits,period,iconId) {page="home"}
                             })
                     }
-                    "detail" -> model.token(detailId)?.let { token ->
-                        Detail(token, model.displayAccount(detailId) ?: token.displayAccount, ui.groups, ui.busy, { page = "home" }, { transfer = model.uri(detailId) },
+                    "detail" -> {
+                        val token = model.token(detailId)
+                        if (token == null) {
+                            PageHeader("账号已不存在", back = { page = "home" })
+                            Text("该令牌已被删除或同步移除", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else Detail(token, model.displayAccount(detailId) ?: token.displayAccount, ui.groups, ui.busy, { page = "home" }, { transfer = model.uri(detailId) },
                             { issuer, alias, groupId, iconId -> model.edit(detailId, issuer, alias, groupId, iconId) { page = "home" } }, { delete(detailId) })
                     }
                     "settings" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 100.dp)) {
@@ -379,8 +379,12 @@ class MainActivity : ComponentActivity() {
                         back = { page = groupsFrom }, create = { editGroupId = null; page = "groupEdit" }, edit = { editGroupId = it; page = "groupEdit" })
                     "groupEdit" -> GroupEditorScreen(ui.groups.find { it.id == editGroupId }, ui.groups, ui.busy,
                         back = { page = "groups" }, save = { name -> model.saveGroup(editGroupId, name) { page = "groups" } }, delete = { page = "groupDelete" })
-                    "groupDelete" -> ui.groups.find { it.id == editGroupId }?.let { selected ->
-                        GroupDeleteScreen(selected, ui.tokens.count { it.groupId == selected.id }, ui.busy,
+                    "groupDelete" -> {
+                        val selected = ui.groups.find { it.id == editGroupId }
+                        if (selected == null) {
+                            PageHeader("分组已不存在", back = { page = "groups" })
+                            Text("该分组已被删除或同步移除", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else GroupDeleteScreen(selected, ui.tokens.count { it.groupId == selected.id }, ui.busy,
                             back = { page = "groupEdit" }, delete = { model.deleteGroup(selected.id) { editGroupId = null; page = "groups" } })
                     }
                     "backup" -> BackupExportScreen(ui.busy, { page = "settings" }) { password ->
@@ -411,32 +415,13 @@ class MainActivity : ComponentActivity() {
         ui.error?.let { message -> AlertDialog(onDismissRequest = { model.error(null) }, title = { Text("未完成") }, text = { Text(message) }, confirmButton = { TextButton(onClick = { model.error(null) }) { Text("知道了") } }) }
         ui.notice?.let { message -> AlertDialog(onDismissRequest = model::clearNotice, text = { Text(message) }, confirmButton = { TextButton(onClick = model::clearNotice) { Text("完成") } }) }
         transfer?.let { uri ->
-            var copied by remember(uri) { mutableStateOf(false) }
-            var imageCopied by remember(uri) { mutableStateOf(false) }
-            ModalBottomSheet(onDismissRequest = { transfer = null },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-                Column(Modifier.padding(24.dp).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("迁移此账号", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(20.dp))
-                    val bitmap = remember(uri) { qr(uri) }
-                    Image(bitmap.asImageBitmap(), "账号迁移二维码", Modifier.size(240.dp).clip(RoundedCornerShape(16.dp)).clickable {
-                        scope.launch { runCatching { copyQrImage(bitmap) }.onSuccess { imageCopied = true }.onFailure {
-                            // Never log the exception message: provider failures can contain a sensitive URI.
-                            android.util.Log.w("XallorClipboard", "QR copy failed: type=${it.javaClass.simpleName}, main=${Looper.myLooper() == Looper.getMainLooper()}, frame=${it.stackTrace.firstOrNull()}")
-                            model.error("无法复制二维码图片")
-                        } }
-                    })
-                    Spacer(Modifier.height(12.dp))
-                    Text(if (imageCopied) "已复制二维码图片" else "点击二维码复制图片", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(20.dp))
-                    Surface(onClick = { copied = copyText(uri) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row { Text("URI", Modifier.weight(1f)); Text(if (copied) "已复制" else "复制", color = MaterialTheme.colorScheme.primary) }
-                            Spacer(Modifier.height(10.dp)); Text(uri, fontSize = 12.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
+            key(uri) {
+            com.xallor.app.transfer.TokenTransferSheet(uri, dismiss={transfer=null}, copyUri=::copyText,
+                copyImage={ bitmap ->
+                    runCatching { copyQrImage(bitmap) }.onFailure {
+                        model.error("无法复制二维码图片")
+                    }.isSuccess
+                })
             }
         }
     }
@@ -474,10 +459,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun SettingRow(title: String, click: () -> Unit, value: String? = null) {
+@Composable private fun SettingRow(title: String, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(18.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f)); if (value != null) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-        else Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, Modifier.weight(1f)); Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -511,10 +495,4 @@ class MainActivity : ComponentActivity() {
             Spacer(Modifier.height(24.dp))
         }
     }
-}
-
-private fun qr(uri: String): Bitmap {
-    val matrix = MultiFormatWriter().encode(uri, BarcodeFormat.QR_CODE, 720, 720, mapOf(EncodeHintType.MARGIN to 4))
-    val pixels = IntArray(720 * 720) { i -> if (matrix[i % 720, i / 720]) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
-    return Bitmap.createBitmap(pixels, 720, 720, Bitmap.Config.ARGB_8888)
 }

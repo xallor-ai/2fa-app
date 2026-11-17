@@ -1,0 +1,95 @@
+"""Check job-local prerequisites; actionlint separately validates full YAML syntax.
+
+This deliberately reads only the repository's block-style jobs/steps/run layout,
+not general YAML. No YAML dependency or workflow commands are executed.
+"""
+from pathlib import Path
+import re
+import shlex
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def jobs(path):
+    text = path.read_text(encoding='utf-8').split('\njobs:\n', 1)[1]
+    matches = list(re.finditer(r'^  ([\w-]+):\s*$', text, re.MULTILINE))
+    if not matches:
+        raise AssertionError(f'Expected block-style jobs in {path}')
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body = text[match.end():end]
+        steps = re.split(r'^      - ', body, flags=re.MULTILINE)[1:]
+        if not steps:
+            raise AssertionError(f'Expected block-style steps in {path}:{match[1]}')
+        yield match[1], steps
+
+
+def commands(step):
+    match = re.search(r'^(?:run:|        run:)\s*(.*)$', step, re.MULTILINE)
+    if not match:
+        return []
+    value = match[1]
+    if value in ('|', '|-', '>', '>-'):
+        lines = []
+        for line in step[match.end():].splitlines():
+            if line and not line.startswith('          '):
+                break
+            lines.append(line[10:])
+        value = '\n'.join(lines)
+        if match[1].startswith('>'):
+            value = value.replace('\n', ' ')
+    return [line.strip() for line in value.replace('\\\n', ' ').splitlines()
+            if line.strip() and not line.lstrip().startswith('#')]
+
+
+def required(step):
+    return not re.search(r'^        (?:if|continue-on-error):', step, re.MULTILINE)
+
+
+class WorkflowPrerequisitesTest(unittest.TestCase):
+    def test_r8_job_generates_inventory_before_packaged_notice_verification(self):
+        steps = dict(jobs(ROOT / '.github/workflows/verify.yml'))['android-r8-account-network']
+        consumers = [i for i, step in enumerate(steps)
+                     if any(re.match(r'python3? scripts/verify-packaged-notices\.py\b', cmd)
+                            for cmd in commands(step))]
+        self.assertTrue(consumers, 'R8 packaged notice verification must remain enabled')
+        for consumer in consumers:
+            self.assertTrue(any(required(step) and any(
+                re.match(r'bash ./gradlew\s', cmd)
+                and 'thirdPartyInventory' in shlex.split(cmd) for cmd in commands(step))
+                for step in steps[:consumer]),
+                'R8 notice verifier needs an unconditional prior thirdPartyInventory task in its own job')
+
+    def test_every_emulator_runner_job_installs_hash_pinned_dependencies_first(self):
+        callers = []
+        paths = sorted([*ROOT.glob('.github/workflows/*.yml'),
+                        *ROOT.glob('.github/workflows/*.yaml')])
+        for path in paths:
+            for job, steps in jobs(path):
+                consumers = [i for i, step in enumerate(steps)
+                             if any(re.match(r'python3? scripts/android_emulator_tests\.py\b', cmd)
+                                    for cmd in commands(step))]
+                if not consumers:
+                    continue
+                callers.append((path.name, job))
+                with self.subTest(workflow=path.name, job=job):
+                    prior = steps[:min(consumers)]
+                    installs = [i for i, step in enumerate(prior) if required(step) and any(
+                        re.match(r'python3? -m pip\s', cmd)
+                        and {'--isolated', 'install', '--require-hashes', '--only-binary=:all:'}
+                        <= set(shlex.split(cmd))
+                        and re.search(r'-r scripts/requirements-(?:crypto|process)\.txt(?:\s|$)', cmd)
+                        for cmd in commands(step))]
+                    self.assertTrue(installs, 'Emulator runner needs an earlier hash-pinned requirements install')
+                    self.assertTrue(any(required(step)
+                        and re.search(r'uses: actions/setup-python@[0-9a-f]{40}(?:\s|$)', step)
+                        and re.search(r"^          python-version: ['\"]3\.12['\"]$", step, re.MULTILINE)
+                        for step in prior[:installs[0]]),
+                        'Pinned Python 3.12 setup must precede dependency installation')
+        self.assertTrue(callers, 'Expected workflow callers of the emulator runner')
+
+
+if __name__ == '__main__':
+    unittest.main()

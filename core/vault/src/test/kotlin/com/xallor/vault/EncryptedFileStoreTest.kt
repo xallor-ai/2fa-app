@@ -109,6 +109,53 @@ class EncryptedFileStoreTest {
         store().use { assertEquals("400", it.read()!!.toString(Charsets.UTF_8)) }
     }
 
+    @Test fun `closing an instance during path churn preserves exclusion for active and newly opened stores`() {
+        store().use { it.update { "0".toByteArray() } }
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val contenderStarted = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        val active = store()
+        val retired = store()
+        try {
+            retired.read()
+            repeat(512) { index ->
+                EncryptedFileStore(directory.resolve("journal-$index.bin"), key, context).use { it.read() }
+            }
+            val first = pool.submit {
+                active.update { bytes ->
+                    entered.countDown()
+                    check(release.await(10, TimeUnit.SECONDS))
+                    (bytes!!.toString(Charsets.UTF_8).toInt() + 1).toString().toByteArray()
+                }
+            }
+            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            // Retiring another session must not evict the lock held by the active transaction.
+            retired.close()
+            val second = pool.submit {
+                contenderStarted.countDown()
+                EncryptedFileStore(directory.resolve("child/../vault.bin"), key, context).use { db ->
+                    db.update { bytes ->
+                        (bytes!!.toString(Charsets.UTF_8).toInt() + 1).toString().toByteArray()
+                    }
+                }
+            }
+            assertTrue(contenderStarted.await(10, TimeUnit.SECONDS))
+            // A removed per-path lock lets this operation fail with OverlappingFileLockException.
+            assertFailsWith<java.util.concurrent.TimeoutException> { second.get(200, TimeUnit.MILLISECONDS) }
+            release.countDown()
+            first.get(10, TimeUnit.SECONDS)
+            second.get(10, TimeUnit.SECONDS)
+            store().use { assertEquals("2", it.read()!!.toString(Charsets.UTF_8)) }
+        } finally {
+            release.countDown()
+            active.close()
+            retired.close()
+            pool.shutdownNow()
+            assertTrue(pool.awaitTermination(10, TimeUnit.SECONDS))
+        }
+    }
+
     @Test fun `failed transformation clears borrowed buffers and leaves file unchanged`() {
         store().use { db ->
             db.update { "original".toByteArray() }

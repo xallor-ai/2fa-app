@@ -9,9 +9,16 @@ class SecretBytes(bytes: ByteArray) : Closeable {
 
     init { require(bytes.size in 10..128) { "Invalid secret length" } }
 
-    @Synchronized
+    /**
+     * Borrows an isolated copy, cleared when the callback exits. Closing revokes
+     * new borrows; owners must still fence publication of results already in flight.
+     */
     fun <T> useBytes(block: (ByteArray) -> T): T {
-        val temporary = checkNotNull(value) { "Secret is closed" }.copyOf()
+        // Callbacks may perform bulk crypto. Only admission and copying hold the
+        // monitor, so close can revoke new borrows without waiting for computation.
+        val temporary = synchronized(this) {
+            checkNotNull(value) { "Secret is closed" }.copyOf()
+        }
         return try { block(temporary) } finally { temporary.fill(0) }
     }
 
