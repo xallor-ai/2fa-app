@@ -10,6 +10,7 @@
 - `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
 - `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
 - `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；本轮只完成脚本编译/离线工具测试，真实双AVD仍须独立执行。
+- 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
 
 ## 证据与边界
 
