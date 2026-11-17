@@ -18,7 +18,7 @@
 - 现有同步 API 是整库密文粒度；reader 获得根钥后可以读取整库。隐藏编辑按钮不等于服务端 read-only 权限。
 - 若要把权限限制到单卡，需要新版本的独立加密投影/卡片密钥、受限 session capability 和撤销设计；不得把全库根钥交给任意第三方页面。
 - 浏览器部署应优先使用同源反向代理。跨域模式必须实现明确 origin allowlist、OPTIONS 和 CSRF/会话策略；当前服务没有通配 CORS，也没有静态网页路由。
-- `SyncVersion.epoch/revision` 当前是 JSON `Long`。JavaScript SDK 必须在协议升级前采用安全整数范围或十进制字符串版本格式，不能直接把任意 Long 转成 JS Number。
+- `SyncVersion.epoch/revision` 当前是 JSON `Long`，现已限制在 JavaScript 安全整数 `<= 9007199254740991`；未来超过该范围必须发布十进制字符串格式的新协议版本，不能直接把任意 Long 转成 JS Number。
 
 ## 平台适配接口
 

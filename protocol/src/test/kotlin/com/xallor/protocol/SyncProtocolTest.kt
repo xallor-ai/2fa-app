@@ -34,6 +34,9 @@ class SyncProtocolTest {
         assertFails { SyncAuthorize(id,0,proof) }; assertFails { SyncAuthorize(id,1,"bad") }
         assertFails { SyncClear(version.copy(epoch=Long.MAX_VALUE),id,proof) }
         assertFails { SyncWrite(version.copy(revision=Long.MAX_VALUE),id,SyncPayload.encode(ByteArray(58))) }
+        assertFails { SyncVersion(id,MAX_JSON_SAFE_INTEGER+1,0) }
+        assertFails { SyncVersion(id,1,MAX_JSON_SAFE_INTEGER+1) }
+        assertEquals(MAX_JSON_SAFE_INTEGER,SyncVersion(id,MAX_JSON_SAFE_INTEGER,MAX_JSON_SAFE_INTEGER).revision)
         assertFails { SyncReceipt(SyncHead(scope,version,false),"bad") }
         for(payload in listOf("", "@".repeat(78),"A".repeat(77)+"B","A".repeat(77)+"=")) assertFails { SyncPayload.decode(payload) }
         assertFails { SyncPayload.encode(ByteArray(57)) }; assertFails { SyncPayload.encode(ByteArray(SyncPayload.MAX_CIPHERTEXT+1)) }

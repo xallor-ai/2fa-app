@@ -22,7 +22,7 @@
 
 - [x] 第一小步：增加只读 `CloudVaultReader` JVM参考实现和 `client-sdk-contract.md`，证明网页/桌面客户端可以在本地解密整库快照并计算OTP，同时没有authorize/PUT/clear能力；互操作、浏览器和其他平台仍未实现。
 
-- [ ] 固定wire/E2EE schema和JS数值范围策略、版本兼容、严格UTF8/Base64URL/AAD拒绝向量，不静默改变v1格式。
+- [x] 固定当前wire的JS数值范围：SyncVersion epoch/revision限制为9007199254740991安全整数，并加入协议负例测试；超过范围需未来版本化十进制字符串，不静默改变v1格式。完整跨语言schema/向量扩展仍后续。
 - [ ] 常规加密云读取从恢复预览流程分离；SDK暴露authenticate/unlock/list/observeCode/sync/lock能力，各平台UI独立。
 - [ ] Crypto/Storage/SessionStore/KeyProtection/Transport/Clock平台端口由实际Android与独立Web客户端消费，避免只有接口没有实现。
 - [ ] Web验证客户端真实连接后端：登录≠解密、正确材料解密、本地OTP/周期、手机离线、锁定与取消、刷新竞争、清云冲突；受信任整库客户端与第三方单卡隔离分别建模。

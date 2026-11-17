@@ -1010,3 +1010,5 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 ## 2026-11-17 / 多端只读客户端基础
 
 - b59e17e 新增只读 `CloudVaultReader`，复用生产 AccountClient、密文 snapshot 和 SyncEncryption，二次 head 校验后返回有所有权的快照；account-client 18项测试通过。新增 `client-sdk-contract.md`，明确 Transport/Crypto/KeyProtection/Storage/Session/Clock 边界和网页卡片 E2EE 规则；Web UI、平台SDK、CORS和单卡投影未实现。
+
+- wire contract 补充治理：`SyncVersion` epoch/revision限制在9007199254740991以内，新增协议边界测试，防止JS Number精度丢失；完整跨语言schema与客户端SDK仍待实现。

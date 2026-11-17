@@ -4,6 +4,8 @@
 
 第一阶段整改后的多端基础：`CloudVaultReader` 在 JVM 侧读取稳定的整库密文快照并二次校验 head，仍由客户端根钥解密；跨平台契约见 `docs/client-sdk-contract.md`。Web、macOS、鸿蒙、小程序尚未实现。
 
+wire contract 补充治理：`SyncVersion` epoch/revision 限制在9007199254740991以内，新增 protocol/account-client 边界测试，防止JS Number精度丢失；完整跨语言schema与客户端SDK仍待实现。
+
 API30 收尾治理后 network-03 已通过；平台网络策略、System health、进程树和宿主后验均通过，关闭等待窗口为35秒，外层75.22秒。它只验证平台明文策略，不扩大到账号服务或公网TLS。
 
 同一收尾逻辑下 local-01 通过18项（17主流程+1隐私诊断），冷启动恢复通过，覆盖真实Keystore/OTP/分组/搜索/SAF备份/剪贴板/删除撤销；绑定debug APK c51c47ac…和androidTest 27ca05fb…，不覆盖后端、真机、物理相机或生物识别。

@@ -3,8 +3,11 @@ package com.xallor.protocol
 import kotlinx.serialization.Serializable
 import java.util.Base64
 
+/** JSON clients must round-trip versions without IEEE-754 precision loss. */
+const val MAX_JSON_SAFE_INTEGER: Long = 9_007_199_254_740_991L
+
 @Serializable data class SyncVersion(val generation: String,val epoch: Long,val revision: Long) {
-    init { requireCanonicalId(generation); require(epoch>0 && revision>=0) { "Invalid sync version" } }
+    init { requireCanonicalId(generation); require(epoch in 1..MAX_JSON_SAFE_INTEGER && revision in 0..MAX_JSON_SAFE_INTEGER) { "Invalid sync version" } }
 }
 @Serializable data class SyncHead(val scope: AccountScope,val version: SyncVersion,val enabled: Boolean,val requiresConfirmation: Boolean=false) {
     init { require(!requiresConfirmation || !enabled) { "Invalid sync status" } }
