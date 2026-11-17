@@ -7,6 +7,7 @@
 - `scripts/android_test_resources.py` 提供受限 `Device`：仅允许明确的 debug/driver package 和 `files/` 路径；输入经 base64 stdin 传输，写入唯一临时文件后原子移动，设备端 SHA-256 与发送字节核对；读取同样限额和哈希校验。reverse 创建后再次读取 exact pair，删除前后核对所有权；替换映射拒绝清理。
 - `OwnedEmulator` 保留 `OwnedProcessTree` 的出生时间/观察子树语义；tracker 构造失败只停止原始Popen句柄并返回 stopped=false，绝不宣称未知子进程已清理。它尚未接入所有旧 runner，原有 `android_emulator_tests.py` 的 hostBefore/hostAfter、await_host_clear、诊断和收尾门禁仍是完整参考。
 - 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
+- `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
 
 ## 证据与边界
 
@@ -14,4 +15,4 @@
 
 独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
-尚未完成：把 `android-concurrent-tests.py`、`android-two-device-tests.py`、`android-sync-crash-tests.py`、`android-recovery-crash-tests.py` 和 `BackendFixture` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。
+尚未完成：把 `android-concurrent-tests.py`、`android-two-device-tests.py`、`android-sync-crash-tests.py`、`android-recovery-crash-tests.py` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。
