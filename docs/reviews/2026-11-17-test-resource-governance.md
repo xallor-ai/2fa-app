@@ -1,0 +1,17 @@
+# Android 测试资源治理（be4334b，2026-11-17）
+
+范围是现有 Android 账号测试夹具和资源传输；产品逻辑不变。公共资源层本轮先覆盖账号 UI/自动同步路径，其他并发、双设备、崩溃恢复脚本仍待迁移，不能把共享类存在写成全量工具治理完成。
+
+## 本轮变更
+
+- `scripts/android_test_resources.py` 提供受限 `Device`：仅允许明确的 debug/driver package 和 `files/` 路径；输入经 base64 stdin 传输，写入唯一临时文件后原子移动，设备端 SHA-256 与发送字节核对；读取同样限额和哈希校验。reverse 创建后再次读取 exact pair，删除前后核对所有权；替换映射拒绝清理。
+- `OwnedEmulator` 保留 `OwnedProcessTree` 的出生时间/观察子树语义；tracker 构造失败只停止原始Popen句柄并返回 stopped=false，绝不宣称未知子进程已清理。它尚未接入所有旧 runner，原有 `android_emulator_tests.py` 的 hostBefore/hostAfter、await_host_clear、诊断和收尾门禁仍是完整参考。
+- 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
+
+## 证据与边界
+
+资源层 UT 7 项通过，覆盖私有路径、二进制/hash、唯一临时文件、primary failure 不被 cleanup failure 覆盖、reverse ownership 和 tracker 失败；失败日志与绿色日志均留在 `evidence/local/governance-resources-2026-11-17/`。旧 auto-sync-01 在迁移前因 API30 外部目录 permission denied、native0 失败，保留为 pretest 错误，不改写。
+
+独立窗口将用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行执行 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮真实后端/冷进程/故障注入/系统PIN结果须逐轮绑定 receipt、摘要、哈希和清理；当前文档不提前声明通过。
+
+尚未完成：把 `android-concurrent-tests.py`、`android-two-device-tests.py`、`android-sync-crash-tests.py`、`android-recovery-crash-tests.py` 和 `BackendFixture` 全部迁到共享 OwnedEmulator/Device/ReverseLease，并保留多设备 host 端口聚合、后端凭据清理范围和业务失败诊断。`no_backup/active-vault` 等恢复专用路径需要单独只读策略，不能放宽为任意路径。

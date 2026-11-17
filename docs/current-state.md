@@ -6,6 +6,8 @@
 
 最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。独立窗口真实后端/账号冷进程/保存故障/系统PIN同步验收在执行，尚未标记本项完成；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
 
+be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选的auto/account/architecture/lock-sync四轮尚未完成，测试资源全量迁移仍待做，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
+
 - 16b8672已实施typed导航；33dc541的纯策略抽取是历史阶段，3f34b5b实现完整IO/任务生命周期拆分后的验收状态见上。
 - aa0d826/0c730c7修复reader关闭和发布门禁并修正测试发现签名，822f1cf补齐wire安全整数后继，68247fe改活跃路径lease锁。独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过。
 - 896de5b抽出Import/Backup材料协调器和launchOwned启动前取消清理。主线程App debug/release各92项UT通过，Debug及androidTest构建成功；4核心模块现存XML164项全通过，部分任务复用up-to-date，不能称164项本轮全新执行。JVM发现门禁316注解方法无非法签名，仅代表形状检查。
