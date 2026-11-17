@@ -23,6 +23,7 @@ class SyncEncryptionTest {
                 SyncEncryption.open(snapshot, restoredKey).use { assertTrue(it.vault.entries.isEmpty()) }
             }
             assertFailsWith<IllegalArgumentException> { SyncEncryption.prepare(document, key, version.copy(revision = Long.MAX_VALUE)) }
+            assertFailsWith<IllegalArgumentException> { SyncEncryption.prepare(document, key, version.copy(revision = MAX_JSON_SAFE_INTEGER)) }
             assertFailsWith<IllegalArgumentException> { SyncEncryption.prepare(document, key, version, "invalid") }
             assertFailsWith<IllegalArgumentException> { SyncEncryption.open(snapshot.copy(head = snapshot.head.copy(
                 scope = scope.copy(accountId = UUID.randomUUID().toString()))), key) }

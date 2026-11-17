@@ -10,6 +10,18 @@ class SyncProtocolTest {
     private val scope=AccountScope(id,"22222222-2222-4222-8222-222222222222")
     private val version=SyncVersion(id,1,0)
     private val proof=WireBytes.encode(ByteArray(32))
+    @Test fun `mutations reserve a representable successor and authorize uses the same epoch range`() {
+        val payload = SyncPayload.encode(ByteArray(58))
+        val lastWrite = SyncWrite(version.copy(revision = MAX_JSON_SAFE_INTEGER - 1), id, payload)
+        assertEquals(lastWrite, AuthJson.json.decodeFromString<SyncWrite>(AuthJson.json.encodeToString(lastWrite)))
+        assertFailsWith<IllegalArgumentException> { SyncWrite(version.copy(revision = MAX_JSON_SAFE_INTEGER), id, payload) }
+        val lastClear = SyncClear(version.copy(epoch = MAX_JSON_SAFE_INTEGER - 1), id, proof)
+        assertEquals(lastClear, AuthJson.json.decodeFromString<SyncClear>(AuthJson.json.encodeToString(lastClear)))
+        assertFailsWith<IllegalArgumentException> { SyncClear(version.copy(epoch = MAX_JSON_SAFE_INTEGER), id, proof) }
+        assertEquals(MAX_JSON_SAFE_INTEGER, SyncAuthorize(id, MAX_JSON_SAFE_INTEGER, proof).epoch)
+        assertFailsWith<IllegalArgumentException> { SyncAuthorize(id, MAX_JSON_SAFE_INTEGER + 1, proof) }
+    }
+
     @Test fun `wire states round trip and ciphertext and proof strings are redacted`() {
         val empty=SyncSnapshot(SyncHead(scope,version,false))
         assertEquals(empty,AuthJson.json.decodeFromString<SyncSnapshot>(AuthJson.json.encodeToString(empty)))

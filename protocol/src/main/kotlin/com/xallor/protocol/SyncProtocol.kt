@@ -20,15 +20,15 @@ const val MAX_JSON_SAFE_INTEGER: Long = 9_007_199_254_740_991L
     override fun toString()="SyncSnapshot([REDACTED])"
 }
 @Serializable data class SyncAuthorize(val generation: String,val epoch: Long,val managementProof: String,val recreate: Boolean=false) {
-    init { requireCanonicalId(generation); require(epoch>0); WireBytes.decode(managementProof,32).fill(0) }
+    init { requireCanonicalId(generation); require(epoch in 1..MAX_JSON_SAFE_INTEGER); WireBytes.decode(managementProof,32).fill(0) }
     override fun toString()="SyncAuthorize([REDACTED])"
 }
 @Serializable data class SyncWrite(val expected: SyncVersion,val operationId: String,val ciphertext: String) {
-    init { requireCanonicalId(operationId); require(expected.revision<Long.MAX_VALUE); SyncPayload.validate(ciphertext) }
+    init { requireCanonicalId(operationId); require(expected.revision<MAX_JSON_SAFE_INTEGER); SyncPayload.validate(ciphertext) }
     override fun toString()="SyncWrite([REDACTED])"
 }
 @Serializable data class SyncClear(val expected: SyncVersion,val operationId: String,val managementProof: String) {
-    init { requireCanonicalId(operationId); require(expected.epoch<Long.MAX_VALUE); WireBytes.decode(managementProof,32).fill(0) }
+    init { requireCanonicalId(operationId); require(expected.epoch<MAX_JSON_SAFE_INTEGER); WireBytes.decode(managementProof,32).fill(0) }
     override fun toString()="SyncClear([REDACTED])"
 }
 @Serializable data class SyncReceipt(val head: SyncHead,val operationId: String) {

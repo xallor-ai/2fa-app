@@ -33,7 +33,7 @@ class JournalStatus internal constructor(val localRevision: Long, val scope: Acc
     val document: BlobRef, val ciphertext: BlobRef, val localRevision: Long) {
     init {
         canonicalId(operationId)
-        require(expected.revision < Long.MAX_VALUE && document.kind == BlobKind.SNAPSHOT && ciphertext.kind == BlobKind.UPLOAD && localRevision > 0)
+        require(expected.revision < MAX_JSON_SAFE_INTEGER && document.kind == BlobKind.SNAPSHOT && ciphertext.kind == BlobKind.UPLOAD && localRevision > 0)
     }
 }
 @Serializable internal data class ReviewRef(val id: String, val revision: Long, val localRevision: Long,

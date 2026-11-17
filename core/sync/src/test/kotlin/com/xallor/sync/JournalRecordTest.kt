@@ -34,6 +34,7 @@ class JournalRecordTest {
         assertFailsWith<IllegalArgumentException> { BaselineRef(version, ref(BlobKind.LOCAL)) }
         assertFailsWith<IllegalArgumentException> { QueuedRef(version, id(1), ref(BlobKind.UPLOAD), ref(BlobKind.UPLOAD), 1) }
         assertFailsWith<IllegalArgumentException> { QueuedRef(version.copy(revision = Long.MAX_VALUE), id(1), ref(BlobKind.SNAPSHOT), ref(BlobKind.UPLOAD), 1) }
+        assertFailsWith<IllegalArgumentException> { QueuedRef(version.copy(revision = MAX_JSON_SAFE_INTEGER), id(1), ref(BlobKind.SNAPSHOT), ref(BlobKind.UPLOAD), 1) }
         assertFailsWith<IllegalArgumentException> { JournalRecord(localRevision = 0, local = ref(BlobKind.SNAPSHOT)) }
         assertFailsWith<IllegalArgumentException> { JournalRecord(version = 2, localRevision = 0, local = ref(BlobKind.LOCAL)) }
         val base = BaselineRef(version, ref(BlobKind.SNAPSHOT))
