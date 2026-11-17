@@ -13,7 +13,7 @@
 
 本版本调度运行在解锁的 ViewModel/进程内。没有 WorkManager、推送或进程退出后的常驻同步保证；系统停止进程后，下一次进入并解锁才继续。应用锁关闭且进程仍存活时可继续调度。
 
-`AutoSyncScheduler`已独立承担退避/wake/结果间隔的纯策略；完整任务生命周期和IO编排的拆分仍在治理计划中，不能将策略类存在等同为控制器整体重构完成。
+3f34b5b中，AutoSyncCoordinator拥有任务/唤醒/代次和owner线程效果发布，AccountSyncCycle承担单轮IO与SyncRunner编排；AccountController.Worker仍共用账号刷新/持久化基础和前后台同一Mutex。AutoSyncScheduler保留纯策略，恢复原首错10秒、即使wake/停止重试仍推进失败历史的行为。实现与UT已通过，独立设备验收状态见[专项](reviews/2026-11-17-auto-sync-governance.md)，不得沿用旧APK结果证明新接线。
 
 ## 页面刷新与状态
 

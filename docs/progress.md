@@ -1021,3 +1021,9 @@ R8UI初轮exec-out缺失文件诊断混stdout被当JSON而终止；实际对照l
 - 896de5b抽取ImportCoordinator/PreparedImport、BackupRecoveryCoordinator与launchOwned，主文档/设备密钥/原子激活继续单一宿主持有；新增11项定向生命周期/Google批次/取消测试，App debug/release各92项全过，Debug/androidTest构建成功。旧导入切片的R8成功不冒充此新源码的release APK验收。
 - 独立API30 local-01通过18项/199.62秒、冷进程恢复，architecture-01通过3项/85.91秒；key-recovery-01另通过3项/197.19秒，覆盖无安全锁屏前置、真实新Keystore/取消/不同PID PIN恢复。输入hash为ec2d7a90产品/3c097a96测试包，三轮系统健康、进程树、宿主前后、隔离ADB及测试PIN/锁屏恢复全部通过。具体日志与边界见 `docs/reviews/2026-11-17-governance-followup.md` 和 `evidence/local/governance-2026-11-17/`。
 - README/current-state/final-audit/架构/导入/同步/源码交付状态同步治理，11-16源码包固定20e1495且不再称当前HEAD。完整后台同步编排、公共测试资源工具迁移仍继续；Web/macOS/鸿蒙/小程序按用户决定延期，治理Goal保持active。
+
+## 2026-11-17 / 完整自动同步职责候选
+
+- 3f34b5b将AutoSyncCoordinator的job/epoch/wake/退避和AccountSyncCycle单轮IO从前台账号控制器拆离，仍共享唯一账号Worker与operations Mutex。工作会话按磁盘重读，refresh先save，runner根钥独立；停止只关背景资源，invalidate关前后台。状态映射、pending失败保留、reset/reauth/cloudPending终止门禁保持。
+- Scheduler首错5秒/failed+wake漏推进与原行为不等价，两项负例先失败后恢复10秒首错；terminal failure停止时仍记失败、回调重入不得提前capture各加稳定失败回归并修复。Coordinator8/Cycle3/Scheduler4新定向覆盖；原不足的Unconfined顺序测试及中间缺类型编译失败日志保留，不扩大解释。
+- 最终App debug/release各104UT全过，Debug/androidTest/harnessclasspath成功3m1s、132任务13执行；工程264项263过/1权限skip、仓库/actionlint静态过。当前不是新R8包验收，独立窗口已授权串行auto-sync/account-ui/architecture/lock-sync真实后端与系统PIN回归，结果尚未闭合；见自动同步治理专项。

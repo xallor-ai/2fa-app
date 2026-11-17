@@ -4,7 +4,9 @@
 
 现有治理仍在执行，唯一跟踪表为[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)，本轮问题与独立验证见[续审](reviews/2026-11-17-governance-followup.md)。保留E2EE；新Web/macOS/鸿蒙/小程序客户端按用户决定延后。
 
-- 16b8672已实施typed导航，33dc541已抽AutoSync纯策略；完整IO/任务生命周期分离仍待做。
+最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。独立窗口真实后端/账号冷进程/保存故障/系统PIN同步验收在执行，尚未标记本项完成；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
+
+- 16b8672已实施typed导航；33dc541的纯策略抽取是历史阶段，3f34b5b实现完整IO/任务生命周期拆分后的验收状态见上。
 - aa0d826/0c730c7修复reader关闭和发布门禁并修正测试发现签名，822f1cf补齐wire安全整数后继，68247fe改活跃路径lease锁。独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过。
 - 896de5b抽出Import/Backup材料协调器和launchOwned启动前取消清理。主线程App debug/release各92项UT通过，Debug及androidTest构建成功；4核心模块现存XML164项全通过，部分任务复用up-to-date，不能称164项本轮全新执行。JVM发现门禁316注解方法无非法签名，仅代表形状检查。
 - 新APK独立API30 local18、architecture3、key-recovery3共24项通过，包括导入/SAF备份、长URI/同步故障、设备钥丢失后的新Keystore与不同进程PIN恢复；三轮系统健康/进程树/宿主前后/私有ADB清理均通过。绑定ec2d7a90产品/3c097a96测试包，不继承下方旧R8设备范围。完整后台同步拆分和测试资源工具统一仍继续，真机/高OS/公网/远端CI保持未验收。

@@ -2,6 +2,8 @@
 
 本审计把目标拆成可验证交付物，保留范围边界。它不是“全目标已完成”声明；当前 Goal 继续 active。
 
+最新自动同步候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立真实后端/账号冷进程/保存故障/系统锁同步验收正在执行，未以旧结果继承通过；[专项](reviews/2026-11-17-auto-sync-governance.md)负责记录该候选。下表设备结果仍属于各自注明的历史候选。
+
 | 要求 | 当前状态 | 证据/限制 |
 |---|---|---|
 | Android 应用结构、加密保险库、OTP、URI/二维码、分组、应用锁、备份 | 已实现；API30限定回归通过 | `docs/current-state.md`、API30 local/about/groups/release-lock/release-backup 证据；真机、高 OS 未完成 |
