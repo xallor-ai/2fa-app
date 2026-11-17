@@ -12,6 +12,7 @@ import time
 from android_credentials import TestCredentialLease
 from android_backend_fixture import BackendFixture
 from android_profile_lock import verify_profile_lock,remove_profile_fixture
+from android_test_resources import Device
 
 ROOT=Path(__file__).resolve().parents[1];PACKAGE='com.xallor.app.debug'
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
@@ -35,6 +36,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);args=p.parse_args();assert re.fullmatch('emulator-[0-9]+',args.serial)
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=True);assert not any(out.iterdir())
     adb=shutil.which('adb');assert adb
+    scoped=Device(adb,args.serial)
     def run(*items,timeout=60,check=True,payload=None):
         r=subprocess.run([adb,'-s',args.serial,*map(str,items)],input=payload,capture_output=True,timeout=timeout,creationflags=FLAGS)
         if check and r.returncode:raise RuntimeError('ADB operation failed')
@@ -72,8 +74,8 @@ def main():
         for a in apks:assert 'Success' in text('install','-r',a,timeout=120)
         assert 'Success' in text('shell','pm','clear',PACKAGE)
         for port in {fixture['port'],fixture['heldHeadPort'],fixture['controlPort']}:
-            assert isinstance(port,int) and 0<port<65536 and f'tcp:{port}' not in text('reverse','--list')
-            run('reverse',f'tcp:{port}',f'tcp:{port}');reverses.append(port)
+            assert isinstance(port,int) and 0<port<65536
+            scoped.ensure_reverse(port,port);reverses.append(port)
         run('shell','run-as',PACKAGE,'mkdir','-p','files/test-evidence')
         input_attempted=True;push('files/account-http-input.json',json.dumps(fixture).encode())
         paths=[]
@@ -126,9 +128,8 @@ def main():
             try:
                 if run('shell','run-as',PACKAGE,'kill','-0',str(helper_ready['pid']),check=False).returncode==0:errors.append('file gate device PID still live')
             except Exception as e:errors.append('file gate probe: '+type(e).__name__)
-        for port in reverses:
-            try:run('reverse','--remove',f'tcp:{port}')
-            except Exception as e:errors.append('reverse: '+type(e).__name__)
+        try:scoped.remove_reverse()
+        except Exception as e:errors.append('reverse: '+type(e).__name__)
         try:lease.restore()
         except Exception as e:errors.append('PIN: '+type(e).__name__)
         backend.close(errors)

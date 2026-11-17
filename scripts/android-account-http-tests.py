@@ -39,6 +39,7 @@ def main():
     adb = shutil.which('adb')
     java = Path(os.environ['JAVA_HOME']) / 'bin' / ('java.exe' if os.name == 'nt' else 'java')
     assert adb and java.is_file(), 'Load scripts/dev.ps1 or configure Android/JDK tools'
+    scoped = Device(adb, args.serial)
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     runtime = output / f'runtime-{time.time_ns()}'
     runtime.mkdir()
@@ -106,8 +107,7 @@ def main():
             assert isinstance(port, int) and 0 < port < 65536
             for forwarded in [port, fixture['controlPort']] + ([fixture['heldHeadPort']] if args.lock_sync or args.cloud_key_recovery else []):
                 assert isinstance(forwarded, int) and 0 < forwarded < 65536
-                assert f'tcp:{forwarded}' not in run('reverse', '--list'), 'Do not replace an existing reverse mapping'
-                run('reverse', f'tcp:{forwarded}', f'tcp:{forwarded}'); created_reverse.append(forwarded)
+                scoped.ensure_reverse(forwarded, forwarded); created_reverse.append(forwarded)
             if internal_files: run('shell', 'run-as', PACKAGE, 'mkdir', '-p', fixture_root)
             else: run('shell', 'mkdir', '-p', fixture_root)
             run('push', str(runtime / 'input.json'), remote)
@@ -273,8 +273,7 @@ def main():
                         process.kill(); process.wait(timeout=10)
             finally:
                 try:
-                    for forwarded in created_reverse:
-                        run('reverse', '--remove', f'tcp:{forwarded}')
+                    scoped.remove_reverse()
                 finally:
                     try:
                         if internal_files: run('shell', 'run-as', PACKAGE, 'rm', '-f', remote)
