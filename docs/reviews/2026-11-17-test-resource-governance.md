@@ -8,7 +8,7 @@
 - `OwnedEmulator` 保留 `OwnedProcessTree` 的出生时间/观察子树语义；tracker 构造失败只停止原始Popen句柄并返回 stopped=false，绝不宣称未知子进程已清理。它尚未接入所有旧 runner，原有 `android_emulator_tests.py` 的 hostBefore/hostAfter、await_host_clear、诊断和收尾门禁仍是完整参考。
 - 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
 - `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
-- `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，保留业务阶段/双设备流程，设备 receipt 同时保存原业务清理与出生时间观察结果；其旧测试夹具在未启动场景继续保留原失败语义。
+- `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
 
 ## 证据与边界
 

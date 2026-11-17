@@ -19,7 +19,7 @@ import time
 import urllib.request
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
-from android_test_resources import OwnedEmulator
+from android_test_resources import Device as ScopedDevice, OwnedEmulator
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE='com.xallor.app.debug'
@@ -66,6 +66,7 @@ class Device:
         self.serial=f'emulator-{port}';self.output=output;output.mkdir()
         self.process=None;self.worker=None;self.logs=[];self.owned=False;self.reverses=[]
         self.emulator_owner=None
+        self.scoped=ScopedDevice(adb,self.serial)
         self.receipt=dict(passed=False,avd=name,serial=self.serial,requestedMemoryMiB=memory,cores=4)
 
     def run(self,*args,**kw):return command(self.adb,'-s',self.serial,*args,**kw)
@@ -102,10 +103,19 @@ class Device:
 
     def push(self,remote,data):
         assert re.fullmatch(r'files/[A-Za-z0-9/_.-]+',remote) and '..' not in remote.split('/')
+        if self.emulator_owner is not None:
+            self.scoped.write_private(PACKAGE,remote,data,timeout=30)
+            return
         self.run('shell','-T',f"run-as {PACKAGE} sh -c 'base64 -d > {remote}'",input=base64.b64encode(data),timeout=30)
         assert self.text('shell','-T','run-as',PACKAGE,'sha256sum',remote).split()[0]==hashlib.sha256(data).hexdigest()
 
     def pull(self,remote,target,timeout=60):
+        if self.emulator_owner is not None:
+            data=self.scoped.read_private(PACKAGE,remote,timeout=timeout)
+            if target.suffix=='.png':assert data.startswith(b'\x89PNG\r\n\x1a\n')
+            digest=hashlib.sha256(data).hexdigest()
+            target.write_bytes(data);target.with_name(target.name+'.sha256').write_text(digest+'\n',encoding='ascii')
+            return data
         data=base64.b64decode(b''.join(self.run('shell','-T','run-as',PACKAGE,'base64',remote,timeout=timeout).stdout.split()),validate=True)
         digest=self.text('shell','-T','run-as',PACKAGE,'sha256sum',remote,timeout=timeout).split()[0]
         assert digest==hashlib.sha256(data).hexdigest()
@@ -120,7 +130,7 @@ class Device:
         self.text('shell','run-as',PACKAGE,'mkdir','-p','files/test-evidence')
         for port in {fixture['port'],fixture['controlPort']}:
             assert f'tcp:{port}' not in self.text('reverse','--list')
-            self.text('reverse',f'tcp:{port}',f'tcp:{port}');self.reverses.append(port)
+            self.scoped.ensure_reverse(port,port);self.reverses.append(port)
         self.push('files/account-http-input.json',json.dumps(fixture).encode())
         log=(self.output/'instrumentation.log').open('w',encoding='utf-8');self.logs.append(log)
         self.worker=subprocess.Popen([self.adb,'-s',self.serial,'shell','am','instrument','-w','-r',
@@ -182,7 +192,7 @@ class Device:
                         except Exception as e:collection.append(name+': '+type(e).__name__)
                     self.receipt['failureCollectionErrors']=collection
                 for port in self.reverses:
-                    try:self.text('reverse','--remove',f'tcp:{port}')
+                    try:self.scoped.remove_reverse()
                     except Exception as e:errors.append('reverse '+type(e).__name__)
                 try:
                     mapping=self.text('reverse','--list')
