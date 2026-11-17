@@ -13,7 +13,7 @@
 
 ## 第二阶段：Android职责与工具整合
 
-- [ ] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效。
+- [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。AccountController/Import/Backup等生命周期拆分仍后续。
 - [ ] AccountController前台账号操作与AutoSyncScheduler分离；统一拥有者、可取消call、单飞refresh和错误策略。
 - [ ] VaultViewModel抽取Import与BackupRecovery协调器，仍由一个解锁会话持有密钥/文档，禁止跨协调器泄漏借用句柄。
 - [ ] 普通模块OwnedEmulator/Device/BackendFixture供多端设备场景调用；迁移并发/双AVD/中断测试的不同收尾实现，保留文本/二进制传输和hash检查。

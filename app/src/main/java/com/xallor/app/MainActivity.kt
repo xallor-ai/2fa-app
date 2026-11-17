@@ -178,14 +178,14 @@ class MainActivity : ComponentActivity() {
         val ui by model.state.collectAsStateWithLifecycle()
         val accountUi by model.accounts.state.collectAsStateWithLifecycle()
         val recoveryUi by model.cloudRecovery.state.collectAsStateWithLifecycle()
-        var page by remember { mutableStateOf("home") }
+        var page by remember { mutableStateOf(AppRoute.Home) }
         var detailId by remember { mutableStateOf("") }
         var query by remember { mutableStateOf("") }
         var group by remember { mutableStateOf("all") }
         var addMenu by remember { mutableStateOf(false) }
         var transfer by remember { mutableStateOf<String?>(null) }
         var editGroupId by remember { mutableStateOf<String?>(null) }
-        var groupsFrom by remember { mutableStateOf("home") }
+        var groupsFrom by remember { mutableStateOf(AppRoute.Home) }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         var copyNoticeJob by remember { mutableStateOf<Job?>(null) }
@@ -198,18 +198,18 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(ui.locked) { if (ui.locked) {
             copyNoticeJob?.cancel(); copyNoticeJob = null
             snackbar.currentSnackbarData?.dismiss()
-            transfer = null; page = "home"; addMenu = false
+            transfer = null; page = AppRoute.Home; addMenu = false
         } }
         LaunchedEffect(ui.groups) {
             if (group !in listOf("all", "ungrouped") && ui.groups.none { it.id == group }) group = "all"
         }
         LaunchedEffect(ui.locked, ui.documentAction) {
-            if (!ui.locked && ui.documentAction != null) { page = ui.documentAction!!; model.consumeDocumentAction() }
+            if (!ui.locked && ui.documentAction != null) { page = AppRoute.fromKey(ui.documentAction!!); model.consumeDocumentAction() }
         }
-        LaunchedEffect(ui.importRows) { if (ui.importRows != null && page == "scan") page = "importReview" }
+        LaunchedEffect(ui.importRows) { if (ui.importRows != null && page == AppRoute.Scan) page = AppRoute.ImportReview }
         LaunchedEffect(ui.undoOperation, page, ui.locked) {
             val operation = ui.undoOperation
-            if (!ui.locked && page == "home" && operation != null) {
+            if (!ui.locked && page == AppRoute.Home && operation != null) {
                 // Informational copies must never queue ahead of a time-limited undo action.
                 copyNoticeJob?.cancel(); copyNoticeJob = null
                 snackbar.currentSnackbarData?.dismiss()
@@ -221,24 +221,17 @@ class MainActivity : ComponentActivity() {
                 } finally { snackbar.currentSnackbarData?.dismiss() }
             }
         }
-        BackHandler(page != "home") {
-            if (page == "account") model.accounts.cancel()
-            if (page == "restore") model.cancelRestore()
-            if (page in listOf("scan", "importReview")) model.cancelImport()
-            page = when (page) {
-                "groups" -> groupsFrom
-                "groupEdit" -> "groups"
-                "groupDelete" -> "groupEdit"
-                "about", "backup", "restore", "migrate", "account" -> "settings"
-                "scan", "importReview" -> if (ui.importGoogle) "migrate" else "home"
-                else -> "home"
-            }
+        BackHandler(page != AppRoute.Home) {
+            if (page == AppRoute.Account) model.accounts.cancel()
+            if (page == AppRoute.Restore) model.cancelRestore()
+            if (page in listOf(AppRoute.Scan, AppRoute.ImportReview)) model.cancelImport()
+            page = page.back(groupsFrom, ui.importGoogle)
         }
         BackHandler(ui.recoveringKey) { model.leaveKeyRecovery() }
 
-        fun open(target: String) { model.unlock(this@MainActivity) { if (target == "groups") groupsFrom = page; page = target } }
+        fun open(target: String) { model.unlock(this@MainActivity) { val route=AppRoute.fromKey(target); if (route == AppRoute.Groups) groupsFrom = page; page = route } }
         fun delete(id: String) {
-            model.delete(id) { page = "home" }
+            model.delete(id) { page = AppRoute.Home }
         }
 
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -273,7 +266,7 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick = model::beginKeyRecovery, enabled = !ui.busy) { Text("从备份恢复") }
                         }
                     }
-                } else when (page) {
+                } else when (page.key) {
                     "home" -> Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(painterResource(R.drawable.ic_xallor), null, Modifier.size(30.dp))
@@ -283,7 +276,7 @@ class MainActivity : ComponentActivity() {
                                 IconButton(onClick = { addMenu = true }) { Icon(Icons.Outlined.Add, "添加令牌") }
                                 DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
                                     DropdownMenuItem(text = { Text("扫码") }, leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null) }, onClick = {
-                                        addMenu = false; model.unlock(this@MainActivity) { model.beginImport(false); page = "scan" }
+                                        addMenu = false; model.unlock(this@MainActivity) { model.beginImport(false); page = AppRoute.Scan }
                                     })
                                     DropdownMenuItem(text = { Text("手动输入") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { addMenu = false; open("add") })
                                     DropdownMenuItem(text = { Text("粘贴 URI") }, leadingIcon = { Icon(Icons.Outlined.Link, null) }, onClick = { addMenu = false; open("uri") })
@@ -319,7 +312,7 @@ class MainActivity : ComponentActivity() {
                             // ticks and vault refreshes keep the current list/scroll state.
                             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(filtered, key = { it.id }) { token ->
-                                    TokenCard(token, edit = { detailId = token.id; page = "detail" }, remove = { delete(token.id) }, copy = {
+                                    TokenCard(token, edit = { detailId = token.id; page = AppRoute.Detail }, remove = { delete(token.id) }, copy = {
                                         model.codeForCopy(token.id)?.let { current ->
                                             if(!copyText(current)) return@let
                                             copyNoticeJob?.cancel(); copyNoticeJob = null
@@ -333,20 +326,20 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     "add", "uri" -> Column(Modifier.fillMaxSize()) {
-                        PageHeader("添加令牌", back = { page = "home" })
-                        AddTokenForm(page == "uri",ui.busy,
-                            saveUri={uri->model.add(uri) {page="home"}},
+                        PageHeader("添加令牌", back = { page = AppRoute.Home })
+                        AddTokenForm(page == AppRoute.Uri,ui.busy,
+                            saveUri={uri->model.add(uri) {page = AppRoute.Home}},
                             saveManual={issuer,account,secret,algorithm,digits,period,iconId->
-                                model.addManual(issuer,account,secret,algorithm,digits,period,iconId) {page="home"}
+                                model.addManual(issuer,account,secret,algorithm,digits,period,iconId) {page = AppRoute.Home}
                             })
                     }
                     "detail" -> {
                         val token = model.token(detailId)
                         if (token == null) {
-                            PageHeader("账号已不存在", back = { page = "home" })
+                            PageHeader("账号已不存在", back = { page = AppRoute.Home })
                             Text("该令牌已被删除或同步移除", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else Detail(token, model.displayAccount(detailId) ?: token.displayAccount, ui.groups, ui.busy, { page = "home" }, { transfer = model.uri(detailId) },
-                            { issuer, alias, groupId, iconId -> model.edit(detailId, issuer, alias, groupId, iconId) { page = "home" } }, { delete(detailId) })
+                        } else Detail(token, model.displayAccount(detailId) ?: token.displayAccount, ui.groups, ui.busy, { page = AppRoute.Home }, { transfer = model.uri(detailId) },
+                            { issuer, alias, groupId, iconId -> model.edit(detailId, issuer, alias, groupId, iconId) { page = AppRoute.Home } }, { delete(detailId) })
                     }
                     "settings" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 100.dp)) {
                         PageHeader("设置")
@@ -365,48 +358,48 @@ class MainActivity : ComponentActivity() {
                                 Switch(ui.appLock, { model.setLock(this@MainActivity, it) }, enabled = !ui.busy, modifier = Modifier.semantics { contentDescription = "应用锁" })
                             }
                         }
-                        Section("关于应用") { SettingRow("Xallor 2FA", { page = "about" }) }
+                        Section("关于应用") { SettingRow("Xallor 2FA", { page = AppRoute.About }) }
                     }
-                    "account" -> AccountScreen(model.accounts,accountUi,{ model.accounts.leaveScreen(); page="settings" },::copyText)
-                    "migrate" -> MigrationIntro(back = { model.cancelImport(); page = "settings" }, start = { model.beginImport(true); page = "scan" })
+                    "account" -> AccountScreen(model.accounts,accountUi,{ model.accounts.leaveScreen(); page = AppRoute.Settings },::copyText)
+                    "migrate" -> MigrationIntro(back = { model.cancelImport(); page = AppRoute.Settings }, start = { model.beginImport(true); page = AppRoute.Scan })
                     "scan" -> ScanScreen(ui.importGoogle, ui.importReceived, ui.importExpected, ui.busy || ui.error != null, ::requestCameraPermission,
-                        back = { model.cancelImport(); page = if (ui.importGoogle) "migrate" else "home" },
-                        manual = { model.cancelImport(); page = "add" }, scanned = { model.acceptScan(it, ui.importGeneration) })
+                        back = { model.cancelImport(); page = if (ui.importGoogle) AppRoute.Migrate else AppRoute.Home },
+                        manual = { model.cancelImport(); page = AppRoute.Add }, scanned = { model.acceptScan(it, ui.importGeneration) })
                     "importReview" -> ImportReviewScreen(ui.importRows.orEmpty(), ui.importSkipReasons, ui.busy,
-                        back = { model.cancelImport(); page = if (ui.importGoogle) "migrate" else "home" },
-                        confirm = { model.confirmImport(it) { page = "home" } })
+                        back = { model.cancelImport(); page = if (ui.importGoogle) AppRoute.Migrate else AppRoute.Home },
+                        confirm = { model.confirmImport(it) { page = AppRoute.Home } })
                     "groups" -> GroupListScreen(ui.groups, ui.tokens.groupingBy { it.groupId }.eachCount(), ui.busy,
-                        back = { page = groupsFrom }, create = { editGroupId = null; page = "groupEdit" }, edit = { editGroupId = it; page = "groupEdit" })
+                        back = { page = groupsFrom }, create = { editGroupId = null; page = AppRoute.GroupEdit }, edit = { editGroupId = it; page = AppRoute.GroupEdit })
                     "groupEdit" -> GroupEditorScreen(ui.groups.find { it.id == editGroupId }, ui.groups, ui.busy,
-                        back = { page = "groups" }, save = { name -> model.saveGroup(editGroupId, name) { page = "groups" } }, delete = { page = "groupDelete" })
+                        back = { page = AppRoute.Groups }, save = { name -> model.saveGroup(editGroupId, name) { page = AppRoute.Groups } }, delete = { page = AppRoute.GroupDelete })
                     "groupDelete" -> {
                         val selected = ui.groups.find { it.id == editGroupId }
                         if (selected == null) {
-                            PageHeader("分组已不存在", back = { page = "groups" })
+                            PageHeader("分组已不存在", back = { page = AppRoute.Groups })
                             Text("该分组已被删除或同步移除", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else GroupDeleteScreen(selected, ui.tokens.count { it.groupId == selected.id }, ui.busy,
-                            back = { page = "groupEdit" }, delete = { model.deleteGroup(selected.id) { editGroupId = null; page = "groups" } })
+                            back = { page = AppRoute.GroupEdit }, delete = { model.deleteGroup(selected.id) { editGroupId = null; page = AppRoute.Groups } })
                     }
-                    "backup" -> BackupExportScreen(ui.busy, { page = "settings" }) { password ->
+                    "backup" -> BackupExportScreen(ui.busy, { page = AppRoute.Settings }) { password ->
                         model.prepareBackup(this@MainActivity, password) {
                             runCatching { createBackup.launch("Xallor-${java.time.LocalDate.now()}-${UUID.randomUUID().toString().take(8)}.xallor") }
                                 .onFailure { model.finishBackup(null); model.error("无法打开系统文件选择器") }
                         }
                     }
                     "restore" -> BackupRestoreScreen(ui.restoreFileSelected, ui.restoreRows, ui.busy,
-                        back = { model.cancelRestore(); page = "settings" },
+                        back = { model.cancelRestore(); page = AppRoute.Settings },
                         choose = { runCatching { chooseBackup.launch(arrayOf("application/octet-stream", "application/*")) }.onFailure { model.error("无法打开系统文件选择器") } },
                         decrypt = model::decryptRestore,
-                        restore = { selected -> model.confirmRestore(selected) { page = "home" } })
-                    "about" -> com.xallor.app.about.AboutScreen(this@MainActivity) { page = "settings" }
+                        restore = { selected -> model.confirmRestore(selected) { page = AppRoute.Home } })
+                    "about" -> com.xallor.app.about.AboutScreen(this@MainActivity) { page = AppRoute.Settings }
                 }
-                if (!ui.locked && page in listOf("home", "settings")) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), shape = RoundedCornerShape(40.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                if (!ui.locked && page.key in listOf(AppRoute.Home.key, AppRoute.Settings.key)) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), shape = RoundedCornerShape(40.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
-                        NavButton("令牌", Icons.Outlined.Key, page == "home") { page = "home" }
-                        NavButton("设置", Icons.Outlined.Settings, page == "settings") { page = "settings" }
+                        NavButton("令牌", Icons.Outlined.Key, page == AppRoute.Home) { page = AppRoute.Home }
+                        NavButton("设置", Icons.Outlined.Settings, page == AppRoute.Settings) { page = AppRoute.Settings }
                     }
                 }
-                if (!ui.locked && page == "home") {
+                if (!ui.locked && page == AppRoute.Home) {
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp, start = 16.dp, end = 16.dp))
                 }
                 if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
