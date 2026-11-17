@@ -303,10 +303,10 @@ def main():
                     a.signal('resolve');b.signal('merged')
                     merged_a=a.wait('merged');merged_b=b.wait('merged')
                     assert merged_a['rows']==merged_b['rows'] and len(merged_a['rows'])==3
-                    b.text('reverse','--remove',f'tcp:{fixture["port"]}')
+                    b.scoped.remove_reverse()
                     b.signal('offline-edit');offline=b.wait('offline-edited');assert offline['syncStatus']=='error'
                     a.signal('delete');deleted=a.wait('deleted');assert len(deleted['rows'])==2
-                    b.text('reverse',f'tcp:{fixture["port"]}',f'tcp:{fixture["port"]}')
+                    b.scoped.ensure_reverse(fixture['port'], fixture['port'])
                     b.signal('reconnect');final_b=b.wait('final');a.signal('finish');final_a=a.wait('final')
                     assert final_a['rows']==final_b['rows'] and len(final_a['rows'])==3
                     assert final_a['fields']==final_b['fields']
