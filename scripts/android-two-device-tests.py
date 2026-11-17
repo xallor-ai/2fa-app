@@ -16,6 +16,7 @@ import subprocess
 import time
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
+from android_test_resources import Device as ScopedDevice, OwnedEmulator
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xallor.app.debug'
@@ -108,6 +109,7 @@ def run_suite(args, adb, emulator, java, flags, output):
                 phase_dir = output / phase; phase_dir.mkdir(exist_ok=True)
                 print(f'Starting {phase}: {name} ({serial})', flush=True)
                 emulator_process = None; reverses = []; removed = False; owned_transport = False
+                emulator_owner = None; scoped_device = ScopedDevice(adb, serial)
                 phase_started = time.monotonic()
                 phase_receipt = dict(passed=False, device=device, phase=phase, avd=name, serial=serial)
                 remote = 'files/account-http-input.json'
@@ -117,6 +119,16 @@ def run_suite(args, adb, emulator, java, flags, output):
                     remote_path = str(destination if direction == 'push' else source)
                     assert remote_path.startswith('files/') and '..' not in remote_path.split('/')
                     assert re.fullmatch(r'[A-Za-z0-9/_.-]+', remote_path)
+                    if emulator_owner is not None:
+                        if direction == 'push':
+                            scoped_device.write_private(PACKAGE, remote_path, Path(source).read_bytes(), timeout=30)
+                        else:
+                            data = scoped_device.read_private(PACKAGE, remote_path, timeout=30)
+                            target = Path(destination)
+                            if target.suffix == '.png': assert data.startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid PNG artifact'
+                            target.write_bytes(data)
+                            target.with_name(target.name+'.sha256').write_text(hashlib.sha256(data).hexdigest()+'\n', encoding='ascii')
+                        return
                     if direction == 'push':
                         data = Path(source).read_bytes()
                         sent = subprocess.run([adb, '-s', serial, 'shell', '-T',
@@ -157,11 +169,12 @@ def run_suite(args, adb, emulator, java, flags, output):
                         except Exception as error: (phase_dir/(filename+'.error')).write_text(type(error).__name__, encoding='utf-8')
                 with (phase_dir / 'emulator.log').open('w', encoding='utf-8') as emulator_log:
                     try:
-                        emulator_process = subprocess.Popen([str(emulator), '-avd', name, '-port', str(port),
+                        emulator_owner = OwnedEmulator()
+                        emulator_owner.start([str(emulator), '-avd', name, '-port', str(port),
                             '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', args.gpu,
                             '-memory', str(args.memory), '-cores', '4', '-skin', '540x1200'] +
-                            (['-feature', '-Vulkan'] if args.disable_vulkan else []),
-                            stdout=emulator_log, stderr=subprocess.STDOUT, creationflags=flags)
+                            (['-feature', '-Vulkan'] if args.disable_vulkan else []), emulator_log, flags)
+                        emulator_process = emulator_owner.process
                         with (phase_dir/'boot-observations.log').open('w', encoding='utf-8') as observations:
                             wait_for_boot(emulator_process,
                                 lambda timeout: run('shell', 'getprop', 'sys.boot_completed', timeout=timeout, check=False),
@@ -193,7 +206,7 @@ def run_suite(args, adb, emulator, java, flags, output):
                             assert 'Success' in run('shell', 'pm', 'clear', PACKAGE)
                         for service_port in (fixture['port'], fixture['controlPort']):
                             assert f'tcp:{service_port}' not in run('reverse', '--list')
-                            run('reverse', f'tcp:{service_port}', f'tcp:{service_port}'); reverses.append(service_port)
+                            scoped_device.ensure_reverse(service_port, service_port); reverses.append(service_port)
                         payload = dict(fixture)
                         if 'seed' in results: payload['ids'] = results['seed']['ids']
                         if device in wrapped_keys: payload['previousEnvelope'] = wrapped_keys[device]
@@ -247,9 +260,8 @@ def run_suite(args, adb, emulator, java, flags, output):
                                         phase_receipt['systemHealthPassed'] = not bool(re.search(r'\bam_(anr|crash)\s*:', final_events))
                                     except Exception as error:
                                         cleanup_errors.append(f'Final health: {type(error).__name__}: {error}')
-                                    for service_port in reverses:
-                                        try: run('reverse', '--remove', f'tcp:{service_port}', timeout=15)
-                                        except Exception as error: cleanup_errors.append(f'Reverse removal: {type(error).__name__}: {error}')
+                                    try: scoped_device.remove_reverse()
+                                    except Exception as error: cleanup_errors.append(f'Reverse removal: {type(error).__name__}: {error}')
                                     try:
                                         mappings = run('reverse', '--list', timeout=15)
                                         removed = all(f'tcp:{p}' not in mappings for p in reverses)
@@ -260,6 +272,8 @@ def run_suite(args, adb, emulator, java, flags, output):
                                         except Exception as error: cleanup_errors.append(f'Fixture removal: {type(error).__name__}: {error}')
                                     try: run('emu', 'kill', timeout=15)
                                     except Exception as error: cleanup_errors.append(f'Emulator shutdown: {type(error).__name__}: {error}')
+                                    if emulator_owner is not None:
+                                        phase_receipt['emulatorResourceReceipt'] = emulator_owner.close()
                                     if cleanup_errors: phase_receipt['cleanupError'] = '; '.join(cleanup_errors)
                             except Exception as error:
                                 phase_receipt['cleanupError'] = f'{type(error).__name__}: {error}'

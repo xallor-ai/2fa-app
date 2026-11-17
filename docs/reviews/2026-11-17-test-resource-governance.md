@@ -9,6 +9,7 @@
 - 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
 - `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
 - `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
+- `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；本轮只完成脚本编译/离线工具测试，真实双AVD仍须独立执行。
 
 ## 证据与边界
 

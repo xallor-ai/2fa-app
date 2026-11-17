@@ -16,7 +16,7 @@
 - [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。
 - [x] 3f34b5b已完成AccountController前台账号操作、AutoSyncCoordinator生命周期与AccountSyncCycle单轮IO分离，共用账号Worker/Mutex/刷新落盘；App双变体各104项及构建通过。be4334b独立API30 auto-sync/account-ui/architecture/lock-sync共12项通过，真实后端/冷进程/系统PIN/OwnedProcessTree/host与ADB收尾有receipt绑定。仅限Debug/API30/公开fixture，不扩大为release/真机/高OS/公网。
 - [x] VaultViewModel的Import/Backup材料协调器由896de5b抽出，11项定向UT（Import5/Backup3/OwnedWork3）、App双变体各92项通过；独立API30 local18、architecture3、key-recovery3及全收尾通过。解锁会话唯一持有主保险库/设备密钥及原子激活，平台认证/SAF效果不移入材料协调器。限定为Debug/API30/公开夹具，不扩大为云账号恢复、物理相机、高OS或真机验收。
-- [ ] 测试资源治理分阶段进行：be4334b抽受限Device/OwnedEmulator并迁移账号auto fixture，d65f3d0补BackendFixture receipt，026e07d将并发模拟器接OwnedEmulator，后续又接入共享Device的binary/hash/reverse路径；独立离线工具UT20过。旧auto01外部目录拒绝保留。双AVD、同步强杀、恢复强杀脚本及ReverseLease全量迁移仍未完成，需保留多设备host聚合、出生时间收尾、后端凭据清理范围后再勾选。
+- [ ] 测试资源治理分阶段进行：be4334b抽受限Device/OwnedEmulator并迁移账号auto fixture，d65f3d0补BackendFixture receipt，026e07d将并发模拟器接OwnedEmulator/共享Device，当前又将双设备 phase 接入同一生命周期和传输层；独立离线工具UT20过、双设备脚本py_compile通过。旧auto01外部目录拒绝保留。同步强杀、恢复强杀脚本及双AVD真实回归/ReverseLease全量验收仍未完成，需保留多设备host聚合、出生时间收尾、后端凭据清理范围后再勾选。
 
 ## 第三阶段：多端协议与客户端SDK
 
