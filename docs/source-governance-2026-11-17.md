@@ -2,7 +2,7 @@
 
 本检查点的产品源码基线为896de5b（Import/Backup材料、任务启动前取消、reader/协议/文件锁治理均已包含），最终文档提交及逐文件SHA以外部归档清单为准。它不是整个治理Goal完成声明，也不覆盖后续后台同步/测试工具重构。
 
-自动同步与账号测试资源治理继续推进到 `f46962d`：be4334b 的内部fixture/hash传输、四轮独立API30账号验收及其证据已写入文档；并发/双设备/崩溃恢复脚本的全量公共资源迁移仍未完成。
+自动同步与账号测试资源治理继续推进到 `9066524`：be4334b 的内部fixture/hash传输、四轮独立API30账号验收及其证据已写入文档；d65f3d0补BackendFixture receipt与错误分层；并发/双设备/崩溃恢复脚本的全量公共资源迁移仍未完成。
 
 - 归档：`evidence/local/source/xallor-source-2026-11-17-governance-ownership.zip`。
 - 清单：同名 `.json`，记录sourceCommit、逐包摘要、文件数及 `wholeGoalComplete=false`；ZIP内SOURCE-PACKAGE.json列出逐文件SHA。
