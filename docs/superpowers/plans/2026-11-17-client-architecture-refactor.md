@@ -20,6 +20,8 @@
 
 ## 第三阶段：多端协议与客户端SDK
 
+- [x] 第一小步：增加只读 `CloudVaultReader` JVM参考实现和 `client-sdk-contract.md`，证明网页/桌面客户端可以在本地解密整库快照并计算OTP，同时没有authorize/PUT/clear能力；互操作、浏览器和其他平台仍未实现。
+
 - [ ] 固定wire/E2EE schema和JS数值范围策略、版本兼容、严格UTF8/Base64URL/AAD拒绝向量，不静默改变v1格式。
 - [ ] 常规加密云读取从恢复预览流程分离；SDK暴露authenticate/unlock/list/observeCode/sync/lock能力，各平台UI独立。
 - [ ] Crypto/Storage/SessionStore/KeyProtection/Transport/Clock平台端口由实际Android与独立Web客户端消费，避免只有接口没有实现。

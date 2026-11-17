@@ -87,6 +87,16 @@ class CloudRecoveryClientTest {
         }
     }
 
+    @Test fun `read only cloud reader decrypts a stable snapshot without write or authorize calls`() = Fixture().use { f ->
+        CloudVaultReader(f.endpoint).use { reader ->
+            reader.read(f.session, f.enrollment.vaultKey).use { snapshot ->
+                snapshot.copyDocument().use { document -> assertEquals("unit-user", document.vault.entries.single().accountLabel) }
+            }
+        }
+        assertFalse(f.requests.any { it.contains("authorize") || it.startsWith("PUT") || it.startsWith("POST /v1/sync/clear") })
+        assertEquals("CloudVaultReader([REDACTED])", CloudVaultReader(f.endpoint).also { it.close() }.toString())
+    }
+
     @Test fun `email challenge is bound expiring and separate from root decryption`() = Fixture().use { f ->
         f.client().use { client ->
             assertFailsWith<IllegalStateException> { client.loginEmail(f.info.email, "123456") }
