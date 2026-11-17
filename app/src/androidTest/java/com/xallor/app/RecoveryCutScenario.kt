@@ -110,7 +110,19 @@ internal object RecoveryCutScenario {
                 assertTrue(entered.await(3,TimeUnit.SECONDS))
                 marker("main-frozen",JSONObject().put("mainBlocked",true).put("maximumBlockMillis",12000)
                     .put("mainBlockStartedMillis",mainStarted.get()).put("mainBlockDeadlineMillis",mainStarted.get()+12000))
-                waitPlain(10000) {check(!mainTimedOut.get());!selector().same(original)}
+                try {
+                    waitPlain(10000) {check(!mainTimedOut.get());!selector().same(original)}
+                } catch (failure: Throwable) {
+                    marker("after-activation-timeout", JSONObject()
+                        .put("mainTimedOut", mainTimedOut.get())
+                        .put("selectorSameAsOriginal", selector().same(original))
+                        .put("recoveryCommitted", current.recoveryCommitted)
+                        .put("locked", current.state.value.locked)
+                        .put("busy", current.state.value.busy)
+                        .put("recoveringKey", current.state.value.recoveringKey)
+                        .put("tokenCount", current.state.value.tokens.size))
+                    throw failure
+                }
                 waitPlain(1000) {current.recoveryCommitted}
                 assertTrue(current.state.value.recoveringKey);assertTrue(current.state.value.busy)
                 assertTrue(current.state.value.locked);assertFalse(mainTimedOut.get());assertEquals(1L,releaseMain.count)
