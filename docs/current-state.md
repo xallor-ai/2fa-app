@@ -8,7 +8,7 @@
 
 双设备顺序冷启动候选已独立验证：e5f8b6d、xallor_ui_api30 + xallor_manual_api30，seed/recover/delete/verify/password五阶段5/5通过；不扩大为同时在线、在途强杀、真机、公网TLS或release。
 
-恢复强杀 backup source 的 API30 before/after 两轮也已通过，包含真实 file gate、force-stop、冷进程、SAF/Keystore、测试PIN和清理；cloud recovery、同时在线/在途强杀、高OS/真机仍未验收。
+恢复强杀 backup source 的 API30 before/after 两轮也已通过，包含真实 file gate、force-stop、冷进程、SAF/Keystore、测试PIN和清理；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵、同时在线/在途强杀、高OS/真机仍未验收。
 
 cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；cloud after、同步强杀完整矩阵和真机/高OS仍未完成。
 
