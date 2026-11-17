@@ -12,6 +12,8 @@
 
 cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；cloud after、同步强杀完整矩阵和真机/高OS仍未完成。
 
+cloud recovery after 已执行一轮但在预期 barrier 前 instrumentation 结束，receipt passed=false；清理已通过，原始失败保留，不以 before 结果覆盖。
+
 be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选auto-sync-02/account-ui-02/architecture-02/lock-sync-02共12项已由独立窗口串行通过，真实后端/冷进程/系统PIN和收尾receipt均已绑定，见自动同步治理与`independent-four-suite-summary.json`。测试资源全量迁移仍待做，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
 
 - 16b8672已实施typed导航；33dc541的纯策略抽取是历史阶段，3f34b5b实现完整IO/任务生命周期拆分后的验收状态见上。
