@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import com.xallor.app.backup.BackupDocuments
+import com.xallor.app.backup.BackupRecoveryCoordinator
 import com.xallor.app.backup.RestoreRow
 import com.xallor.backup.BackupService
 import androidx.lifecycle.AndroidViewModel
@@ -20,12 +21,14 @@ import com.xallor.app.account.CloudRecoveryController
 import com.xallor.app.account.RecoveryStep
 import com.xallor.client.CloudRecoveryClient
 import com.xallor.app.profile.ProfileFactory
+import com.xallor.app.importing.ImportCoordinator
+import com.xallor.app.importing.ImportPreview
+import com.xallor.app.lifecycle.launchOwned
 import com.xallor.importer.DuplicateDetector
 import com.xallor.importer.OtpUri
 import com.xallor.importer.ManualToken
 import com.xallor.importer.ImportException
 import com.xallor.importer.ImportError
-import com.xallor.importer.PendingImport
 import com.xallor.importer.ImportRow
 import com.xallor.importer.MigrationSkip
 import com.xallor.model.*
@@ -94,12 +97,9 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         .getOrElse { "process-${java.util.UUID.randomUUID()}" }
     private fun vaultTime() = VaultTime(System.currentTimeMillis().coerceAtLeast(0), SystemClock.elapsedRealtime(), bootId)
     private val documents = BackupDocuments(app.contentResolver)
-    private var exportBytes: ByteArray? = null
-    private var restoreBytes: ByteArray? = null
-    private var incomingRestore: VaultDocument? = null
+    private val backupRecovery = BackupRecoveryCoordinator()
     private var restoreDecryptJob: Job? = null
-    private var documentGeneration = 0L
-    private var pendingImport: PendingImport? = null
+    private val imports = ImportCoordinator()
     private val preferences = app.getSharedPreferences("preferences", 0)
 
     init {
@@ -304,49 +304,43 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     fun beginImport(google: Boolean) {
-        cancelImport()
-        if (mutable.value.locked || mutable.value.busy) return
-        pendingImport = PendingImport(google)
-        mutable.update { it.copy(importGoogle = google) }
+        if (mutable.value.locked || mutable.value.busy) { cancelImport(); return }
+        publishImport(imports.begin(google))
     }
 
     fun acceptScan(text: String, turn: Long) {
         if (turn != mutable.value.importGeneration || mutable.value.locked || mutable.value.busy) return
-        val session = pendingImport ?: return
         try {
-            session.accept(text)
-            mutable.update { it.copy(importReceived = session.received, importExpected = session.expected,
-                importRows = if (session.complete) session.rows(document?.entries.orEmpty()) else null,
-                importSkipReasons = session.skipped) }
-        } catch (_: Exception) { error(if (session.google) "二维码无效、批次不一致或超出限额，请扫描同一批导出二维码" else "这不是支持的验证器二维码，请检查网站提供的绑定码") }
+            imports.accept(text, turn, document?.entries.orEmpty())?.let(::publishImport)
+        } catch (_: Exception) { error(if (imports.preview.google) "二维码无效、批次不一致或超出限额，请扫描同一批导出二维码" else "这不是支持的验证器二维码，请检查网站提供的绑定码") }
     }
 
     fun confirmImport(selected: Set<String>, done: () -> Unit) {
-        val session = pendingImport ?: return
-        if (!session.complete || mutable.value.locked || mutable.value.busy) return
-        val allowed = mutable.value.importRows.orEmpty().filterNot { it.duplicate }.map { it.id }.toSet()
-        if (selected.isEmpty() || !allowed.containsAll(selected)) { error("请选择可导入的令牌"); return }
-        val snapshot = VaultDocument(session.copyTokens()).use(VaultCodec::encode)
-        val notifyProfile=if(session.google) null else profileHooks.prepareCommit()
-        val prefix=session.standardIssuerPrefix
+        if (imports.preview.rows == null || mutable.value.locked || mutable.value.busy) return
+        val prepared = try { imports.prepare(selected) }
+            catch (_: Exception) { error("请选择可导入的令牌"); return }
+        val notifyProfile=if(prepared.google) null else profileHooks.prepareCommit()
+        val prefix=prepared.issuerPrefix
         var addedIds=listOf<String>()
         var count = 0
         mutate(done = { cancelImport(); mutable.update { it.copy(notice = "已导入 $count 个令牌") }
             addedIds.forEach { notifyProfile?.invoke(it,prefix,System.currentTimeMillis().coerceAtLeast(0)) };done()
-        }, cleanup = { snapshot.fill(0) }) { current ->
-            VaultCodec.decode(snapshot).use { incoming ->
-                val preview = BackupService.preview(current, incoming, selected)
-                count = preview.added
-                val oldIds=current.entries.map {it.id}.toSet()
-                addedIds=preview.document.entries.filterNot {it.id in oldIds}.map {it.id}
-                preview.document
-            }
+        }, cleanup = prepared::close) { current ->
+            val preview = prepared.merge(current)
+            count = preview.added
+            val oldIds=current.entries.map {it.id}.toSet()
+            addedIds=preview.document.entries.filterNot {it.id in oldIds}.map {it.id}
+            preview.document
         }
     }
 
     fun cancelImport() {
-        pendingImport?.close(); pendingImport = null
-        mutable.update { it.copy(importGeneration = it.importGeneration + 1, importRows = null, importReceived = 0, importExpected = 0, importSkipReasons = emptyMap()) }
+        publishImport(imports.cancel())
+    }
+    private fun publishImport(preview: ImportPreview) {
+        mutable.update { it.copy(importGeneration = preview.generation, importGoogle = preview.google,
+            importRows = preview.rows, importReceived = preview.received, importExpected = preview.expected,
+            importSkipReasons = preview.skipped) }
     }
     fun uri(id: String): String? = token(id)?.let(OtpUri::export)
     fun error(message: String?) { mutable.update { it.copy(error = message) } }
@@ -374,77 +368,77 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         if (password.size !in 12..1024) { password.fill('\u0000'); error("备份密码需为 12–1024 个字符"); return }
         val turn = generation
         mutable.update { it.copy(busy = true, error = null) }
-        viewModelScope.launch {
+        viewModelScope.launchOwned({ password.fill('\u0000') }) {
+            var encrypted: ByteArray? = null
             try {
-                val encrypted = withContext(Dispatchers.Default) {
-                    try { db.readLocal().use { BackupService.export(it, password) } }
+                withContext(Dispatchers.Default) {
+                    try { encrypted = db.readLocal().use { BackupService.export(it, password) } }
                     finally { password.fill('\u0000') }
                 }
-                if (turn != generation) { encrypted.fill(0); return@launch }
-                exportBytes?.fill(0); exportBytes = encrypted
+                if (turn != generation) return@launchOwned
+                backupRecovery.stageExport(checkNotNull(encrypted))
+                encrypted = null
                 mutable.update { it.copy(busy = false) }; ready()
             } catch (_: Exception) {
                 if (turn == generation) mutable.update { it.copy(busy = false, error = "无法创建备份，原有数据保持不变") }
-            } finally { password.fill('\u0000') }
+            } finally { encrypted?.fill(0) }
         }
     }
 
     fun finishBackup(uri: Uri?) {
-        val encrypted = exportBytes.also { exportBytes = null } ?: run {
+        val encrypted = backupRecovery.takeExport() ?: run {
             if (uri != null) error("备份任务已中断，请重新导出")
             return
         }
         if (uri == null) { encrypted.fill(0); return }
-        viewModelScope.launch {
+        viewModelScope.launchOwned({ encrypted.fill(0) }) {
             try { documents.write(uri, encrypted); mutable.update { it.copy(notice = "备份已保存") } }
             catch (_: Exception) { error("备份未能完整保存，请重新导出") }
-            finally { encrypted.fill(0) }
         }
     }
 
     fun selectRestore(uri: Uri?) {
         if (uri == null) return
         cancelRestore()
-        val turn = documentGeneration
+        val turn = backupRecovery.generation
         viewModelScope.launch {
             try {
                 val bytes = documents.read(uri)
-                if (turn != documentGeneration) { bytes.fill(0); return@launch }
-                restoreBytes = bytes
+                if (!backupRecovery.acceptFile(turn, bytes)) return@launch
                 mutable.update { it.copy(restoreFileSelected = true, documentAction = "restore") }
-            } catch (_: Exception) { if (turn == documentGeneration) error("无法读取备份文件，文件可能过大或不可访问") }
+            } catch (_: Exception) { if (turn == backupRecovery.generation) error("无法读取备份文件，文件可能过大或不可访问") }
         }
     }
 
     fun decryptRestore(password: CharArray) {
         if (mutable.value.busy || (mutable.value.locked && !mutable.value.recoveringKey)) { password.fill('\u0000'); return }
-        val encrypted = restoreBytes?.copyOf() ?: run { password.fill('\u0000'); return }
+        val encrypted = backupRecovery.copyEncrypted() ?: run { password.fill('\u0000'); return }
         val turn = generation
-        val operation = documentGeneration
+        val operation = backupRecovery.generation
         mutable.update { it.copy(busy = true, error = null) }
-        restoreDecryptJob = viewModelScope.launch {
+        restoreDecryptJob = viewModelScope.launchOwned({ try { encrypted.fill(0) } finally { password.fill('\u0000') } }) {
             var decoded: VaultDocument? = null
             try {
                 // Capture ownership inside the worker so cancellation at the dispatcher boundary still closes it.
                 withContext(Dispatchers.Default) { decoded = BackupService.decrypt(encrypted, password) }
-                if (turn != generation || operation != documentGeneration) return@launch
+                if (turn != generation || operation != backupRecovery.generation) return@launchOwned
                 val current = document
-                if (current == null && !mutable.value.recoveringKey) return@launch
+                if (current == null && !mutable.value.recoveringKey) return@launchOwned
                 val restored = checkNotNull(decoded)
                 val rows = restored.entries.map { item -> RestoreRow(item.id, item.issuer, ProfileMetadata.display(restored,item),
                     current?.entries?.any { DuplicateDetector.sameCredential(it, item) } == true) }
-                incomingRestore?.close(); incomingRestore = decoded; decoded = null
+                if (!backupRecovery.acceptPreview(operation, restored)) { decoded = null; return@launchOwned }
+                decoded = null
                 mutable.update { it.copy(busy = false, restoreRows = rows) }
             } catch (_: Exception) {
-                if (turn == generation && operation == documentGeneration)
+                if (turn == generation && operation == backupRecovery.generation)
                     mutable.update { it.copy(busy = false, error = "密码错误或备份文件无效，现有令牌未改变") }
-            } finally { decoded?.close(); encrypted.fill(0); password.fill('\u0000') }
+            } finally { decoded?.close() }
         }
     }
 
     fun confirmRestore(selected: Set<String>, done: () -> Unit) {
-        val incoming = incomingRestore ?: return
-        val snapshot = VaultCodec.encode(incoming)
+        val snapshot = backupRecovery.encodePreview() ?: return
         var added = 0
         mutate(done = { cancelRestore(); mutable.update { it.copy(notice = "已恢复 $added 个令牌") }; done() }, cleanup = { snapshot.fill(0) }) { current ->
             VaultCodec.decode(snapshot).use { source ->
@@ -503,8 +497,8 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         // Check before copying plaintext or allocating a generation, including stale UI callbacks.
         refreshRecoveryProtection()
         if (mutable.value.recoveryNeedsScreenLock) return
-        val incoming = incomingRestore ?: return
-        val recovered = try { VaultDocument().use { empty -> BackupService.preview(empty, incoming, selected).document } }
+        val incoming = backupRecovery.copyPreview() ?: return
+        val recovered = try { incoming.use { source -> VaultDocument().use { empty -> BackupService.preview(empty, source, selected).document } } }
             catch (_: Exception) { error("请选择有效的恢复条目"); return }
         replaceVault(activity, recovered::close, { key, receive ->
             withContext(Dispatchers.IO) { receive(VaultReplacement.prepare(locations, recovered, key, initialSelection.getOrNull(), damagedSelection)) }
@@ -522,10 +516,10 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
     /** Both independent backup and cloud recovery use the same real device-wrapper and activation gates. */
     private fun replaceVault(activity: Activity, cleanup: () -> Unit,
         prepare: suspend (ByteArray, (VaultReplacement) -> Unit) -> Unit, done: () -> Unit) {
-        val turn = generation; val operation = documentGeneration
+        val turn = generation; val operation = backupRecovery.generation
         val cloud = mutable.value.recoveringCloud
         mutable.update { it.copy(busy = true, error = null) }
-        recoveryJob = viewModelScope.launch {
+        recoveryJob = viewModelScope.launchOwned(cleanup) {
             val key = com.xallor.crypto.Envelope.randomKey()
             var staged: VaultReplacement? = null
             var protection: DeviceVaultKey? = null
@@ -543,7 +537,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
                 val opened = deviceKeyResult(activity, wrapper) { wrapper.open(activity, mutable.value.appLock, it) }
                 try { check(java.security.MessageDigest.isEqual(key, opened)) } finally { opened.fill(0) }
                 ensureActive()
-                check(turn == generation && operation == documentGeneration)
+                check(turn == generation && operation == backupRecovery.generation)
                 withContext(Dispatchers.IO) {
                     try { candidate.commit(key, { wrapper.verifyUnchangedEnvelope() }) }
                     finally { if (candidate.committed) recoveryCommitted = true }
@@ -551,17 +545,19 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
                 if (turn == generation) done()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
-                if (turn == generation && operation == documentGeneration) {
+                if (turn == generation && operation == backupRecovery.generation) {
                     if (recoveryCommitted) done()
                     else if (failure is DeviceScreenLockRequiredException) refreshRecoveryProtection()
                     else if (cloud) cloudRecovery.submissionFailed(failure)
                     else error("恢复未完成，原有数据已保留。请重试")
                 }
             } finally {
-                staged?.close(); protection?.cancel(); key.fill(0); cleanup()
+                try { staged?.close() } finally {
+                    try { protection?.cancel() } finally { key.fill(0) }
+                }
                 if (replacement === staged) replacement = null
                 if (recoveryProtection === protection) recoveryProtection = null
-                if (turn == generation && operation == documentGeneration) {
+                if (turn == generation && operation == backupRecovery.generation) {
                     mutable.update { it.copy(busy = false) }
                     if (cloud) cloudRecovery.submissionFinished()
                 }
@@ -571,11 +567,9 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelRestore() {
         cancelRecoveryWork()
-        documentGeneration++
+        backupRecovery.cancelRestore()
         val wasDecrypting = restoreDecryptJob?.isActive == true
         restoreDecryptJob?.cancel(); restoreDecryptJob = null
-        restoreBytes?.fill(0); restoreBytes = null
-        incomingRestore?.close(); incomingRestore = null
         mutable.update { it.copy(restoreFileSelected = false, restoreRows = null, documentAction = null, busy = if (wasDecrypting) false else it.busy) }
     }
 
@@ -584,7 +578,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         if (db == null || mutable.value.busy || mutable.value.locked) { cleanup(); failure(); return }
         val turn = generation
         mutable.update { it.copy(busy = true, error = null) }
-        viewModelScope.launch {
+        viewModelScope.launchOwned(cleanup) {
             try {
                 withContext(Dispatchers.IO) { db.updateLocal { old ->
                     DeletionHistory.expire(old, vaultTime()).use { current -> change(current) }
@@ -595,7 +589,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
                 if (turn == generation) mutable.update { it.copy(busy = false, error = if (e is GroupOperationException) groupErrorMessage(e.reason) else when (e.message) {
                     "该令牌已存在" -> "该令牌已存在"; "分组已存在" -> "分组已存在"; else -> "保存失败，请检查输入；原有数据保持不变"
                 }) }
-            } finally { cleanup() }
+            }
         }
     }
 
@@ -610,7 +604,7 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         store?.close(); store = null
         tokenRows.clear()
         document?.close(); document = null; documentRevision=-1L; pendingSyncRefresh=false; pendingProfileSync=false
-        incomingRestore?.close(); incomingRestore = null
+        backupRecovery.clearPreview()
         mutable.update { it.copy(locked = hasStoredVault, busy = false, tokens = emptyList(), groups = emptyList(), error = null, restoreRows = null,
             undoOperation = null, undoRemainingMillis = 0) }
     }
@@ -619,9 +613,9 @@ class VaultViewModel(app: Application) : AndroidViewModel(app) {
         cancelRecoveryWork()
         accounts.close()
         profileHooks.close()
-        pendingImport?.close()
+        imports.close()
         tokenRows.clear()
         keyProtection.cancel(); store?.close(); document?.close()
-        exportBytes?.fill(0); restoreBytes?.fill(0); incomingRestore?.close()
+        backupRecovery.close()
     }
 }

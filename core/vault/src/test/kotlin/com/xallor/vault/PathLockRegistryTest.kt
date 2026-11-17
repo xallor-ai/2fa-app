@@ -16,6 +16,17 @@ class PathLockRegistryTest {
         return synchronized(entries) { entries.size }
     }
 
+    private fun registeredUsers(registry: PathLockRegistry): Int {
+        val field = PathLockRegistry::class.java.getDeclaredField("entries").apply { isAccessible = true }
+        val entries = field.get(registry) as Map<*, *>
+        return synchronized(entries) {
+            entries.values.sumOf { entry ->
+                val users = entry!!::class.java.getDeclaredField("users").apply { isAccessible = true }
+                users.getInt(entry)
+            }
+        }
+    }
+
     @Test fun `completed paths and callback failures release all registry entries`() {
         val registry = PathLockRegistry()
         repeat(16_384) { index ->
@@ -74,6 +85,9 @@ class PathLockRegistryTest {
                     }
                 }
             } }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (registeredUsers(registry) != 4 && System.nanoTime() < deadline) Thread.yield()
+            assertEquals(4, registeredUsers(registry), "Owner and every waiter must register before retirement")
             release.countDown()
             owner.get(10, TimeUnit.SECONDS)
             contenders.forEach { it.get(10, TimeUnit.SECONDS) }
