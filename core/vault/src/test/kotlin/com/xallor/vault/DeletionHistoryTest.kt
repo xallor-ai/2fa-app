@@ -29,7 +29,6 @@ class DeletionHistoryTest {
                 assertEquals(token.id, deleted.deletions.single().tokenId)
                 assertEquals(now.wallMillis, deleted.deletions.single().deletedAtMillis)
                 assertEquals(10000L, deleted.pendingUndo!!.remainingMillis(now))
-                assertTrue(DeletionHistory.readyDeletions(deleted, now).isEmpty())
                 reopen(deleted).use { opened ->
                     DeletionHistory.undo(opened, opened.pendingUndo!!.operationId, now.copy(elapsedMillis = 59999)).use { restored ->
                         val actual = restored.entries.single()
@@ -54,7 +53,6 @@ class DeletionHistoryTest {
                 DeletionHistory.undo(deleted, deleted.pendingUndo.operationId, time).use { result ->
                     assertTrue(result.entries.isEmpty()); assertNull(result.pendingUndo)
                     assertEquals(deleted.deletions, result.deletions)
-                    assertEquals(deleted.deletions, DeletionHistory.readyDeletions(result, time))
                 }
             }
             DeletionHistory.undo(deleted, UUID.randomUUID().toString(), now).use { assertNotNull(it.pendingUndo) }
@@ -70,7 +68,6 @@ class DeletionHistoryTest {
                         val firstOperation = first.pendingUndo!!.operationId
                         DeletionHistory.delete(first, second.id, now.copy(elapsedMillis = 51000)).use { next ->
                             assertEquals(2, next.deletions.size)
-                            assertEquals(listOf(firstOperation), DeletionHistory.readyDeletions(next, now.copy(elapsedMillis = 52000)).map { it.operationId })
                             DeletionHistory.undo(next, firstOperation, now.copy(elapsedMillis = 52000)).use { unchanged ->
                                 assertTrue(unchanged.entries.isEmpty()); assertEquals(second.id, unchanged.pendingUndo!!.token.id)
                             }

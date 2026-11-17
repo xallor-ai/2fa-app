@@ -9,7 +9,7 @@
 - [x] F7：EncryptedFileStore使用有界单锁条带，避免嵌套存储操作反向锁顺序死锁；保留OS文件锁和提交gate，真实路径并发回归通过。
 - [x] F2：迁移UI从Activity抽出TransferSheet，二维码编码与Bitmap平台渲染分离，在后台生成并处理容量失败，保留URI复制；architecture suite覆盖长合法标签、容量回退和完整URI剪贴板。
 - [x] F3：抽取代次化同步暂停资源，失败/取消/读取错误都释放当前hold，旧任务不能释放新hold；sync/logout故障注入和后续本地协调回归已加入。
-- [x] F8：缺失的详情/分组目标显式返回；删除无用importSkipped/SettingRow参数。readyDeletions仍保留到单独确认其历史测试替代范围后再清理。
+- [x] F8：缺失的详情/分组目标显式返回；删除无用importSkipped/SettingRow参数和过期readyDeletions辅助，保留完整batch SyncProjection与撤销测试。
 
 ## 第二阶段：Android职责与工具整合
 

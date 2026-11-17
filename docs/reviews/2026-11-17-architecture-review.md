@@ -70,7 +70,7 @@
 
 | 位置 | 分类 | 建议 |
 |---|---|---|
-| `DeletionHistory.readyDeletions`（71-75） | 仅自身测试引用；注释仍写Future sync | 可删除/弃用。真实SyncProjection在撤销期阻止整个batch，不能把这个旧辅助方法接回同步 |
+| `DeletionHistory.readyDeletions`（原71-75） | 仅自身测试引用且与现行完整batch投影重复 | 本阶段已删除；保留 `SyncProjection.fromLocal` 作为同步唯一投影入口 |
 | `VaultUiState.importSkipped`（52,320,349） | 只赋值/清空，无UI读取；已有importSkipReasons | 删除派生冗余状态，从Map计算总数 |
 | `SettingRow(...value...)`（MainActivity 477-480） | 所有5处调用均不传value，分支未使用 | 删除未用参数/分支；不是整个组件死代码 |
 | 多处TokenEntry ownedCopy与credential扫描 | 相同所有权规则分散；备份逐条线性去重 | 抽取例外安全的ownedCopy；按需要复用临时索引，不持久化种子hash |

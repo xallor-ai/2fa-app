@@ -18,7 +18,7 @@
 
 导出的 `.xallor` 文件只包含当前有效令牌、分组和扩展，不导出删除快照或删除历史。显式恢复备份时保留本地删除历史；遇到已删除的旧 ID，恢复条目使用新 ID，表达一次新的添加行为，不复用旧身份。
 
-`DeletionHistory.readyDeletions` 仅给出已结束撤销窗口的标记，供后续同步使用。当前尚无云端同步，因此这项实现不证明旧设备无法复活条目；同步合并、tombstone 传播与清云 epoch 仍必须单独实现和验证。
+同步不调用旧的单条 `readyDeletions` 辅助；`SyncProjection.fromLocal` 在撤销窗口内持有完整批次，避免只隐藏一个 tombstone 导致未标记的删除传播。同步、tombstone 传播与清云 epoch 有独立契约和验收。
 
 ## 验证入口
 

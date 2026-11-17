@@ -68,9 +68,4 @@ object DeletionHistory {
             document.entries.map { it.id }.toSet()+listOfNotNull(pending?.token?.id)))
     }
 
-    /** Future sync must use only finalized tombstones, never the local undo snapshot. */
-    fun readyDeletions(document: VaultDocument, time: VaultTime): List<TokenDeletion> {
-        val held = document.pendingUndo?.takeIf { it.remainingMillis(time) > 0 }?.operationId
-        return document.deletions.filterNot { it.operationId == held }
-    }
 }
