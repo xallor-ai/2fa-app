@@ -1,6 +1,6 @@
 # Android 测试资源治理（be4334b，2026-11-17）
 
-范围是现有 Android 账号测试夹具和资源传输；产品逻辑不变。公共资源层本轮先覆盖账号 UI/自动同步路径，其他并发、双设备、崩溃恢复脚本仍待迁移，不能把共享类存在写成全量工具治理完成。
+范围是现有 Android 账号测试夹具和资源传输；产品逻辑不变。公共资源层已阶段性覆盖账号、并发、双设备、同步强杀和恢复 backup 路径；剩余 cloud-after失败边界、旧 runner/ReverseLease全量迁移和在途矩阵仍未闭合，不能把阶段性通过写成全量工具治理完成。
 
 ## 本轮变更
 
@@ -9,7 +9,7 @@
 - 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
 - `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
 - `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
-- `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；本轮只完成脚本编译/离线工具测试，真实双AVD仍须独立执行。
+- `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；独立双AVD顺序五阶段已通过，范围不含同时在线/在途强杀。
 - 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
 - `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；独立窗口修复runtime ownership后运行 `sync-crash-02` passed、144.62s，真实晚ACK重放/当前同步状态/OwnedEmulator/BackendFixture/ADB cleanup通过。首次WinError183 pretest仍保留。
 - `android-recovery-crash-tests.py` 现通过共享 Device 的 reverse ownership 和 `read_private` 显式只读 `no_backup/active-vault` 路径，所有写入仍限 `files/`；独立API30 backup source before/after两轮 passed（129.66s/139.36s），真实FileChannel gate、force-stop、冷进程、新Keystore/SAF、测试PIN与清理均通过；cloud recovery/高OS/真机仍未验收。

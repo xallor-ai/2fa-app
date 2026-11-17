@@ -2,7 +2,7 @@
 
 本审计把目标拆成可验证交付物，保留范围边界。它不是“全目标已完成”声明；当前 Goal 继续 active。
 
-最新自动同步候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立真实后端/账号冷进程/保存故障/系统锁同步验收正在执行，未以旧结果继承通过；[专项](reviews/2026-11-17-auto-sync-governance.md)负责记录该候选。下表设备结果仍属于各自注明的历史候选。
+最新自动同步候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立API30 auto-sync/account-ui/architecture/lock-sync共12项已通过，范围限定Debug/API30/fixture；[专项](reviews/2026-11-17-auto-sync-governance.md)记录证据和边界。下表设备结果仍属于各自注明的历史候选。
 
 be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui/architecture/lock-sync共12项，产品/test APK SHA分别绑定12cfad39…/49f5ac85…；四轮均真实后端或系统认证、0失败、进程/ADB/host收尾通过。旧auto-01启动前权限失败保留，不作为本候选失败或通过。
 
@@ -30,7 +30,7 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 2026-11-16历史综合交付目录 | 绑定其manifest内源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据；不是后续治理HEAD | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
-| 架构整改 | e02f181已有其构建/API30专项证据；16b8672已typed导航、33dc541已抽AutoSync策略，896de5b已抽Import/Backup材料协调器 | 完整后台同步IO/任务编排与测试资源工具统一仍未完成，见治理计划 |
+| 架构整改 | e02f181已有其构建/API30专项证据；16b8672已typed导航、3f34b5b已完整拆AutoSync生命周期/IO，896de5b已抽Import/Backup材料协调器 | 测试资源仍分阶段迁移；ReverseLease全量、cloud-after失败边界和在途强杀仍未闭合，见治理计划 |
 | 只读多端客户端基础 | b59e17e 增加 `CloudVaultReader` 与 E2EE 客户端契约，18项 account-client 测试通过 | `docs/client-sdk-contract.md`；不代表 Web/macOS/鸿蒙/小程序客户端已实现 |
 | wire 数值边界治理 | SyncVersion epoch/revision 限制为 JS 安全整数，协议负例和 account-client 回归通过 | `protocol/src/main/kotlin/com/xallor/protocol/SyncProtocol.kt`；跨语言 schema/SDK 仍后续 |
 | SDK/协议/文件锁补充治理 | aa0d826、822f1cf、68247fe；独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过 | `evidence/local/governance-2026-11-17/independent-review/`；含真实HTTP取消与真实文件锁，不是Android设备验收 |
