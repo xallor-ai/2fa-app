@@ -1,6 +1,7 @@
 """ADB protocol boundary for an independent account-acceptance driver only."""
 from pathlib import Path
 import base64,json,os,re,subprocess
+from android_reverse import ReverseLease
 
 DRIVER='com.xallor.device.tests'
 PRODUCT='com.xallor.app'
@@ -8,7 +9,9 @@ PRODUCT='com.xallor.app'
 class AccountDevice:
     def __init__(self,adb:Path,serial:str):
         if not re.fullmatch('emulator-[0-9]+',serial):raise ValueError('Dedicated emulator only')
-        self.adb,self.serial=Path(adb),serial;self.reverse_owned={}
+        self.adb,self.serial=Path(adb),serial
+        self.reverse_lease=ReverseLease(lambda *args,**kwargs:self.call(*args,**kwargs))
+        self.reverse_owned=self.reverse_lease.owned
         self.flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
     def result(self,*items,timeout=30,input=None):
         return subprocess.run([str(self.adb),'-s',self.serial,*map(str,items)],capture_output=True,input=input,timeout=timeout,creationflags=self.flags)
@@ -46,24 +49,9 @@ class AccountDevice:
         result=self.result('shell','-T',command,input=base64.b64encode(data),timeout=15)
         if result.returncode:raise RuntimeError('Independent driver input transfer failed')
     def ensure_reverse(self,device_port,host_port):
-        if not all(type(p) is int and 1<=p<=65535 for p in (device_port,host_port)):raise ValueError('Invalid reverse ports')
-        source,target='tcp:'+str(device_port),'tcp:'+str(host_port)
-        existing=[line.split()[-2:] for line in self.call('reverse','--list').splitlines() if source in line.split()]
-        if existing:
-            if self.reverse_owned.get(source)!=target or existing!=[[source,target]]:raise RuntimeError('Refuse an unowned reverse mapping')
-            return
-        self.reverse_owned[source]=target
-        self.call('reverse',source,target)
+        return self.reverse_lease.ensure(device_port,host_port)
     def remove_reverse(self):
-        errors=[]
-        for source,target in self.reverse_owned.items():
-            try:
-                rows=[line.split()[-2:] for line in self.call('reverse','--list').splitlines() if source in line.split()]
-                if rows:
-                    if rows!=[[source,target]]:raise RuntimeError('Reverse mapping ownership changed')
-                    self.call('reverse','--remove',source)
-            except Exception as error:errors.append(type(error).__name__)
-        if errors:raise RuntimeError('Owned reverse cleanup incomplete')
+        return self.reverse_lease.close()
     def prepare_unsecured_screen(self):
         if 'Lock credential verified successfully' not in self.call('shell','locksettings','verify'):
             raise RuntimeError('Acceptance requires an empty original device credential')
