@@ -10,7 +10,7 @@
 
 恢复强杀 backup source 的 API30 before/after 两轮也已通过，迁移后又重跑 after/legacy 代表路径（95.48s），包含真实 file gate、force-stop、冷进程、SAF/Keystore、测试PIN和清理；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵、同时在线/在途强杀、高OS/真机仍未验收。
 
-cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；cloud after-03 诊断候选以及 `damaged + email-recovery-key + sync=disabled + after` 代表组合也已限定通过（153.7s），after-01/02 历史失败保留，完整 cloud 矩阵和真机/高OS仍未完成。
+cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；`email-recovery-key + sync=disabled + after` 的 legacy/damaged/missing 三种 selector 组合均已限定通过（139.5s/153.7s/141.64s），cloud after-03 和 after-01/02 历史证据保留，完整 cloud 矩阵和真机/高OS仍未完成。
 
 同时在线双 AVD edit-delete 真实回归已通过（286.33s），覆盖冲突/离线/删除/重连及双设备资源收尾；同步/恢复在途强杀完整矩阵、真机和高OS仍未验收。
 
