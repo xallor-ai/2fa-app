@@ -44,15 +44,13 @@
 
 ### F5 / P2：模拟器生命周期工具具有不同“已清理”语义
 
-- 新通用runner `android_emulator_tests.py` 使用出生时间保护的子进程树和宿主观察；`android-concurrent-tests.py:199-203`、`android-two-device-tests.py:272-275`仍仅以根Popen状态记emulatorStopped。
+- 新通用runner `android_emulator_tests.py` 使用出生时间保护的子进程树和宿主观察；并发与双设备 runner 现已把 `OwnedEmulator` receipt 纳入 emulatorStopped 门禁，后端也统一读取 `BackendFixture` receipt。旧通用入口仍是完整 hostBefore/hostAfter 参考，所有场景尚未完成统一迁移。
 - `android-sync-crash-tests.py:22-23`、`android-recovery-crash-tests.py:25-26` 还把并发场景入口动态加载为工具库。
 - 建议：提取普通可导入的OwnedEmulator/Device/BackendFixture模块，场景入口只编排。逐个迁移故障路径，保留文本/二进制传输差异与摘要校验，不合成一个无边界的大helper。
 
 ### F6 / P2：手动profile CI未声明新的Python运行依赖
 
-- `.github/workflows/profile-live.yml:17-38` 调用通用runner但没有固定Python/requirements安装；runner当前无条件引入psutil。
-- 结果依赖runner碰巧安装的库及其版本。
-- 建议：统一各CI调用者的固定依赖准备步骤，并做无ambient包验证。
+- `.github/workflows/profile-live.yml:17-38` 已固定 Python 3.12，并通过 `requirements-process.txt` 做 hash-pinned 进程依赖安装；该项治理已落地，仍需依赖安装步骤在远端 workflow 中实际执行后才算 CI 运行证据。
 
 ### F7 / P2-P3：文件锁注册表不会回收已淘汰路径
 
