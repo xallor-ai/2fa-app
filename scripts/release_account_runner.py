@@ -21,6 +21,7 @@ from release_account_cancel import execute_cancellation
 from android_launch_diagnostics import collect_launch_failure
 from android_crash_diagnostics import summarize_crash
 from release_cloud_management import execute_management
+from android_test_resources import OwnedHostProcess
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -118,7 +119,7 @@ class AccountRun:
         self.report['accountUiPassed']=True
     def instrument_with_mail(self,test_class,logfile,broker,case,step=None):
         if test_class not in ('ReleaseAccountUiTest','ReleaseAccountRecoveryTest','ReleaseAccountTlsTest','ReleaseAccountCancelTest','ReleaseCloudManagementTest'):raise ValueError('Invalid native account class')
-        device=self.device;native=None;seen=None
+        device=self.device;native=None;seen=None;primary=None
         with logfile.open('w',encoding='utf-8') as log:
             native=subprocess.Popen([str(device.adb),'-s',device.serial,'shell','am','instrument','-w','-r','-e','class',
                 DRIVER+'.'+test_class,DRIVER+'/androidx.test.runner.AndroidJUnitRunner'],stdout=log,stderr=subprocess.STDOUT,creationflags=device.flags)
@@ -144,11 +145,19 @@ class AccountRun:
                             raise
                     time.sleep(.2)
                 native.wait(timeout=5)
+            except BaseException as error:
+                primary=error
+                raise
             finally:
+                cleanup=[]
                 if native.poll() is None:
                     # A failing guest call must not leave the owned host client.
                     try:device.call('shell','am','force-stop',DRIVER,check=False)
-                    finally:native.terminate();native.wait(timeout=10)
+                    except Exception as error:cleanup.append('guest force-stop:'+type(error).__name__)
+                    try:native.terminate()
+                    except Exception as error:cleanup.append('terminate:'+type(error).__name__)
+                OwnedHostProcess(native,'native instrumentation').close(cleanup,timeout=10)
+                if cleanup:self.report.setdefault('instrumentationCleanupErrors',[]).extend(cleanup)
                 # Flush the file before inspecting only the known failure marker.
                 # Do not change the result, relaunch, increase timeouts or dump UI.
                 log.flush()
@@ -160,6 +169,7 @@ class AccountRun:
                         crash=device.call('logcat','-b','crash','-d',timeout=15)
                         (logfile.with_name(logfile.stem+'-crash-diagnostics.json')).write_text(json.dumps(summarize_crash(crash),indent=2)+'\n',encoding='utf-8')
                     except Exception as error:self.report.setdefault('diagnosticErrors',[]).append(type(error).__name__)
+                if cleanup and primary is None:raise RuntimeError('Native instrumentation cleanup incomplete')
         return native.returncode
     def verify_cloud(self):
         config=self.case_config

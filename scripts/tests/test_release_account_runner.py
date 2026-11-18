@@ -1,11 +1,36 @@
 from pathlib import Path
-import sys,tempfile,unittest,json
+import sys,tempfile,unittest,json,subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release_account_runner import AccountRun,finish_report,validate_account_proof,validate_recovery_proof,verified_file
 from unittest.mock import Mock,patch
 from types import SimpleNamespace
 
 class ReleaseAccountRunnerTest(unittest.TestCase):
+    def test_native_cleanup_escalates_without_hiding_business_failure_or_skipping_diagnostics(self):
+        for terminate_error in (OSError('termination refused'),None):
+            with self.subTest(terminate_error=terminate_error),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);run=AccountRun.__new__(AccountRun)
+                run.device=Mock();run.environment=Mock();run.report={}
+                primary=ValueError('private primary business failure')
+                run.device.read_driver_json.side_effect=primary
+                run.device.call.side_effect=OSError('guest cleanup failed')
+                native=Mock();native.poll.return_value=None
+                native.terminate.side_effect=terminate_error
+                native.wait.side_effect=subprocess.TimeoutExpired('native instrumentation',5)
+                native.kill.side_effect=lambda:setattr(native.poll,'return_value',0)
+                logfile=root/'native.log';diagnostic=root/'native-launch-diagnostics.json'
+                def launch(*args,**kwargs):
+                    kwargs['stdout'].write('System did not report a successful launch\n')
+                    return native
+                def collect(*args):diagnostic.write_text('safe diagnostic')
+                with patch('release_account_runner.subprocess.Popen',side_effect=launch), \
+                     patch('release_account_runner.collect_launch_failure',side_effect=collect):
+                    with self.assertRaises(Exception) as failure:
+                        run.instrument_with_mail('ReleaseAccountUiTest',logfile,Mock(),'public-case')
+                self.assertIs(primary,failure.exception)
+                self.assertEqual(0,native.poll());self.assertTrue(diagnostic.exists())
+                self.assertTrue(run.report['instrumentationCleanupErrors'])
+                self.assertNotIn('private primary',json.dumps(run.report))
     def test_existing_driver_is_a_preflight_failure_and_never_claimed_or_installed(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)

@@ -4,6 +4,7 @@ import hashlib,json,os,re,socket,subprocess,time
 from android_boot import wait_for_boot
 from android_release_tls import system_ca_path
 from owned_process_tree import OwnedProcessTree
+from android_test_resources import OwnedHostProcess
 from android_account_audit import exit_observation
 
 def digest(path):
@@ -104,10 +105,12 @@ class AccountEnvironment:
             else:
                 # An unexpected tracker-construction failure still owns this
                 # Popen handle; stop it, but do not claim descendant cleanup.
+                errors=[]
                 if self.process.poll() is None:
-                    self.process.terminate()
-                    try:self.process.wait(timeout=3)
-                    except subprocess.TimeoutExpired:self.process.kill();self.process.wait(timeout=3)
+                    try:self.process.terminate()
+                    except Exception as error:errors.append('terminate:'+type(error).__name__)
+                self.report['originalHandleCleanup']=OwnedHostProcess(self.process,'emulator handle').close(errors,timeout=3)
+                self.report['originalHandleCleanupErrors']=errors
                 self.report['observedTreeStopped']=False
         finally:
             if self.stream is not None:self.stream.close()

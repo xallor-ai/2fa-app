@@ -3,6 +3,7 @@ from pathlib import Path,PurePosixPath
 import hashlib,os,re,subprocess,time,zipfile
 from android_release_tls import create_certificates,TlsFixture
 from release_mail import SmtpInbox
+from android_test_resources import OwnedHostProcess
 
 def production_environment(source):
     blocked={'JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS','JAVA_OPTS','CLASSPATH',
@@ -90,13 +91,15 @@ class AccountFixture:
             time.sleep(.1)
         raise TimeoutError('Production fixture did not become ready')
     def _stop_backend(self):
+        errors=[]
         try:
             if self.process is not None and self.process.poll() is None:
-                self.process.terminate()
-                try:self.process.wait(timeout=10)
-                except subprocess.TimeoutExpired:self.process.kill();self.process.wait(timeout=5)
+                try:self.process.terminate()
+                except Exception as error:errors.append('terminate:'+type(error).__name__)
+            OwnedHostProcess(self.process,'production backend').close(errors,timeout=5)
         finally:
             if self.stream:self.stream.close();self.stream=None
+        if errors:raise RuntimeError('Production backend cleanup incomplete: '+','.join(errors))
     def restart_backend(self):
         port=self.front.port if self.front is not None else 0
         if self.front is not None:self.front.close();self.front=None

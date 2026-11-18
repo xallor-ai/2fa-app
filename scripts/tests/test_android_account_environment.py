@@ -1,10 +1,26 @@
 from pathlib import Path
-import sys,tempfile,unittest
+import sys,tempfile,unittest,io,json,subprocess
 from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from android_account_environment import AccountEnvironment
 
 class AccountEnvironmentTest(unittest.TestCase):
+    def test_tracker_failure_still_kills_after_terminate_refusal_and_keeps_audit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            environment=AccountEnvironment.__new__(AccountEnvironment)
+            environment.output=Path(temp);environment.stream=io.StringIO();environment.tree=None
+            process=Mock();process.poll.return_value=None
+            process.terminate.side_effect=OSError('termination refused')
+            process.wait.side_effect=subprocess.TimeoutExpired('owned emulator',3)
+            process.kill.side_effect=lambda:setattr(process.poll,'return_value',0)
+            environment.process=process;environment.before=[];environment.report={}
+            with patch('android_account_environment.exit_observation',return_value={'passed':True}):
+                with self.assertRaises(Exception):environment.close()
+            self.assertEqual(0,process.poll())
+            report=json.loads((environment.output/'environment.json').read_text())
+            self.assertFalse(report['observedTreeStopped']);self.assertFalse(report['emulatorStopped'])
+            self.assertTrue(report['hostAfter']['passed']);self.assertTrue(report['sdkImagesUnchanged'])
+            self.assertTrue(environment.stream.closed)
     def test_observed_tree_exit_without_host_exit_cannot_pass(self):
         with tempfile.TemporaryDirectory() as temp:
             environment=AccountEnvironment.__new__(AccountEnvironment)
