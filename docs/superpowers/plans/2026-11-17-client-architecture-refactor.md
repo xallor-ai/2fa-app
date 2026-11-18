@@ -16,7 +16,7 @@
 - [x] typed导航状态独立于Activity系统认证与结果launcher，保留锁定时UI代次失效；AppRoute契约/回退测试与App debug/release构建通过。
 - [x] 3f34b5b已完成AccountController前台账号操作、AutoSyncCoordinator生命周期与AccountSyncCycle单轮IO分离，共用账号Worker/Mutex/刷新落盘；App双变体各104项及构建通过。be4334b独立API30 auto-sync/account-ui/architecture/lock-sync共12项通过，真实后端/冷进程/系统PIN/OwnedProcessTree/host与ADB收尾有receipt绑定。仅限Debug/API30/公开fixture，不扩大为release/真机/高OS/公网。
 - [x] VaultViewModel的Import/Backup材料协调器由896de5b抽出，11项定向UT（Import5/Backup3/OwnedWork3）、App双变体各92项通过；独立API30 local18、architecture3、key-recovery3及全收尾通过。解锁会话唯一持有主保险库/设备密钥及原子激活，平台认证/SAF效果不移入材料协调器。限定为Debug/API30/公开夹具，不扩大为云账号恢复、物理相机、高OS或真机验收。
-- [x] 测试资源治理：Shared Device/OwnedEmulator/BackendFixture/ReverseLease 与普通 android_test_harness 已接线；负向 UT 覆盖失败传播、root 身份、foreign runtime、reverse uncertainty 和异常升级。云恢复 24/24 组合已执行并独立核验；最终运行候选 `9901419` 独立全量302项（301通过/1主机权限skip），sync-crash（88.64s）与双AVD cloud-reset（343.06s）通过并退出0。逐项证据见[11-18 闭合审查](../../reviews/2026-11-18-resource-governance-closure.md)，原始组合与哈希见[24 组合矩阵](../../reviews/2026-11-18-cloud-recovery-matrix.md)。历史失败保留，外部条件不冒充通过。
+- [x] 测试资源治理：Shared Device/OwnedEmulator/BackendFixture/ReverseLease 与普通 android_test_harness 已接线；负向 UT 覆盖失败传播、root 身份、foreign runtime、reverse uncertainty 和异常升级。云恢复 24/24 组合已执行并独立核验；资源候选 `9901419` 独立全量302项、sync-crash（88.64s）与双AVD cloud-reset（343.06s）通过并退出0；最终 `67148a5` 仅移除重复日志句柄，独立再次全量302项（301通过/1主机权限skip）及 sync-crash（96.41s）通过。逐项证据见[11-18 闭合审查](../../reviews/2026-11-18-resource-governance-closure.md)，原始组合与哈希见[24 组合矩阵](../../reviews/2026-11-18-cloud-recovery-matrix.md)。历史失败保留，外部条件不冒充通过。
 
 ## 第三阶段：多端协议与客户端SDK
 

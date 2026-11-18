@@ -25,12 +25,12 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | API30 manual 输入回归（收尾治理后） | manual-01 通过，主流程与冷进程参数恢复通过 | `evidence/r8-api30-cleanup-2026-11-16/manual-01/`；debug APK c51c47ac… |
 | API30 brand 资源回归（收尾治理后） | brand-01 通过，13 个浅深色品牌资源与加密重开通过 | `evidence/r8-api30-cleanup-2026-11-16/brand-01/`；不覆盖商店品牌审核 |
 | API30 groups 回归（收尾治理后） | groups-02 通过；groups-01 首个 URI 控件时序失败保留 | `evidence/r8-api30-cleanup-2026-11-16/groups-01/`、`groups-02/`；第二轮分组/搜索/详情/冷启动通过 |
-| 工程脚本测试 | 9901419 独立302项：301通过、1主机symlink权限跳过 | `evidence/local/independent-resource-final-2026-11-18/independent-all-tests.log`；不等同产品UT或真实AVD矩阵 |
+| 工程脚本测试 | 67148a5 独立302项：301通过、1主机symlink权限跳过 | `evidence/local/independent-resource-final-2026-11-18/independent-no-duplicate-log-all-tests.log`；不等同产品UT或真实AVD矩阵 |
 | 后端 fresh 测试 | `:server:test` 51 项，0 失败/错误/跳过 | `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`；真实分发/JVM运维测试包含在内 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 2026-11-16历史综合交付目录 | 绑定其manifest内源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据；不是后续治理HEAD | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
-| 架构整改 | typed 导航、AutoSync 生命周期/IO、Import/Backup 材料、SDK reader、共享测试资源与普通 harness 已实施 | [闭合审查](reviews/2026-11-18-resource-governance-closure.md)逐项记录；最终工具候选9901419已通过独立302项UT及sync-crash/cloud-reset真实AVD复验 |
+| 架构整改 | typed 导航、AutoSync 生命周期/IO、Import/Backup 材料、SDK reader、共享测试资源与普通 harness 已实施 | [闭合审查](reviews/2026-11-18-resource-governance-closure.md)逐项记录；资源候选9901419独立302项及sync-crash/cloud-reset通过；最终67148a5再独立302项与sync-crash通过 |
 | 只读多端客户端基础 | b59e17e 增加 `CloudVaultReader` 与 E2EE 客户端契约，18项 account-client 测试通过 | `docs/client-sdk-contract.md`；不代表 Web/macOS/鸿蒙/小程序客户端已实现 |
 | wire 数值边界治理 | SyncVersion epoch/revision 限制为 JS 安全整数，协议负例和 account-client 回归通过 | `protocol/src/main/kotlin/com/xallor/protocol/SyncProtocol.kt`；跨语言 schema/SDK 仍后续 |
 | SDK/协议/文件锁补充治理 | aa0d826、822f1cf、68247fe；独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过 | `evidence/local/governance-2026-11-17/independent-review/`；含真实HTTP取消与真实文件锁，不是Android设备验收 |

@@ -22,7 +22,8 @@
 
 - 云恢复 [24 组合矩阵](2026-11-18-cloud-recovery-matrix.md)：主窗口执行 15 组，独立窗口逐项核验其原始产物，并独立执行其余 9 组。冻结资源基线 `8e137a9`；不冒充最终工具接线候选的运行结果。
 - 独立窗口在 `8e137a9` 执行全量 Python UT：278 项，277 通过、1 项主机无 symlink 权限跳过。此结果早于新增的 backend/concurrent 负例和最终普通 harness 接线，不能继承作最终绿灯。
-- 最终运行候选 `9901419`：独立全量 Python UT 302 项，301 通过、1 项主机 symlink 权限跳过（56.273s）；compileall、diff 检查通过。日志为 `evidence/local/independent-resource-final-2026-11-18/independent-all-tests.log` 与同目录 exit、skip-verification 文件。同一冻结候选的 API30 sync-crash 通过（88.64s），双 AVD cloud-reset 通过（343.06s，双端同时在线153.02s）。两个进程退出码均0；后端/模拟器出生时间、root/descendant、PIN/reverse/ADB与系统健康门禁全部通过。汇总为 `evidence/local/independent-resource-final-2026-11-18/independent-final-review.json`，原始目录分别为 `sync-crash/`、`cloud-reset/`。
+- 资源集候选 `9901419`：独立全量 Python UT 302 项，301 通过、1 项主机 symlink 权限跳过（56.273s）；compileall、diff 检查通过。日志为 `evidence/local/independent-resource-final-2026-11-18/independent-all-tests.log` 与同目录 exit、skip-verification 文件。同一冻结候选的 API30 sync-crash 通过（88.64s），双 AVD cloud-reset 通过（343.06s，双端同时在线153.02s）。两个进程退出码均0；后端/模拟器出生时间、root/descendant、PIN/reverse/ADB与系统健康门禁全部通过。汇总为 `evidence/local/independent-resource-final-2026-11-18/independent-final-review.json`，原始目录分别为 `sync-crash/`、`cloud-reset/`。
+- 最终源码候选 `67148a5` 仅删除 sync-crash 的重复 server.log 打开句柄，由 BackendFixture 独占日志。独立再次执行全量302项（301通过/1相同权限skip，69.514s），并重新实跑 sync-crash（96.41s，exit0）；新日志为同目录 `independent-no-duplicate-log-all-tests.log`、`sync-crash-no-duplicate-log/` 及对应 exit 文件。cloud-reset 与共享资源源码相对9901419未变，不重复冒算343.06s为新执行。
 - Android 核心/账号客户端、provider tests、Debug/AndroidTest 构建、lint 和 server classpath 的既有 Gradle strict 成功独立保留；本轮 Python 工具重构没有改产品 APK 或其协议。
 
 - 仓库源码边界、依赖策略与 actionlint 检查通过，原始报告在 `evidence/local/governance-resource-closure-2026-11-18/`。静态依赖检查没有传运行 inventory，不宣称本次重新匹配全部运行时制品。
