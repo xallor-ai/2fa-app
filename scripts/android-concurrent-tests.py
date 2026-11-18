@@ -20,6 +20,7 @@ import urllib.request
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
 from android_test_resources import Device as ScopedDevice, OwnedEmulator
+from android_backend_fixture import BackendFixture
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE='com.xallor.app.debug'
@@ -239,19 +240,11 @@ def main():
     hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in apks}
     (out/'apk-hashes.json').write_text(json.dumps(hashes,indent=2)+'\n',encoding='utf-8')
     started=time.monotonic();backend=None;devices=[];failure=None;business=False;cleanup_errors=[];isolated=IsolatedAdb(adb,out)
-    runtime=out/'runtime-test';runtime.mkdir();release_gate=None
+    backend_fixture=BackendFixture(ROOT,out,stop_owned,FLAGS);runtime=out/'runtime-test';release_gate=None
     try:
-        with isolated, (out/'server.log').open('w',encoding='utf-8') as serverlog:
+        with isolated:
             try:
-                classpath=(ROOT/'server/build/device-harness-classpath.txt').read_text(encoding='utf-8')
-                backend=subprocess.Popen([str(java),'-Xmx256m','-cp',classpath,'com.xallor.server.AndroidAccountHarnessKt',str(runtime)],stdout=serverlog,stderr=subprocess.STDOUT,creationflags=FLAGS)
-                deadline=time.monotonic()+90
-                while time.monotonic()<deadline:
-                    assert backend.poll() is None
-                    if (runtime/'input.json').exists() and 'harness ready' in (out/'server.log').read_text(encoding='utf-8'):break
-                    time.sleep(.25)
-                else:raise TimeoutError('Backend initialization')
-                fixture=json.loads((runtime/'input.json').read_text(encoding='utf-8'))
+                fixture=backend_fixture.start();backend=backend_fixture.process
                 def gate(method):
                     req=urllib.request.Request(f'http://127.0.0.1:{fixture["controlPort"]}/head-gate',method=method,
                         headers={'Authorization':'Bearer '+fixture['controlToken']})
@@ -332,9 +325,8 @@ def main():
                 for d in reversed(devices):
                     try:d.close()
                     except BaseException as e:cleanup_errors.append(d.name+': '+type(e).__name__+': '+str(e))
-                if backend is not None and backend.poll() is None:
-                    backend.terminate();stop_owned(backend,'backend',cleanup_errors,[])
-                (runtime/'input.json').unlink(missing_ok=True)
+            backend_fixture.close(cleanup_errors)
+            (runtime/'input.json').unlink(missing_ok=True)
     except BaseException as e:
         failure=type(e).__name__+': '+str(e);raise
     finally:
