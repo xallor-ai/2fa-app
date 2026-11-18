@@ -6,13 +6,13 @@
 
 最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。be4334b独立窗口已完成auto-sync/account-ui/architecture/lock-sync四轮共12项真实后端/账号冷进程/保存故障/系统PIN验收；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
 
-双设备顺序冷启动候选已独立验证：e5f8b6d、xallor_ui_api30 + xallor_manual_api30，seed/recover/delete/verify/password五阶段5/5通过；不扩大为同时在线、在途强杀、真机、公网TLS或release。
+双设备顺序冷启动候选已独立验证：e5f8b6d、xallor_ui_api30 + xallor_manual_api30，seed/recover/delete/verify/password五阶段5/5通过；删除在途 before-lock/after-lock 也已在专用 API30 AVD 通过；不扩大为同步/恢复完整在途矩阵、真机、公网TLS或release。
 
 恢复强杀 backup source 的 API30 before/after 两轮也已通过，包含真实 file gate、force-stop、冷进程、SAF/Keystore、测试PIN和清理；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵、同时在线/在途强杀、高OS/真机仍未验收。
 
 cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；cloud after-03 诊断候选也已限定通过，after-01/02 历史失败保留，完整 cloud 矩阵和真机/高OS仍未完成。
 
-同时在线双 AVD edit-delete 真实回归已通过（286.33s），覆盖冲突/离线/删除/重连及双设备资源收尾；在途强杀、真机和高OS仍未验收。
+同时在线双 AVD edit-delete 真实回归已通过（286.33s），覆盖冲突/离线/删除/重连及双设备资源收尾；同步/恢复在途强杀完整矩阵、真机和高OS仍未验收。
 
 同步强杀新候选首次因runtime-test目录双重拥有而在业务前失败；修复后的sync-crash-02已真实通过，覆盖提交后force-stop、晚ACK重放和完整清理，首次失败仍保留。
 
