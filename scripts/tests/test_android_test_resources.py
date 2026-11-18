@@ -15,6 +15,16 @@ from android_test_resources import Device, OwnedEmulator, OwnedHostProcess
 
 
 class DeviceTest(unittest.TestCase):
+    def test_reverse_timeout_keeps_uncertain_mapping_unowned_and_never_deletes_peer(self):
+        device=Device('adb','emulator-5554')
+        device.text=Mock(side_effect=['',subprocess.TimeoutExpired('reverse',1)])
+        with self.assertRaises(subprocess.TimeoutExpired):device.ensure_reverse(5000,6000)
+        self.assertEqual({},device.reverse_owned)
+        self.assertEqual(('reverse','--no-rebind','tcp:5000','tcp:6000'),device.text.call_args.args)
+        device.text=Mock(return_value='serial tcp:5000 tcp:6000\n')
+        with self.assertRaises(RuntimeError):device.remove_reverse()
+        self.assertNotIn(('reverse','--remove','tcp:5000'),[c.args for c in device.text.call_args_list])
+
     def test_write_uses_encoded_stdin_and_only_cleans_its_unique_temporary_path(self):
         device=Device('adb','emulator-5554');data=b'\x00\xff\r\n\x80'
         checksum=hashlib.sha256(data).hexdigest()

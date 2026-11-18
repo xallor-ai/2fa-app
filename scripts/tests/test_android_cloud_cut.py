@@ -91,6 +91,7 @@ class CloudCutWitnessTest(unittest.TestCase):
             fixture.tree.close.assert_called_once_with()
             receipt=json.loads((out/'backend-receipt.json').read_text(encoding='utf-8'))
             self.assertFalse(receipt['passed']);self.assertFalse(receipt['receipt']['stopped'])
+            self.assertTrue(errors, 'A failed tree receipt must fail the calling runner too')
             self.assertFalse((fixture.runtime/'input.json').exists())
 
     def test_backend_terminate_error_still_closes_owned_tree(self):

@@ -72,6 +72,8 @@ class BackendFixture:
             if self.receipt is None:
                 self.receipt=dict(stopped=self.process is None,
                     descendantObserved=False,remaining=[],errors=['Tracker unavailable'] if self.tree is None else [])
+            if (self.receipt.get('stopped') is not True or self.receipt.get('remaining') or self.receipt.get('errors')):
+                cleanup.append('backend tree cleanup incomplete')
             (self.output/'backend-receipt.json').write_text(json.dumps({
                 'passed':bool(self.receipt.get('stopped')) and not cleanup and primary is None,
                 'scope':'Owned backend JVM and observed descendants; runtime input removed; runtime database remains local evidence',

@@ -10,6 +10,7 @@ import re
 import subprocess
 import uuid
 from owned_process_tree import OwnedProcessTree
+from android_reverse import ReverseLease
 
 FLAGS = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
 
@@ -21,7 +22,8 @@ class Device:
     def __init__(self, adb, serial):
         if not re.fullmatch(r'emulator-\d+', serial):raise ValueError('Dedicated emulator required')
         self.adb,self.serial=adb,serial
-        self.reverse_owned={}
+        self.reverse_lease=ReverseLease(lambda *args,**kwargs:self.text(*args,**kwargs))
+        self.reverse_owned=self.reverse_lease.owned
 
     def run(self,*args,timeout=30,check=True,input=None):
         result=subprocess.run([str(self.adb),'-s',self.serial,*map(str,args)],capture_output=True,
@@ -80,30 +82,10 @@ class Device:
         return data
 
     def ensure_reverse(self,device_port,host_port):
-        if not all(type(p) is int and 1<=p<=65535 for p in (device_port,host_port)):raise ValueError('Invalid reverse ports')
-        source,target=f'tcp:{device_port}',f'tcp:{host_port}'
-        rows=[line.split()[-2:] for line in self.text('reverse','--list').splitlines() if source in line.split()]
-        if rows:
-            if self.reverse_owned.get(source)!=target or rows!=[[source,target]]:raise RuntimeError('Unowned reverse mapping')
-            return
-        self.text('reverse',source,target)
-        rows=[line.split()[-2:] for line in self.text('reverse','--list').splitlines() if source in line.split()]
-        if rows != [[source,target]]: raise RuntimeError('Reverse mapping was not acquired exactly')
-        self.reverse_owned[source]=target
+        return self.reverse_lease.ensure(device_port,host_port)
 
     def remove_reverse(self):
-        errors=[]
-        for source,target in list(self.reverse_owned.items()):
-            try:
-                rows=[line.split()[-2:] for line in self.text('reverse','--list').splitlines() if source in line.split()]
-                if rows:
-                    if rows!=[[source,target]]:raise RuntimeError('Reverse mapping ownership changed')
-                    self.text('reverse','--remove',source)
-                remaining=[line.split()[-2:] for line in self.text('reverse','--list').splitlines() if source in line.split()]
-                if remaining:raise RuntimeError('Reverse mapping remains')
-                del self.reverse_owned[source]
-            except Exception as error:errors.append(type(error).__name__)
-        if errors:raise RuntimeError('Owned reverse cleanup incomplete')
+        return self.reverse_lease.close()
 
 
 class OwnedEmulator:
