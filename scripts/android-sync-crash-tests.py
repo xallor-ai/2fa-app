@@ -45,7 +45,7 @@ def main():
         (out/(name+'.json')).write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8')
         return value
     try:
-        with isolated,(out/'server.log').open('w',encoding='utf-8') as log:
+        with isolated:
             try:
                 fixture=backend_fixture.start(); backend=backend_fixture.process
                 def control(path,method='GET'):
