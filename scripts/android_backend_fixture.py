@@ -13,8 +13,14 @@ class BackendFixture:
         self.root,self.output,self.stop_owned,self.flags=root,output,stop_owned,flags
         self.process=None;self.tree=None;self.stream=None;self.fixture=None;self.receipt=None
         self.runtime=runtime or output/'runtime-test'
+    def ensure_runtime(self):
+        if self.runtime.exists():
+            if not self.runtime.is_dir() or any(self.runtime.iterdir()):
+                raise FileExistsError(f'Backend runtime is not an owned empty directory: {self.runtime}')
+        else:
+            self.runtime.mkdir(parents=True)
     def start(self):
-        self.runtime.mkdir()
+        self.ensure_runtime()
         java=Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java')
         assert java.is_file()
         classpath=(self.root/'server/build/device-harness-classpath.txt').read_text(encoding='utf-8')

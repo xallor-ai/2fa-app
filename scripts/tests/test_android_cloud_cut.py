@@ -14,6 +14,13 @@ from android_cloud_cut import validate_auth,validate_selector_recovery,validate_
 
 
 class CloudCutWitnessTest(unittest.TestCase):
+    def test_fixture_accepts_runner_created_empty_runtime_but_rejects_nonempty_runtime(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder); fixture=BackendFixture(root,root,Mock(),0)
+            fixture.runtime.mkdir()
+            fixture.ensure_runtime()
+            (fixture.runtime/'input.json').write_text('public fixture')
+            with self.assertRaises(FileExistsError): fixture.ensure_runtime()
     def test_selector_readability_proof_rejects_wrong_state_missing_fields_and_nonboolean_claims(self):
         for state in ('legacy','damaged','missing'):
             good=dict(selectorState=state,readableLegacyVerified=state!='legacy',readablePriorVerified=state=='missing')
