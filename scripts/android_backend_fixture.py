@@ -27,7 +27,10 @@ class BackendFixture:
         self.stream=(self.output/'server.log').open('w',encoding='utf-8')
         self.process=subprocess.Popen([str(java),'-Xmx256m','-cp',classpath,'com.xallor.server.AndroidAccountHarnessKt',str(self.runtime)],
             stdout=self.stream,stderr=subprocess.STDOUT,creationflags=self.flags)
-        self.tree=OwnedProcessTree(self.process,require_descendant=True)
+        # The harness owns the JVM root directly; unlike an emulator launcher,
+        # a clean run is valid even when Java has no separately observed child.
+        # Any descendants that do appear remain birth-time tracked by the tree.
+        self.tree=OwnedProcessTree(self.process,require_descendant=False)
         deadline=time.monotonic()+90
         while time.monotonic()<deadline:
             assert self.process.poll() is None,'Backend exited before ready'
