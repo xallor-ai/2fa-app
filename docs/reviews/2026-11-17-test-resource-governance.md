@@ -8,19 +8,19 @@
 - `OwnedEmulator` 保留 `OwnedProcessTree` 的出生时间/观察子树语义；tracker 构造失败只停止原始Popen句柄并返回 stopped=false，绝不宣称未知子进程已清理。它尚未接入所有旧 runner，原有 `android_emulator_tests.py` 的 hostBefore/hostAfter、await_host_clear、诊断和收尾门禁仍是完整参考。
 - 自动同步测试的输入和结果改用 app 内部 `files/`；测试类改用 `context.filesDir`。脚本新增 `--suite auto-sync` 转发到既有 `--auto`，没有新增产品测试旁路。
 - `BackendFixture.close()` 现在输出 `backend-receipt.json`，按观察到的进程树记录 stopped/descendant/cleanupErrors，并区分主停止失败和清理失败；运行目录中的 `input.json` 删除范围明确，数据库仍作为本地证据，不宣称已对外发布或自动删除。
-- `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核20项通过；未运行真实双AVD，因此不能把这项写成设备E2E已复验。
+- `android-concurrent-tests.py` 的 `Device.start/close` 已接入 `OwnedEmulator`，二进制 push/pull 和 reverse 也在真实启动路径使用共享 `Device`，保留业务阶段/双设备流程；设备 receipt 同时保存原业务清理与出生时间观察结果。独立窗口离线复核40项通过，并有真实双 AVD edit-delete 验收；范围不扩大为完整并发/在途矩阵。
 - `android-two-device-tests.py` 的每个 phase 也接入 `OwnedEmulator`、共享 Device 的 hash 传输和 reverse lease，保留 phase health/诊断、两台 AVD 的顺序和 host 聚合；独立双AVD顺序五阶段已通过，范围不含同时在线/在途强杀。
 - 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
 - `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；独立窗口修复runtime ownership后运行 `sync-crash-02` passed、144.62s，真实晚ACK重放/当前同步状态/OwnedEmulator/BackendFixture/ADB cleanup通过。首次WinError183 pretest仍保留。
 - `android-account-http-tests.py` 与 `android-profile-lock-tests.py` 的 reverse 创建/删除已改用共享 ScopedDevice ownership；本轮py_compile与独立离线40项工具测试通过。account-ui-04 已按新候选完成真实验收；profile-lock-03 进入业务后受公共 GitHub 403 阻断，保留该外部边界。
 - account HTTP runner 以空runtime ownership修复后，独立account-ui-04通过4项/62.0s（外层150.47s），真实注册/密码/邮箱/恢复/持久化/冷进程与两项生命周期边界通过；BackendFixture receipt、OwnedEmulator、reverse、host/ADB清理均通过。旧account-ui-03 WinError183仍保留。
 - 并发离线/重连阶段的 reverse remove/re-add 也已改用共享 ScopedDevice；当前受治理 account/profile/concurrent/two-device/sync-crash/recovery 路径均通过共享 ownership，剩余直接 `reverse --list` 仅用于只读验证。
-- 并发 runner 的 BackendFixture 也已统一接入，删除其重复的 JVM 启动/停止代码；离线20项工具测试和py_compile通过，真实并发回归需按新候选重新绑定。
+- 并发 runner 的 BackendFixture 也已统一接入，删除其重复的 JVM 启动/停止代码；离线工具测试和 py_compile 通过，独立 `independent-concurrent-01` 的真实 edit-delete 回归已通过；仍不扩大为完整并发/在途矩阵。
 - delete crash/inflight runner 的宿主 instrumentation/helper 停止也已统一为 `OwnedHostProcess`，保留 force-stop 作为业务故障注入；离线 delete/资源测试与py_compile通过。
 - profile-lock 与 recovery-crash 的 file-gate helper 也已统一为 `OwnedHostProcess`；本轮离线工具测试扩展到30项并通过。recovery backup before/after 已独立通过；profile-lock 仍受公共 GitHub 403 外部条件限制。
 - profile-lock-03 已启动真实业务但公共 GitHub 请求返回403，随后业务 barrier 超时；resource/BackendFixture/reverse/PIN/ADB/host 清理全部通过。该结果属于外部公共接口条件，不能计为产品通过或工具清理失败，原始 evidence 保留。
 - 1b03f68 的独立窗口复核通过：两脚本 py_compile，跨5个测试模块40项离线测试全通过；范围仅mock/编译，不冒充真实profile/recovery设备验收。
-- `android-account-http-tests.py` 也已统一使用 BackendFixture，删除重复的 JVM harness 启停流程；本轮 py_compile 与离线工具测试通过，真实 account/profile HTTP 路径需用新候选重新验收。
+- `android-account-http-tests.py` 也已统一使用 BackendFixture，删除重复的 JVM harness 启停流程；本轮 py_compile 与离线工具测试通过，account-ui-04 已完成真实验收，profile-lock-03 的公共 GitHub 403 外部边界仍保留。
 - `android-recovery-crash-tests.py` 现通过共享 Device 的 reverse ownership 和 `read_private` 显式只读 `no_backup/active-vault` 路径，所有写入仍限 `files/`；独立API30 backup source before/after两轮 passed（129.66s/139.36s），真实FileChannel gate、force-stop、冷进程、新Keystore/SAF、测试PIN与清理均通过；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵/高OS/真机仍未验收。
 - 同一独立窗口完成 cloud recovery/password、sync disabled、before cut 一轮，passed 186.26s；真实 BackendFixture、云密文保护、quiet window 34.933s、FileChannel gate、force-stop/冷进程、OwnedEmulator、PIN/ADB/backend cleanup 全部通过。cloud after-01/02 按同一冻结参数执行均失败：第一次在after-activation barrier前 instrumentation结束（223.84s，pins=3），第二次断言失败（151.33s）；两次receipt passed=false但清理全部通过，原始目录保留。随后 after-03 诊断候选通过，证明该候选的 after-activation 等待路径可走通；历史失败仍保留，完整 cloud-after 矩阵尚未接受，不放宽断言或覆盖失败。
 - 增加脱敏 timeout 状态诊断并重编 test APK 后，cloud recovery after-03 通过（104.77s）：云密文/账号root/session、旧密文保持、force-stop后冷进程、同步继续、PIN/OwnedEmulator/reverse/backend/ADB cleanup均通过，PID 2183→2529；新androidTest SHA `02bf32ca…`。after-01/02失败仍保留，未覆盖。
