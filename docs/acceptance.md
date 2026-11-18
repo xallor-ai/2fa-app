@@ -1,5 +1,7 @@
 # 全量验收矩阵
 
+当前代码治理结论见[11-18闭合审查](reviews/2026-11-18-resource-governance-closure.md)，源码归档与独立解压构建见[11-18交付入口](source-handoff-2026-11-18.md)。下文按日期保留历史验收记录；其中“当前”“尚未通过”仅指当时冻结候选，后续接受结果不覆盖原始失败，也不得把旧包当作当前源码重新运行。
+
 **2026-11-16完整R8扩展矩阵：** full-03同9e5/ff0、新f89d驱动，12业务native（基础1/恢复3/产品TLS4/取消4）及4环境控制全部通过，业务320.237秒、exit0/cleanup=[]。独立JVM41508→3868/旧新会话与密文读回、marker host hold、两证书负例HTTP0/同安装valid重试、B数据/不同seedOTP先于release、Home真实PIN及冷状态与全部收尾均实测。26次启动Status:ok，没有使用timeout观察分支；旧7a0失败不重写，原根因仍未证明。App取消gate无marker、switch/logout socket已取消，不当已解码迟到回调覆盖。258工程257pass/1权限skip，独立只读复核无阻断发现，远端CI未跑。见[完整扩展矩阵](release-account-full.md)。
 
 **2026-11-16 App晚回复专项：** 新7a0驱动/原9e和ff0，基础＋Back/切B/syncOFF退出/Home应用锁ON共5业务native和4环境控制限定通过。A真实keys或snapshot在生产已返回后hold，native动作先于release；B数据及不同seed OTP在release前核对、冷B-only，退出保留本地alias/OTP和syncOFF，Home错/取消/冷系统PIN门禁及合法重试均观察。A/B云cipher/version不变、0PUT，全清理/SDK通过，工程247中246pass/1权限skip。Switch/Logout旧socket拒绝写出不等于App接受/解码旧body；已排队回调及更多锁/OS仍待验。完整扩展回归冷启动timeout失败不被专项覆盖，CI只static，见[取消专项](release-account-cancel.md)。
@@ -166,9 +168,7 @@ API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，�
 ## 2026-11-12 R8二维码/URI真实接收补充
 
 当前R8 unsigned469dac…/临时签名8a5237…/驱动ba7c26…在API30非root的真实UI与独立UID剪贴板接收1项通过（flow38.23/总102.36秒），同时覆盖独立OTP、编辑、冷PID2237→2328及删除撤销。release65项、工程125项、lint/实际manifest/91依赖许可通过。应用锁OFF，公网/SMTP按用户要求暂缓，完整release账号/恢复/系统认证和真机仍未验；不继承debug到期/强杀专项。见[发布验证](release-validation.md)及evidence/release-transfer-2026-11-12。
-**2026-11-16 分组/云管理：** 尚未通过。management-01菜单时序失败，management-02独立进程在grouped阶段崩溃；后续云管理stage未执行，失败证据保留。
-
-**2026-11-16 分组/云管理：** 尚未通过。management-01第二令牌菜单定位失败，management-02独立进程在grouped阶段崩溃；后续云管理stage未执行，失败证据保留。
+**2026-11-16 分组/云管理早期失败：** management-01菜单定位失败，management-02在grouped阶段崩溃，后续stage当时未执行。两次原始失败保留；management-12的最终接受结果见下一段。
 
 **2026-11-16 管理专项最终：** management-12 同9e/ff0/f89d通过9个真实UI/host stages和4个TLS环境控制，2令牌/Release分组、syncOFF零PUT、cloud edit/delete、clear generation/epoch/revision reset、旧family读写/授权拒绝、relogin不重建及cold本地分组/OTP均已核验；57.768秒、cleanup成功。此前失败运行继续列为历史失败，不能合并计数。
 

@@ -2,6 +2,8 @@
 
 ## 当前治理检查点（2026-11-18）
 
+源码交付、冻结提交与独立解压构建结果从[11-18交付入口](source-handoff-2026-11-18.md)读取；下面11-16及更早内容均为对应日期的历史候选，不表示当前未完成项。
+
 治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/鸿蒙/小程序和完整多端 UI/SDK 按用户决定延后。
 
 测试资源修复与有限闭合清单见[11-18 资源审查](reviews/2026-11-18-resource-governance-closure.md)：普通 Device harness 已从并发 CLI 提取，sync/recovery 普通导入；通用 AVD runner 复用 OwnedEmulator；debug 与独立 release driver 共用 ReverseLease。后端异常清理、false tree 回执传播、root 身份前置、拒绝非空 runtime 后保留他人输入，以及 release 三处有界异常升级均有负向 UT。资源候选 `9901419` 已通过独立全量302项与 sync-crash（88.64s）/双AVD cloud-reset（343.06s）。最终 `67148a5` 仅移除重复日志句柄，再次独立全量302项（301通过/1主机symlink权限skip）及 sync-crash（96.41s）退出0；共享资源与 cloud-reset 源码未变。原始业务/清理回执核验通过，本次有限测试资源治理清单已闭合。
@@ -94,7 +96,7 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 
 最新交付验证：681文件源码包在第二个独立目录禁用构建/配置缓存，核心14模块361项及覆盖率门禁、App debug/release各65项、R8/lint通过；临时签名release在API30独立UID本地界面/冷进程1项通过，未读生产私有文件。首轮长路径门禁失败已修且保留，112项工程测试通过。源码目录复用同一宿主/工具/下载缓存，不是新机。release账号origin未配置，完整网络/锁/恢复、真机及正式发布仍待验；见[源码与R8记录](independent-source-build.md)。
 
-更新：2026-11-13。完整 Android 与后端目标持续执行，尚未整体验收、公开部署或发布。产品交互以 `outputs/当前产品与UI规范.md` 为准。本文只保留当前决策所需状态，详细历史见[实施日志](progress.md)，逐需求证据见[验收矩阵](acceptance.md)。
+历史说明（截至2026-11-13）：该阶段完整 Android 与后端目标尚未整体验收、公开部署或发布。产品交互以 `outputs/当前产品与UI规范.md` 为准。本段保留当时决策状态，当前结论以上方11-18检查点为准；详细历史见[实施日志](progress.md)，逐需求证据见[验收矩阵](acceptance.md)。
 
 ## 历史实现与验证边界（截至11月13日）
 
@@ -140,9 +142,8 @@ UI补充：修复迁移弹层半展开导致短屏二维码裁切；同包480/80
 ## 独立源码目录构建补充
 
 实际从冻结ZIP解压后，JUnit发现门禁遇到Windows长路径读取失败，已修复扫描根并补正/负工程用例；没有跳过类或降低门禁。首轮构建失败不计通过，修复后的完整构建继续，见[记录](independent-source-build.md)。资料阶段冻结清单漏两份原始JUnit指纹已按ADDENDUM-01修订，原清单保留。
-分组/云管理专项 management-01 在第二令牌菜单时序失败；management-02 改为基线等待后独立驱动在grouped阶段Process crashed，未执行后续编辑/删除/清空/旧family拒绝。两轮cleanup/SDK/host后验保留，报告false/exit1，规则UT与host预案不替代真实UI验收。计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。
 
-分组/云端管理专项尚未接受：management-01在第二令牌菜单时序失败；management-02改为基线等待后独立驱动在grouped阶段Process crashed，未执行后续编辑/删除/清空/旧family拒绝。两轮cleanup/SDK/host后验保留，报告false/exit1，规则UT和host预案不替代真实UI验收。管理计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。
+管理专项早期失败（management-01/02）：分别在菜单定位与grouped阶段失败，未执行后续管理stage；原报告false/exit1及cleanup/SDK/host后验保留。该段不表示最终仍未接受，后续management-12的接受范围见下一段。管理计划见[管理计划](superpowers/plans/2026-11-16-r8-cloud-management.md)。
 
 管理专项最终 management-12 已接受：同9e5产品/ff0服务、新f89d独立驱动，9个真实stage和4项TLS环境控制通过，原生57.768秒、report.passed=true、cleanup=[]。实测2令牌/Release分组、syncOFF零PUT、云编辑revision6、删除tombstone revision7、清空generation变化/epoch+1/revision0/null/confirmation、旧family read/旧prepared write/旧授权/新family隐式重建均拒绝；重登录和冷启动不重建云副本，本地分组/两OTP保持。management-01..11失败证据继续保留。
 

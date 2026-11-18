@@ -1,10 +1,10 @@
-# Xallor 工程目标审计（2026-11-17更新）
+# Xallor 工程目标审计（2026-11-18更新）
 
-本审计把目标拆成可验证交付物，保留范围边界。它不是“全目标已完成”声明；当前 Goal 继续 active。
+现有代码、SDK、测试资源的治理计划已完成，相关冻结候选与独立证据见下表。该结论不等于完整产品发布验收。当前源码交付与解压构建结果统一由[11-18交付入口](source-handoff-2026-11-18.md)及其外部 MANIFEST.json 记录；真机、公网和正式发布等边界仍保留。
 
-最新自动同步候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立API30 auto-sync/account-ui/architecture/lock-sync共12项已通过，范围限定Debug/API30/fixture；[专项](reviews/2026-11-17-auto-sync-governance.md)记录证据和边界。下表设备结果仍属于各自注明的历史候选。
+历史自动同步冻结候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立API30 auto-sync/account-ui/architecture/lock-sync共12项已通过，范围限定Debug/API30/fixture；[专项](reviews/2026-11-17-auto-sync-governance.md)记录证据和边界。下表设备结果仍属于各自注明的历史候选。
 
-be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui/architecture/lock-sync共12项，产品/test APK SHA分别绑定12cfad39…/49f5ac85…；四轮均真实后端或系统认证、0失败、进程/ADB/host收尾通过。旧auto-01启动前权限失败保留，不作为本候选失败或通过。
+历史be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui/architecture/lock-sync共12项，产品/test APK SHA分别绑定12cfad39…/49f5ac85…；四轮均真实后端或系统认证、0失败、进程/ADB/host收尾通过。旧auto-01启动前权限失败保留，不作为本候选失败或通过。
 
 | 要求 | 当前状态 | 证据/限制 |
 |---|---|---|
@@ -28,7 +28,7 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | 工程脚本测试 | 67148a5 独立302项：301通过、1主机symlink权限跳过 | `evidence/local/independent-resource-final-2026-11-18/independent-no-duplicate-log-all-tests.log`；不等同产品UT或真实AVD矩阵 |
 | 后端 fresh 测试 | `:server:test` 51 项，0 失败/错误/跳过 | `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`；真实分发/JVM运维测试包含在内 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
-| 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
+| 当前源码交付 | 11-18冻结源码ZIP与独立解压构建结果由外部清单绑定 | [本次交付入口](source-handoff-2026-11-18.md)；11-16生产分发仍是历史候选，不冒充新源码产物 |
 | 2026-11-16历史综合交付目录 | 绑定其manifest内源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据；不是后续治理HEAD | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
 | 架构整改 | typed 导航、AutoSync 生命周期/IO、Import/Backup 材料、SDK reader、共享测试资源与普通 harness 已实施 | [闭合审查](reviews/2026-11-18-resource-governance-closure.md)逐项记录；资源候选9901419独立302项及sync-crash/cloud-reset通过；最终67148a5再独立302项与sync-crash通过 |
 | 只读多端客户端基础 | b59e17e 增加 `CloudVaultReader` 与 E2EE 客户端契约，18项 account-client 测试通过 | `docs/client-sdk-contract.md`；不代表 Web/macOS/鸿蒙/小程序客户端已实现 |
@@ -45,9 +45,9 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 
 设备治理新证据：云恢复 [24/24 组合](reviews/2026-11-18-cloud-recovery-matrix.md)已完成，主窗口15组被独立核验，独立窗口重新执行9组；固定API30本地fixture与APK哈希。顺序双AVD、同时在线edit-delete、删除在途两切点、同步晚ACK和备份恢复各有其冻结证据。after-01/02、auto-01、backend root-only假阴性及profile-lock-03公共GitHub403继续保留。外部真机/高OS/公网/发布不由这些证据证明。
 
-## 明确未闭合的失败
+## 历史失败与外部未验收边界
 
-`cancel-final-01` 的新驱动完整扩展回归曾在邮箱恢复后的冷启动返回 `am start -W` timeout；系统无 ANR/crash，但根因尚未证明。后续增加了有限的前台 PID 观察，不延长产品网络超时，也没有把后续失败改写成通过。
+历史 `cancel-final-01` 的驱动完整扩展回归曾在邮箱恢复后的冷启动返回 `am start -W` timeout；系统无 ANR/crash，但根因尚未证明。后续增加了有限的前台 PID 观察，不延长产品网络超时，也没有把后续失败改写成通过。
 
 较新f89d驱动在干净AVD的full-03已同次通过全部显式扩展矩阵，26次启动均Status:ok，未使用timeout观察分支；它是当前候选的独立接受结果，不改变上述7a0历史失败。full-01零业务前置拒绝和full-02后端临时目录失败亦保留原报告。
 
@@ -55,4 +55,4 @@ API36 2026-11-16 三轮新/对照 AVD 仍在产品安装前被系统健康门禁
 
 about 套件在旧 AVD 上因硬件键盘导致 IME 初始可见而失败；新建 `xallor_ui_api30`（关闭硬件键盘/lid）后 about 7/7、groups 1/1、network 1/1 和 local 18 项通过。两种环境结果分开保存。
 
-最终源码包和工作树必须逐项校验；本文件本身只描述当前证据，不改变任何 APK、后端或运行数据。
+11-18源码归档、逐文件清单和独立解压构建的当前结果见[交付入口](source-handoff-2026-11-18.md)；11-16/17归档继续保留为历史快照，不继承本轮结果。本文件不改变任何 APK、后端或运行数据。
