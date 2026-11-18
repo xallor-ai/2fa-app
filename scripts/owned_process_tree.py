@@ -96,6 +96,6 @@ class OwnedProcessTree:
                 if self._active(identity):remaining.append(identity.pid)
             except (psutil.AccessDenied,ValueError) as error:errors.append(type(error).__name__)
         descendant=any(x.pid!=self.pid for x in ordered)
-        return dict(stopped=not remaining and not errors and (descendant or not self.require_descendant),
+        return dict(stopped=self.root is not None and not remaining and not errors and (descendant or not self.require_descendant),
                     descendantObserved=descendant,remaining=remaining,errors=errors,
                     tracked=[asdict(x) for x in ordered],scope='Spawned root and birth-time verified observed descendants only')

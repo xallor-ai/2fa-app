@@ -8,6 +8,29 @@ from owned_process_tree import OwnedProcessTree,ProcessIdentity,checked_process
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
 
 class OwnedTreeTest(unittest.TestCase):
+    def test_root_only_requires_observed_identity_even_after_parent_exit(self):
+        launcher=Mock(pid=12345);launcher.poll.return_value=0
+        with patch('owned_process_tree.psutil.Process') as inspect:
+            tree=OwnedProcessTree(launcher,require_descendant=False)
+            report=tree.close(grace_seconds=0,kill_seconds=0)
+        inspect.assert_not_called()
+        self.assertFalse(report['stopped']);self.assertEqual([],report['tracked'])
+
+    def test_direct_root_without_descendants_is_stopped_and_birth_time_recorded(self):
+        parent=subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)'],creationflags=FLAGS)
+        try:
+            # Some hosts inject a helper child. The root-only observation is
+            # controlled here; root identity and stopping use a real process.
+            with patch.object(psutil.Process,'children',return_value=[]):
+                tree=OwnedProcessTree(parent,require_descendant=False)
+                report=tree.close(grace_seconds=.3,kill_seconds=2)
+            self.assertTrue(report['stopped'],report)
+            self.assertFalse(report['descendantObserved'])
+            self.assertEqual([parent.pid],[x['pid'] for x in report['tracked']])
+            self.assertIsNotNone(parent.poll())
+        finally:
+            if parent.poll() is None:parent.kill();parent.wait(timeout=5)
+
     def test_reaped_root_pid_is_never_claimed_as_a_new_live_process(self):
         launcher=Mock(pid=12345);launcher.poll.return_value=0
         with patch('owned_process_tree.psutil.Process') as inspect:
