@@ -25,14 +25,12 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | API30 manual 输入回归（收尾治理后） | manual-01 通过，主流程与冷进程参数恢复通过 | `evidence/r8-api30-cleanup-2026-11-16/manual-01/`；debug APK c51c47ac… |
 | API30 brand 资源回归（收尾治理后） | brand-01 通过，13 个浅深色品牌资源与加密重开通过 | `evidence/r8-api30-cleanup-2026-11-16/brand-01/`；不覆盖商店品牌审核 |
 | API30 groups 回归（收尾治理后） | groups-02 通过；groups-01 首个 URI 控件时序失败保留 | `evidence/r8-api30-cleanup-2026-11-16/groups-01/`、`groups-02/`；第二轮分组/搜索/详情/冷启动通过 |
-| 工程脚本测试 | 11-17本机264项：263通过、1权限跳过 | `evidence/local/governance-2026-11-17/host-tests.log`；不等同产品UT或全设备矩阵 |
+| 工程脚本测试 | 9901419 独立302项：301通过、1主机symlink权限跳过 | `evidence/local/independent-resource-final-2026-11-18/independent-all-tests.log`；不等同产品UT或真实AVD矩阵 |
 | 后端 fresh 测试 | `:server:test` 51 项，0 失败/错误/跳过 | `evidence/server-test-2026-11-16-post-ui/server-test-fixed.log`；真实分发/JVM运维测试包含在内 |
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 2026-11-16历史综合交付目录 | 绑定其manifest内源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据；不是后续治理HEAD | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
-| 架构整改 | e02f181已有其构建/API30专项证据；16b8672已typed导航、3f34b5b已完整拆AutoSync生命周期/IO，896de5b已抽Import/Backup材料协调器，通用 AVD runner 已接入共享 OwnedEmulator | 测试资源仍分阶段迁移；cloud-after-03 及一个代表组合已限定通过但 after-01/02 失败边界保留，剩余 instrumentation/helper runner 生命周期、ReverseLease 全量和同步/恢复完整在途强杀仍未闭合，见治理计划 |
-
-设备治理阶段结果：顺序双 AVD seed/recover/delete/verify/password 五阶段、同时在线 edit-delete、删除在途 before-lock/after-lock、sync-crash-02、恢复 backup before/after（含迁移后 after/legacy 重跑）、cloud recovery before、after-03、email-recovery-key/sync-disabled 及 password/sync-enabled 的 before/after × legacy/damaged/missing 六种 selector 均有独立 receipt；cloud after-01/02、旧 auto-01 和 profile-lock-03 的外部失败证据保留，不被后续成功覆盖。该清单不代表真机、高 OS、公网 TLS、release 或同步/恢复完整在途强杀矩阵已验收。
+| 架构整改 | typed 导航、AutoSync 生命周期/IO、Import/Backup 材料、SDK reader、共享测试资源与普通 harness 已实施 | [闭合审查](reviews/2026-11-18-resource-governance-closure.md)逐项记录；最终工具候选9901419已通过独立302项UT及sync-crash/cloud-reset真实AVD复验 |
 | 只读多端客户端基础 | b59e17e 增加 `CloudVaultReader` 与 E2EE 客户端契约，18项 account-client 测试通过 | `docs/client-sdk-contract.md`；不代表 Web/macOS/鸿蒙/小程序客户端已实现 |
 | wire 数值边界治理 | SyncVersion epoch/revision 限制为 JS 安全整数，协议负例和 account-client 回归通过 | `protocol/src/main/kotlin/com/xallor/protocol/SyncProtocol.kt`；跨语言 schema/SDK 仍后续 |
 | SDK/协议/文件锁补充治理 | aa0d826、822f1cf、68247fe；独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过 | `evidence/local/governance-2026-11-17/independent-review/`；含真实HTTP取消与真实文件锁，不是Android设备验收 |
@@ -43,6 +41,9 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | API36 当前健康门禁复核 | 未接受；三轮产品安装前均出现 SystemUI/Phone ANR | `docs/android-api36-entry-auth.md`、`evidence/r8-api36-2026-11-16`；无业务用例执行 |
 | 公网部署、正式签名、商店发布 | 未执行 | 未获发布授权；使用 fixture origin 和临时测试签名 |
 | 账号注销 | 后续功能 | 用户明确决定首版暂不加入 |
+
+
+设备治理新证据：云恢复 [24/24 组合](reviews/2026-11-18-cloud-recovery-matrix.md)已完成，主窗口15组被独立核验，独立窗口重新执行9组；固定API30本地fixture与APK哈希。顺序双AVD、同时在线edit-delete、删除在途两切点、同步晚ACK和备份恢复各有其冻结证据。after-01/02、auto-01、backend root-only假阴性及profile-lock-03公共GitHub403继续保留。外部真机/高OS/公网/发布不由这些证据证明。
 
 ## 明确未闭合的失败
 

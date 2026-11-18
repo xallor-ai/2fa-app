@@ -1,6 +1,6 @@
 # 现有实现治理续审（2026-11-17）
 
-范围为现有Android/JVM/服务端/测试工具与文档治理；保留E2EE。Web、macOS、鸿蒙、小程序、新平台SDK、受限第三方session和单卡投影按用户决定延后，不计作本轮待实现产品功能。完整治理Goal仍未完成，执行清单为 `docs/superpowers/plans/2026-11-17-client-architecture-refactor.md`。
+范围为现有Android/JVM/服务端/测试工具与文档治理；保留E2EE。Web、macOS、鸿蒙、小程序、新平台SDK、受限第三方session和单卡投影按用户决定延后，不计作本轮待实现产品功能。本文件保留11-17冻结结果，11-18的工具闭合见[最终资源审查](2026-11-18-resource-governance-closure.md)；执行清单为 `docs/superpowers/plans/2026-11-17-client-architecture-refactor.md`。
 
 ## 本轮确认并修复
 
@@ -28,4 +28,4 @@
 
 独立窗口随后严格串行执行896de5b候选三轮API30（均exit0/receipt passed）：local18项/0失败/199.62秒，architecture3项/0失败/85.91秒，key-recovery3项/0失败/197.19秒。三轮系统健康、进程树、宿主前后和私有ADB清理均通过，保留原默认ADB。key-recovery还核对真实SAF错误密码/Home预览清除/取消认证/新Keystore保护、不同PID系统PIN恢复、测试PIN移除及锁屏控制恢复；不包含云账号恢复、物理失效、断电、真机或高OS。原始flow/receipt与APK摘要在 `independent-android-*-01/`，独立摘要为 `independent-android-review-receipts.json`；产品ec2d7a90、测试3c097a96，与11-16包分账。
 
-尚需完成的现有架构工作：完整后台同步IO/生命周期与前台账号操作分离、OwnedEmulator/Device/BackendFixture公共生命周期及实际调用者迁移。高版本健康模拟器、真机/生物识别、公网SMTP、远端CI和发布条件保持原未验收边界；不能通过当前本机UT关闭它们。
+后续已完成：3f34b5b拆分完整后台同步IO/生命周期与前台账号操作；9901419完成公共测试生命周期、普通harness和实际调用者接线，独立UT与AVD结果见[11-18闭合审查](2026-11-18-resource-governance-closure.md)。高版本健康模拟器、真机/生物识别、公网SMTP、远端CI和发布条件保持原未验收边界；不能通过当前本机UT关闭它们。

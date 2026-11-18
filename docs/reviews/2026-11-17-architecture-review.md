@@ -44,8 +44,8 @@
 
 ### F5 / P2：模拟器生命周期工具具有不同“已清理”语义
 
-- 通用runner `android_emulator_tests.py`、并发与双设备 runner 现已使用 `OwnedEmulator` receipt；后端也统一读取 `BackendFixture` receipt。旧通用入口仍保留完整 hostBefore/hostAfter 参考，剩余直接启动 ADB instrumentation/helper 的场景尚未完成统一迁移。
-- `android-sync-crash-tests.py:22-23`、`android-recovery-crash-tests.py:25-26` 还把并发场景入口动态加载为工具库。
+- 通用runner `android_emulator_tests.py`、并发与双设备 runner 现已使用 `OwnedEmulator` receipt；后端也统一读取 `BackendFixture` receipt。旧通用入口仍保留完整 hostBefore/hostAfter 参考，instrumentation/helper 使用有界 OwnedHostProcess，普通 Device harness 已从 CLI 提取。闭合范围与最终独立验证见[11-18 审查](2026-11-18-resource-governance-closure.md)。
+- sync-crash/recovery-crash 已普通导入 `android_test_harness`，不再动态加载并发 CLI；该项架构债已闭合。
 - 建议：提取普通可导入的OwnedEmulator/Device/BackendFixture模块，场景入口只编排。逐个迁移故障路径，保留文本/二进制传输差异与摘要校验，不合成一个无边界的大helper。
 
 ### F6 / P2：手动profile CI依赖声明已治理，仍需远端运行证据

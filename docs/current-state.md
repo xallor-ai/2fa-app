@@ -1,35 +1,18 @@
 # 当前工程状态
 
-## 当前治理检查点（2026-11-17）
+## 当前治理检查点（2026-11-18）
 
-现有治理仍在执行，唯一跟踪表为[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)，本轮问题与独立验证见[续审](reviews/2026-11-17-governance-followup.md)。保留E2EE；新Web/macOS/鸿蒙/小程序客户端按用户决定延后。
+治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/鸿蒙/小程序和完整多端 UI/SDK 按用户决定延后。
 
-最新候选3f34b5b已拆分AutoSyncCoordinator任务生命周期与AccountSyncCycle单轮IO，保留共用账号Worker/Mutex/刷新落盘。修复策略抽取中的退避语义差异和同步回调重入门禁；App双变体各104项、工程263过/1权限skip、Debug/test构建与静态检查通过。be4334b独立窗口已完成auto-sync/account-ui/architecture/lock-sync四轮共12项真实后端/账号冷进程/保存故障/系统PIN验收；详见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)。下方896de5b及更早结果均为各自冻结候选。
+测试资源修复与有限闭合清单见[11-18 资源审查](reviews/2026-11-18-resource-governance-closure.md)：普通 Device harness 已从并发 CLI 提取，sync/recovery 普通导入；通用 AVD runner 复用 OwnedEmulator；debug 与独立 release driver 共用 ReverseLease。后端异常清理、false tree 回执传播、root 身份前置、拒绝非空 runtime 后保留他人输入，以及 release 三处有界异常升级均有负向 UT。运行代码冻结候选 `9901419` 已通过独立全量302项（301通过/1主机symlink权限跳过），sync-crash（88.64s）与双AVD cloud-reset（343.06s）退出0且原始业务/清理回执核验通过；本次有限测试资源治理清单已闭合。
 
-双设备顺序冷启动候选已独立验证：e5f8b6d、xallor_ui_api30 + xallor_manual_api30，seed/recover/delete/verify/password五阶段5/5通过；删除在途 before-lock/after-lock 也已在专用 API30 AVD 通过；不扩大为同步/恢复完整在途矩阵、真机、公网TLS或release。
+云恢复 [24/24 组合矩阵](reviews/2026-11-18-cloud-recovery-matrix.md)已闭合：恢复方式 × 同步开关 × legacy/damaged/missing × before/after。主窗口执行 15 组，独立窗口逐项核验原始产物并重新执行其余 9 组；固定 Debug/API30/本地 CIO、SQLite、SMTP 和 APK 哈希。较早 after-01/02 失败、backend root-only 假阴性及其他拒绝目录全部保留。
 
-恢复强杀 backup source 的 API30 before/after 两轮也已通过，迁移后又重跑 after/legacy 代表路径（95.48s），包含真实 file gate、force-stop、冷进程、SAF/Keystore、测试PIN和清理；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵、同时在线/在途强杀、高OS/真机仍未验收。
+其他设备证据保持各自冻结范围：顺序双 AVD 五阶段、同时在线 edit-delete、删除在途 before-lock/after-lock、同步晚 ACK 重放、backup before/after 和迁移后的 legacy/after 恢复均已通过；共享 owner 的 generic before-lock、sync-crash、backup-after 有实际重跑记录。profile-lock-03 因公共 GitHub 403 导致业务 barrier 超时，清理通过；不计作业务验收。
 
-cloud recovery/password、sync disabled、before cut 的 API30 真实回归也已通过（186.26s），覆盖云密文保护、quiet window、BackendFixture 和冷进程清理；`email-recovery-key + sync=disabled` 与 `password + sync=enabled` 的 before/after × legacy/damaged/missing 六种 selector 组合均已限定通过，cloud after-03 和 after-01/02 历史证据保留，完整 cloud 矩阵和真机/高OS仍未完成。
+Android 与 SDK 的已完成治理：typed 导航；AccountController/AutoSyncCoordinator/AccountSyncCycle 分离；Import/Backup 材料协调器与 launchOwned；reader close/copy/取消/发布门禁；wire 的 JS 安全整数；活跃路径引用计数锁；SecretBytes 短临界区借用。独立 vault/account-client/protocol 共 67 项强制重跑通过；App 双变体各 104 项以及 auto-sync/account-ui/architecture/lock-sync 12 项的较早冻结证据见[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)与[续审](reviews/2026-11-17-governance-followup.md)。材料协调器的 local18/architecture3/key-recovery3 共 24 项设备回归仍按 ec2d7a90/3c097a96 候选分账。
 
-同时在线双 AVD edit-delete 真实回归已通过（286.33s），覆盖冲突/离线/删除/重连及双设备资源收尾；同步/恢复在途强杀完整矩阵、真机和高OS仍未验收。
-
-同步强杀新候选首次因runtime-test目录双重拥有而在业务前失败；修复后的sync-crash-02已真实通过，迁移后又以共享 owner 重跑通过（104.58s），覆盖提交后force-stop、晚ACK重放和完整清理，首次失败仍保留。
-
-cloud recovery after 已按同一冻结参数执行两次，均失败（一次 barrier 前 instrumentation 结束，一次断言失败），两次清理均通过；原始失败保留，不以 before 结果覆盖。
-
-加入脱敏 timeout 诊断后重编 test APK，cloud recovery after-03 已通过（104.77s，cloud继续同步/冷进程/PIN/后端和清理均通过）；after-01/02失败原始证据仍保留，新test APK SHA为02bf32ca…。
-
-be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选auto-sync-02/account-ui-02/architecture-02/lock-sync-02共12项已由独立窗口串行通过，真实后端/冷进程/系统PIN和收尾receipt均已绑定，见自动同步治理与`independent-four-suite-summary.json`。账号、通用 AVD runner、恢复和部分崩溃 runner 已接入共享资源层，但剩余直接启动 instrumentation/helper 的 runner 生命周期和同步/恢复在途矩阵仍待完成，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
-
-account-ui-04以03b2fe8修复候选通过，替代旧account-ui-02结果验证BackendFixture接线；旧account-ui-03启动前WinError183保留。
-
-profile-lock-03进入业务后因公共 GitHub 请求403导致 barrier 超时，资源清理通过；按外部服务条件保留失败，不计为产品或工具生命周期通过。
-
-- 16b8672已实施typed导航；33dc541的纯策略抽取是历史阶段，3f34b5b实现完整IO/任务生命周期拆分后的验收状态见上。
-- aa0d826/0c730c7修复reader关闭和发布门禁并修正测试发现签名，822f1cf补齐wire安全整数后继，68247fe改活跃路径lease锁。独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过。
-- 896de5b抽出Import/Backup材料协调器和launchOwned启动前取消清理。主线程App debug/release各92项UT通过，Debug及androidTest构建成功；4核心模块现存XML164项全通过，部分任务复用up-to-date，不能称164项本轮全新执行。JVM发现门禁316注解方法无非法签名，仅代表形状检查。
-- 新APK独立API30 local18、architecture3、key-recovery3共24项通过，包括导入/SAF备份、长URI/同步故障、设备钥丢失后的新Keystore与不同进程PIN恢复；三轮系统健康/进程树/宿主前后/私有ADB清理均通过。绑定ec2d7a90产品/3c097a96测试包，不继承下方旧R8设备范围。完整后台同步拆分和测试资源工具统一仍继续，真机/高OS/公网/远端CI保持未验收。
+当前工具重构不证明真机、生物识别、高 OS、公网 SMTP/TLS、远端 CI 或正式发布；这些验收边界与后续新特性不混入局部通过结果。详细阶段历史保留在[11-17 资源治理](reviews/2026-11-17-test-resource-governance.md)。
 
 ## 冻结设备候选及历史专项（2026-11-16）
 
