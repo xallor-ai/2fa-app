@@ -30,7 +30,9 @@ be4334b测试夹具候选已完成独立API30四套验证：auto-sync/account-ui
 | CI | workflow/actionlint 静态检查通过；远端未执行 | `.github/workflows/verify.yml`、`evidence/final-workflows-2026-11-16-v2` |
 | 可运行后端与源码交付 | 本地生产分发、源码包和证据包已 hash 固定 | `deliverables/2026-11-16-r8-account-cancel`、`deliverables/2026-11-16-r8-cloud-management` |
 | 2026-11-16历史综合交付目录 | 绑定其manifest内源码提交、9e5 APK、f89d驱动、ff0后端和脱敏证据；不是后续治理HEAD | `deliverables/2026-11-16-r8-current-v3/MANIFEST.json`；wholeGoalComplete=false |
-| 架构整改 | e02f181已有其构建/API30专项证据；16b8672已typed导航、3f34b5b已完整拆AutoSync生命周期/IO，896de5b已抽Import/Backup材料协调器 | 测试资源仍分阶段迁移；ReverseLease全量、cloud-after失败边界和在途强杀仍未闭合，见治理计划 |
+| 架构整改 | e02f181已有其构建/API30专项证据；16b8672已typed导航、3f34b5b已完整拆AutoSync生命周期/IO，896de5b已抽Import/Backup材料协调器 | 测试资源仍分阶段迁移；cloud-after-03 已限定通过但 after-01/02 失败边界保留，旧 runner 全量生命周期、ReverseLease 全量和在途强杀仍未闭合，见治理计划 |
+
+设备治理阶段结果：顺序双 AVD seed/recover/delete/verify/password 五阶段、同时在线 edit-delete、sync-crash-02、恢复 backup before/after、cloud recovery before 与 after-03 均有独立 receipt；cloud after-01/02、旧 auto-01 和 profile-lock-03 的外部失败证据保留，不被后续成功覆盖。该清单不代表真机、高 OS、公网 TLS、release 或完整在途强杀矩阵已验收。
 | 只读多端客户端基础 | b59e17e 增加 `CloudVaultReader` 与 E2EE 客户端契约，18项 account-client 测试通过 | `docs/client-sdk-contract.md`；不代表 Web/macOS/鸿蒙/小程序客户端已实现 |
 | wire 数值边界治理 | SyncVersion epoch/revision 限制为 JS 安全整数，协议负例和 account-client 回归通过 | `protocol/src/main/kotlin/com/xallor/protocol/SyncProtocol.kt`；跨语言 schema/SDK 仍后续 |
 | SDK/协议/文件锁补充治理 | aa0d826、822f1cf、68247fe；独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过 | `evidence/local/governance-2026-11-17/independent-review/`；含真实HTTP取消与真实文件锁，不是Android设备验收 |

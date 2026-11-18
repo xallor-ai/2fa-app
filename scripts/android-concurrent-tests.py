@@ -19,7 +19,7 @@ import time
 import urllib.request
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
-from android_test_resources import Device as ScopedDevice, OwnedEmulator
+from android_test_resources import Device as ScopedDevice, OwnedEmulator, OwnedHostProcess
 from android_backend_fixture import BackendFixture
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -35,18 +35,11 @@ def command(*items,timeout=60,check=True,input=None):
 
 
 def stop_owned(process,label,errors,escalations,timeout=15):
-    """Only operate on a Popen handle created by this harness; always bounded."""
-    if process is None:return
-    for action in (None,'terminate','kill'):
-        if process.poll() is not None:return
-        try:
-            if action:
-                escalations.append(label+': '+action);getattr(process,action)()
-            process.wait(timeout=timeout)
-            if process.poll() is not None:return
-        except subprocess.TimeoutExpired:continue
-        except Exception as e:errors.append(label+': '+type(e).__name__)
-    if process.poll() is None:errors.append(label+': still running after kill/wait')
+    """Compatibility adapter shared by older runners; ownership stays bounded and explicit."""
+    receipt = OwnedHostProcess(process, label).close(errors, timeout=timeout)
+    if not receipt.get('stopped'):
+        escalations.append(label)
+    return receipt
 
 
 def validate_prepared_gate(status,scope,version):
@@ -192,7 +185,7 @@ class Device:
                                 self.pull(remote,self.output/name,timeout=10)
                         except Exception as e:collection.append(name+': '+type(e).__name__)
                     self.receipt['failureCollectionErrors']=collection
-                for port in self.reverses:
+                if self.reverses:
                     try:self.scoped.remove_reverse()
                     except Exception as e:errors.append('reverse '+type(e).__name__)
                 try:
@@ -210,14 +203,21 @@ class Device:
                 try:
                     self.receipt['emulatorResourceReceipt']=self.emulator_owner.close()
                 except BaseException as e:errors.append('emulator resource receipt: '+type(e).__name__)
-            for process,label in ([(self.process,'emulator')] if self.emulator_owner is not None else [(self.process,'emulator')])+[(self.worker,'instrumentation')]:
-                try:stop_owned(process,label,errors,escalations)
+            for process,label in [(self.process,'emulator'),(self.worker,'instrumentation')]:
+                try:
+                    if label=='emulator' and self.emulator_owner is not None:
+                        continue
+                    resource_receipt=stop_owned(process,label,errors,escalations)
+                    if label=='emulator':self.receipt['emulatorResourceReceipt']=resource_receipt
+                    else:self.receipt['instrumentationResourceReceipt']=resource_receipt
                 except BaseException as e:errors.append(label+': '+type(e).__name__)
             for log in self.logs:
                 try:log.close()
                 except Exception as e:errors.append('log '+type(e).__name__)
-        self.receipt.update(emulatorStopped=self.process is None or self.process.poll() is not None,
-                            instrumentationStopped=self.worker is None or self.worker.poll() is not None,
+        emulator_receipt=self.receipt.get('emulatorResourceReceipt') or {}
+        instrumentation_receipt=self.receipt.get('instrumentationResourceReceipt') or {}
+        self.receipt.update(emulatorStopped=bool(emulator_receipt.get('stopped')),
+                            instrumentationStopped=bool(instrumentation_receipt.get('stopped')) if self.worker is not None else True,
                             cleanupErrors=errors,cleanupEscalations=escalations,
                             emulatorPid=self.process.pid if self.process else None,instrumentationHostPid=self.worker.pid if self.worker else None)
         self.receipt['passed']=all(self.receipt.get(k) for k in ('businessPassed','systemHealthPassed','reverseRemoved','emulatorStopped','instrumentationStopped')) and not errors
@@ -333,7 +333,7 @@ def main():
         receipt=dict(passed=business and not failure and not cleanup_errors and all(d.receipt['passed'] for d in devices),scenario=args.scenario,
             failure=failure,seconds=round(time.monotonic()-started,2),apkSha256=hashes,
             cleanupErrors=cleanup_errors,
-            backendStopped=backend is None or backend.poll() is not None,
+            backendStopped=backend is None or bool(backend_fixture.receipt and backend_fixture.receipt.get('stopped')),
             backendPid=backend.pid if backend else None,adbServerPid=isolated.process.pid if isolated.process else None,
             adbServerStopped=isolated.process is None or isolated.process.poll() is not None,
             physicalDevicesVerified=False,completeTwoDeviceMatrixAccepted=False)

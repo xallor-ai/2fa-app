@@ -137,16 +137,14 @@ def main():
                 if device:
                     try:device.close()
                     except BaseException as error:cleanup.append('device '+type(error).__name__)
-                if backend is not None and backend.poll() is None:
-                    backend_fixture.close(cleanup)
-                elif backend_fixture.receipt is None:
+                if backend_fixture.receipt is None:
                     backend_fixture.close(cleanup)
     except BaseException as error:
         failure=type(error).__name__+': '+str(error);raise
     finally:
         receipt=dict(passed=business and not failure and not cleanup and device is not None and device.receipt.get('passed',False),
             failure=failure,seconds=round(time.monotonic()-started,2),apkSha256=hashes,cleanupErrors=cleanup,
-            backendStopped=backend is None or backend.poll() is not None,
+            backendStopped=backend is None or bool(backend_fixture.receipt and backend_fixture.receipt.get('stopped')),
             adbServerStopped=isolated.process is None or isolated.process.poll() is not None,
             wholeProductAccepted=False,recoveryAtomicSwitchVerified=False)
         receipt['passed']=receipt['passed'] and receipt['backendStopped'] and receipt['adbServerStopped']

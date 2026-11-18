@@ -81,5 +81,17 @@ class CloudCutWitnessTest(unittest.TestCase):
             self.assertFalse(receipt['passed']);self.assertIn('runtime database remains local evidence',receipt['scope'])
             self.assertFalse((fixture.runtime/'input.json').exists())
 
+    def test_exited_backend_still_closes_owned_tree_and_fails_closed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);fixture=BackendFixture(out,out,Mock(),0)
+            fixture.runtime.mkdir();(fixture.runtime/'input.json').write_text('public test input')
+            fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=1
+            fixture.tree=Mock();fixture.tree.close.return_value=dict(stopped=False,descendantObserved=False,remaining=['child'])
+            errors=[];fixture.close(errors)
+            fixture.tree.close.assert_called_once_with()
+            receipt=json.loads((out/'backend-receipt.json').read_text(encoding='utf-8'))
+            self.assertFalse(receipt['passed']);self.assertFalse(receipt['receipt']['stopped'])
+            self.assertFalse((fixture.runtime/'input.json').exists())
+
 
 if __name__=='__main__':unittest.main()

@@ -16,10 +16,18 @@ import subprocess
 import time
 from android_adb import IsolatedAdb
 from android_boot import wait_for_boot
-from android_test_resources import Device as ScopedDevice, OwnedEmulator
+from android_test_resources import Device as ScopedDevice, OwnedEmulator, OwnedHostProcess
+from android_backend_fixture import BackendFixture
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xallor.app.debug'
+
+
+def stop_owned(process, label, errors, escalations, timeout=15):
+    """Compatibility adapter for BackendFixture's bounded host-process hook."""
+    receipt = OwnedHostProcess(process, label).close(errors, timeout=timeout)
+    if not receipt.get('stopped'):
+        escalations.append(label)
 
 
 def main():
@@ -37,16 +45,15 @@ def main():
     adb = shutil.which('adb')
     sdk = Path(os.environ['ANDROID_HOME'])
     emulator = sdk / 'emulator' / ('emulator.exe' if os.name == 'nt' else 'emulator')
-    java = Path(os.environ['JAVA_HOME']) / 'bin' / ('java.exe' if os.name == 'nt' else 'java')
     flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-    assert adb and emulator.is_file() and java.is_file()
+    assert adb and emulator.is_file()
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     assert not any(output.iterdir()), 'Use an empty evidence directory; never mix attempts'
     isolated = IsolatedAdb(adb, output)
     failure = None
     try:
         with isolated:
-            run_suite(args, adb, emulator, java, flags, output)
+            run_suite(args, adb, emulator, flags, output)
     except BaseException as error:
         failure = f'{type(error).__name__}: {error}'
         raise
@@ -65,7 +72,7 @@ def main():
     assert stopped, 'Owned ADB server failed to stop'
 
 
-def run_suite(args, adb, emulator, java, flags, output):
+def run_suite(args, adb, emulator, flags, output):
 
     def command(*items, timeout=120, check=True):
         result = subprocess.run([str(x) for x in items], capture_output=True, text=True,
@@ -78,28 +85,18 @@ def run_suite(args, adb, emulator, java, flags, output):
     assert args.avd_a in available and args.avd_b in available
     devices = command(adb, 'devices')
     assert 'emulator-5554' not in devices and 'emulator-5556' not in devices, 'Stop dedicated AVDs before this lifecycle-managed test'
-    runtime = output / f'runtime-{time.time_ns()}'; runtime.mkdir()
+    runtime = output / 'runtime-test'
     apks = [ROOT / 'app/build/outputs/apk/debug/app-debug.apk', ROOT / 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk']
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in apks}
     (output/'apk-hashes.json').write_text(json.dumps(hashes, indent=2)+'\n', encoding='utf-8')
-    classpath = (ROOT / 'server/build/device-harness-classpath.txt').read_text(encoding='utf-8')
     results = {}; identities = {}; boot_ids = {}; wrapped_keys = {}
     started = time.monotonic()
     backend = None
-    with (output / 'server.log').open('w', encoding='utf-8') as server_log:
+    backend_fixture = BackendFixture(ROOT, output, stop_owned, flags, runtime=runtime)
+    try:
         try:
-            backend = subprocess.Popen([str(java), '-Xmx256m', '-cp', classpath,
-                                        'com.xallor.server.AndroidAccountHarnessKt', str(runtime)],
-                                       stdout=server_log, stderr=subprocess.STDOUT, creationflags=flags)
-            deadline = time.monotonic() + 90
-            while time.monotonic() < deadline:
-                assert backend.poll() is None, 'Backend stopped during initialization'
-                if (runtime / 'input.json').exists() and 'harness ready' in (output / 'server.log').read_text(encoding='utf-8'):
-                    break
-                time.sleep(.25)
-            else:
-                raise RuntimeError('Backend initialization timed out')
-            fixture = json.loads((runtime / 'input.json').read_text(encoding='utf-8'))
+            fixture = backend_fixture.start()
+            backend = backend_fixture.process
             plan = [('a', 'seed', True), ('b', 'recover', True), ('a', 'delete', False),
                     ('b', 'verify', False), ('b', 'password', True)]
             for device, phase, reset in plan:
@@ -250,40 +247,48 @@ def run_suite(args, adb, emulator, java, flags, output):
                         if owned_transport: diagnostics()
                         raise
                     finally:
-                        if emulator_process is not None and emulator_process.poll() is None:
-                            try:
-                                if owned_transport:
-                                    cleanup_errors = []
-                                    try:
-                                        final_events = run('logcat', '-d', '-b', 'events', timeout=30)
-                                        (phase_dir/'final-events.log').write_text(final_events, encoding='utf-8')
-                                        phase_receipt['systemHealthPassed'] = not bool(re.search(r'\bam_(anr|crash)\s*:', final_events))
-                                    except Exception as error:
-                                        cleanup_errors.append(f'Final health: {type(error).__name__}: {error}')
-                                    try: scoped_device.remove_reverse()
-                                    except Exception as error: cleanup_errors.append(f'Reverse removal: {type(error).__name__}: {error}')
-                                    try:
-                                        mappings = run('reverse', '--list', timeout=15)
-                                        removed = all(f'tcp:{p}' not in mappings for p in reverses)
-                                    except Exception as error:
-                                        cleanup_errors.append(f'Reverse verification: {type(error).__name__}: {error}')
-                                    if reverses:
-                                        try: run('shell', 'run-as', PACKAGE, 'rm', '-f', remote, timeout=15)
-                                        except Exception as error: cleanup_errors.append(f'Fixture removal: {type(error).__name__}: {error}')
-                                    try: run('emu', 'kill', timeout=15)
-                                    except Exception as error: cleanup_errors.append(f'Emulator shutdown: {type(error).__name__}: {error}')
-                                    if emulator_owner is not None:
-                                        phase_receipt['emulatorResourceReceipt'] = emulator_owner.close()
-                                    if cleanup_errors: phase_receipt['cleanupError'] = '; '.join(cleanup_errors)
-                            except Exception as error:
-                                phase_receipt['cleanupError'] = f'{type(error).__name__}: {error}'
-                            finally:
-                                if not owned_transport and emulator_process.poll() is None: emulator_process.terminate()
-                                try: emulator_process.wait(timeout=45)
-                                except subprocess.TimeoutExpired:
+                        cleanup_errors = []
+                        try:
+                            if owned_transport:
+                                try:
+                                    final_events = run('logcat', '-d', '-b', 'events', timeout=30)
+                                    (phase_dir/'final-events.log').write_text(final_events, encoding='utf-8')
+                                    phase_receipt['systemHealthPassed'] = not bool(re.search(r'\bam_(anr|crash)\s*:', final_events))
+                                except Exception as error:
+                                    cleanup_errors.append(f'Final health: {type(error).__name__}: {error}')
+                            if reverses:
+                                try: scoped_device.remove_reverse()
+                                except Exception as error: cleanup_errors.append(f'Reverse removal: {type(error).__name__}: {error}')
+                                try:
+                                    mappings = run('reverse', '--list', timeout=15)
+                                    removed = all(f'tcp:{p}' not in mappings for p in reverses)
+                                except Exception as error:
+                                    cleanup_errors.append(f'Reverse verification: {type(error).__name__}: {error}')
+                                try: run('shell', 'run-as', PACKAGE, 'rm', '-f', remote, timeout=15)
+                                except Exception as error: cleanup_errors.append(f'Fixture removal: {type(error).__name__}: {error}')
+                            if owned_transport and emulator_process is not None and emulator_process.poll() is None:
+                                try: run('emu', 'kill', timeout=15)
+                                except Exception as error: cleanup_errors.append(f'Emulator shutdown: {type(error).__name__}: {error}')
+                        except Exception as error:
+                            cleanup_errors.append(f'Cleanup probe: {type(error).__name__}: {error}')
+                        try:
+                            if emulator_owner is not None:
+                                phase_receipt['emulatorResourceReceipt'] = emulator_owner.close()
+                        except Exception as error:
+                            cleanup_errors.append(f'Emulator resource receipt: {type(error).__name__}: {error}')
+                        if emulator_process is not None and not owned_transport and emulator_process.poll() is None:
+                            try: emulator_process.terminate()
+                            except Exception as error: cleanup_errors.append(f'Emulator terminate: {type(error).__name__}: {error}')
+                        if emulator_process is not None:
+                            try: emulator_process.wait(timeout=45)
+                            except subprocess.TimeoutExpired:
+                                try:
                                     emulator_process.terminate(); emulator_process.wait(timeout=30)
+                                except Exception as error: cleanup_errors.append(f'Emulator wait: {type(error).__name__}: {error}')
+                        if cleanup_errors: phase_receipt['cleanupError'] = '; '.join(cleanup_errors)
                         for candidate in runtime.glob('input-*.json'): candidate.unlink(missing_ok=True)
-                        phase_receipt.update(emulatorStopped=emulator_process is None or emulator_process.poll() is not None,
+                        resource_receipt=phase_receipt.get('emulatorResourceReceipt') or {}
+                        phase_receipt.update(emulatorStopped=bool(resource_receipt.get('stopped')),
                             reverseRemoved=removed, seconds=round(time.monotonic()-phase_started,2))
                         phase_receipt['passed'] = (phase in results and phase_receipt.get('systemHealthPassed') is True and
                             phase_receipt['emulatorStopped'] and removed and 'failure' not in phase_receipt and 'cleanupError' not in phase_receipt)
@@ -297,16 +302,14 @@ def run_suite(args, adb, emulator, java, flags, output):
             expected = {'Dropbox': results['seed']['ids']['Dropbox']}
             assert all(results[p]['ids'] == expected for p in ('delete', 'verify', 'password'))
         finally:
-            if backend is not None and backend.poll() is None:
-                backend.terminate()
-                try: backend.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    backend.kill(); backend.wait(timeout=15)
-            (runtime / 'input.json').unlink(missing_ok=True)
-            (output/'backend-receipt.json').write_text(json.dumps(dict(backendPid=backend.pid if backend else None,
-                backendStopped=backend is None or backend.poll() is not None), indent=2)+'\n', encoding='utf-8')
+            backend_errors = []
+            backend_fixture.close(backend_errors)
+            if backend_errors:
+                raise RuntimeError('Backend cleanup failed: ' + ', '.join(backend_errors))
+    except BaseException:
+        raise
     summary = dict(passed=True, tests=len(results), failures=0, apkSha256=hashes, phases=results,
-                   seconds=round(time.monotonic()-started, 2), backendStopped=backend.poll() is not None,
+                   seconds=round(time.monotonic()-started, 2), backendStopped=bool(backend_fixture.receipt and backend_fixture.receipt.get('stopped')),
                    emulatorConfiguration=dict(gpu=args.gpu, memoryMiB=args.memory, cores=4, framebuffer='540x1200', density=210, disableVulkan=args.disable_vulkan),
                    scope='Two independent Android AVD data disks and Keystores, sequential actual cold boots, same real CIO/SQLite/SMTP backend. Actual Compose password upload, fresh email login cannot decrypt, wrong password preserves empty vault, recovery-key unlock/download, remote edit, deletion after real undo deadline, cold-start convergence, fresh password restore. No file/key cloning or peer HTTP mutation. Application lock OFF; not simultaneously-online races, abrupt in-flight kill, physical devices, external SMTP/TLS or release acceptance.')
     (output/'summary.json').write_text(json.dumps(summary, indent=2)+'\n', encoding='utf-8')

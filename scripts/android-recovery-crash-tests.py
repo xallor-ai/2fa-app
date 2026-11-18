@@ -240,7 +240,7 @@ def main():
             lockScreenControlsRestored=lease.controls_restored if lease else False,
             fileGateHostStopped=helper is None or helper.poll() is not None,
             adbServerStopped=isolated.process is None or isolated.process.poll() is not None,
-            backendStopped=backend is None or backend.process is None or backend.process.poll() is not None,
+            backendStopped=backend is None or bool(backend.receipt and backend.receipt.get('stopped')),
             wholeProductAccepted=False,physicalDevicesVerified=False)
         receipt['passed']=receipt['passed'] and receipt['testPinRemoved'] and receipt['lockScreenControlsRestored'] and receipt['fileGateHostStopped'] and receipt['adbServerStopped'] and receipt['backendStopped']
         save('receipt',receipt);print(json.dumps(receipt,indent=2),flush=True)

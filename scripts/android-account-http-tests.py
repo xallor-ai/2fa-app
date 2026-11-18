@@ -8,11 +8,17 @@ import re
 import shutil
 import subprocess
 import time
-from android_test_resources import Device
+from android_test_resources import Device, OwnedHostProcess
 from android_backend_fixture import BackendFixture
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xallor.app.debug'
+
+
+def stop_owned(process,label,errors,escalations,timeout=15):
+    receipt=OwnedHostProcess(process,label).close(errors,timeout=timeout)
+    if not receipt.get('stopped'):escalations.append(label)
+    return receipt
 
 
 def main():
@@ -88,9 +94,10 @@ def main():
     created_reverse = []
     remote = f'{fixture_root}/account-http-input.json'
     started = time.monotonic()
-    backend_fixture = BackendFixture(ROOT, output, lambda process,label,errors,escalations: None,
+    backend_fixture = BackendFixture(ROOT, output, stop_owned,
                                      subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0, runtime=runtime)
     process = None
+    backend_cleanup=[]
     try:
         fixture = backend_fixture.start()
         process = backend_fixture.process
@@ -255,7 +262,7 @@ def main():
             for image in ('account-login.png','account-details.png'):
                 run('pull', f'{fixture_root}/test-evidence/{image}', str(output/image))
     finally:
-            backend_fixture.close([])
+            backend_fixture.close(backend_cleanup)
             try:
                 scoped.remove_reverse()
             finally:
@@ -266,14 +273,15 @@ def main():
                     (runtime / 'input.json').unlink(missing_ok=True)
                     if secure_recovery:
                         remaining = run('reverse', '--list')
-                        cleanup = dict(harnessStopped=process.poll() is not None,
+                        cleanup = dict(harnessStopped=bool(backend_fixture.receipt and backend_fixture.receipt.get('stopped')),
                             reverseRemoved=all(f'tcp:{forwarded}' not in remaining for forwarded in created_reverse))
                         (output/'backend-cleanup.json').write_text(json.dumps(cleanup, indent=2)+'\n', encoding='utf-8')
                         assert all(cleanup.values())
-    summary['harnessStopped'] = process is not None and process.poll() is not None
+    summary['harnessStopped'] = bool(backend_fixture.receipt and backend_fixture.receipt.get('stopped'))
+    summary['backendCleanupErrors'] = backend_cleanup
     remaining=run('reverse', '--list')
     summary['reverseRemoved'] = all(f'tcp:{forwarded}' not in remaining for forwarded in created_reverse)
-    assert summary['harnessStopped'] and summary['reverseRemoved']
+    assert summary['harnessStopped'] and summary['reverseRemoved'] and not backend_cleanup
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(summary, indent=2))
 

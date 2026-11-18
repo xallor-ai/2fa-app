@@ -42,17 +42,19 @@ class BackendFixture:
     def close(self,errors):
         primary=None;cleanup=[]
         try:
-            if self.process is not None and self.process.poll() is None:
+            if self.tree is not None:
                 try:
-                    if self.tree is not None:
+                    if self.process is not None and self.process.poll() is None:
                         self.process.terminate()
-                        self.receipt=self.tree.close()
-                    else:
-                        self.process.terminate();self.stop_owned(self.process,'backend',errors,[])
+                    self.receipt=self.tree.close()
                 except Exception as error:primary=error
-                if self.tree is None:
-                    try:self.stop_owned(self.process,'backend',errors,[])
-                    except Exception as error:cleanup.append('backend fallback '+type(error).__name__)
+            elif self.process is not None:
+                try:
+                    if self.process.poll() is None:
+                        try:self.process.terminate()
+                        except Exception as error:primary=error
+                    self.stop_owned(self.process,'backend',errors,[])
+                except Exception as error:cleanup.append('backend fallback '+type(error).__name__)
         except Exception as error:primary=error
         finally:
             try:
@@ -62,7 +64,7 @@ class BackendFixture:
                 try:path.unlink(missing_ok=True)
                 except Exception as error:cleanup.append('backend input '+type(error).__name__)
             if self.receipt is None:
-                self.receipt=dict(stopped=self.process is None or self.process.poll() is not None,
+                self.receipt=dict(stopped=self.process is None,
                     descendantObserved=False,remaining=[],errors=['Tracker unavailable'] if self.tree is None else [])
             (self.output/'backend-receipt.json').write_text(json.dumps({
                 'passed':bool(self.receipt.get('stopped')) and not cleanup and primary is None,

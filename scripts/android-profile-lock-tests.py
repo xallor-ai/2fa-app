@@ -132,7 +132,7 @@ def main():
         except Exception as e:errors.append('reverse probe: '+type(e).__name__)
         result.update(testPinRemoved=lease.removed,lockScreenControlsRestored=lease.controls_restored,reverseRemoved=reverse_removed,
             fixtureInputCleanupApplicable=input_attempted,fixtureInputRemoved=input_removed,
-            backendStopped=backend.process is None or backend.process.poll() is not None,fileGateStopped=helper is None or helper.poll() is not None,
+            backendStopped=bool(backend.receipt and backend.receipt.get('stopped')),fileGateStopped=helper is None or helper.poll() is not None,
             cleanupErrors=errors,cleanupEscalations=escalations,seconds=round(time.monotonic()-started,2))
         if errors or not (lease.removed and lease.controls_restored and input_removed and result['backendStopped'] and result['fileGateStopped'] and result['reverseRemoved']):result['passed']=False
         (out/'summary.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8');print(json.dumps(result,indent=2))
