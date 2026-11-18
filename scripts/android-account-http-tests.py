@@ -270,7 +270,7 @@ def main():
                             reverseRemoved=all(f'tcp:{forwarded}' not in remaining for forwarded in created_reverse))
                         (output/'backend-cleanup.json').write_text(json.dumps(cleanup, indent=2)+'\n', encoding='utf-8')
                         assert all(cleanup.values())
-    summary['harnessStopped'] = process.poll() is not None
+    summary['harnessStopped'] = process is not None and process.poll() is not None
     remaining=run('reverse', '--list')
     summary['reverseRemoved'] = all(f'tcp:{forwarded}' not in remaining for forwarded in created_reverse)
     assert summary['harnessStopped'] and summary['reverseRemoved']
