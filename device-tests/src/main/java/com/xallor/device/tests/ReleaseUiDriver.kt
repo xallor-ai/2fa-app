@@ -1,6 +1,9 @@
 package com.xallor.device.tests
 
 import android.os.SystemClock
+import android.os.PowerManager
+import android.app.KeyguardManager
+import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.*
 import org.json.JSONObject
@@ -14,6 +17,91 @@ import javax.crypto.spec.SecretKeySpec
 abstract class ReleaseUiDriver {
     protected val app = "com.xallor.app"
     protected val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private var initialDevicePreparationAttempted = false
+    /** Initial environment preparation only; later App authentication must remain observable. */
+    protected fun prepareOwnedInitialDevice(report: JSONObject) {
+        check(!initialDevicePreparationAttempted) { "Initial device preparation may run only once" }
+        initialDevicePreparationAttempted = true
+        val proof = JSONObject().put("proofVersion", 1).put("boundary", "before-initial-app-launch")
+            .put("initialOnly", true).put("passed", false)
+        report.put("initialDevicePrecondition", proof)
+        val started = SystemClock.elapsedRealtime(); val deadline = started + 20000
+        var wakes = 0; var swipes = 0; var devicePins = 0; var selectorMatches = 0
+        var challenge = false; var pinInitiallyVisible = false
+        var sampleState: (() -> JSONObject)? = null
+        try {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val marker = InstrumentationRegistry.getArguments().getString("ownedInitialCredential") == "new-public-emulator-pin"
+            proof.put("ownershipMarkerAccepted", marker)
+            check(marker && context.packageName == "com.xallor.device.tests") { "Newly owned emulator credential marker required" }
+            val emulator = device.executeShellCommand("getprop ro.kernel.qemu").trim() == "1"
+            proof.put("emulatorGuard", emulator); check(emulator) { "Initial credential UI is emulator-only" }
+            val keyguard = context.getSystemService(KeyguardManager::class.java)
+            val power = context.getSystemService(PowerManager::class.java)
+            fun state() = JSONObject().put("interactive", power.isInteractive).put("deviceSecure", keyguard.isDeviceSecure)
+                .put("deviceLocked", keyguard.isDeviceLocked).put("keyguardShowing", keyguard.isKeyguardLocked)
+            sampleState = { state() }
+            fun awaitState(description: String, condition: () -> Boolean) {
+                while (!condition()) {
+                    check(SystemClock.elapsedRealtime() < deadline) { "Initial device precondition timed out: $description" }
+                    SystemClock.sleep(50)
+                }
+                check(SystemClock.elapsedRealtime() <= deadline) { "Initial device precondition exceeded its budget" }
+                check(keyguard.isDeviceSecure) { "Owned secure credential disappeared" }
+            }
+            val pinSelector = By.pkg("com.android.systemui").res("com.android.systemui:id/pinEntry")
+            fun visiblePins(): List<UiObject2> {
+                val pins = device.findObjects(pinSelector).filter { it.visibleBounds.width() > 0 && it.visibleBounds.height() > 0 }
+                check(pins.size <= 1) { "Ambiguous initial SystemUI credential field" }
+                return pins
+            }
+            val before = state(); proof.put("before", before)
+            check(before.getBoolean("deviceSecure")) { "Owned secure credential required" }
+            challenge = before.getBoolean("deviceLocked")
+            if (!before.getBoolean("interactive")) { wakes++; device.wakeUp() }
+            awaitState("interactive") { power.isInteractive }
+            val awake = state(); proof.put("afterWake", awake)
+            challenge = challenge || awake.getBoolean("deviceLocked")
+            pinInitiallyVisible = visiblePins().size == 1
+            challenge = challenge || pinInitiallyVisible
+            if (!pinInitiallyVisible && awake.getBoolean("keyguardShowing")) {
+                check(SystemClock.elapsedRealtime() < deadline && keyguard.isKeyguardLocked)
+                swipes++
+                check(device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
+                    device.displayWidth / 2, device.displayHeight / 5, 20)) { "Initial keyguard swipe failed" }
+            }
+            val revealed = state(); proof.put("afterReveal", revealed)
+            challenge = challenge || revealed.getBoolean("deviceLocked")
+            if (challenge) {
+                awaitState("unique visible SystemUI PIN") { visiblePins().size == 1 }
+                selectorMatches = visiblePins().size
+                check(keyguard.isDeviceLocked && keyguard.isKeyguardLocked && selectorMatches == 1)
+                proof.put("pinEntryResource", "com.android.systemui:id/pinEntry")
+                devicePins++
+                for (key in intArrayOf(KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3,
+                    KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_6)) {
+                    check(SystemClock.elapsedRealtime() < deadline && keyguard.isDeviceSecure)
+                    check(device.pressKeyCode(key)) { "Initial credential key injection failed" }
+                }
+                check(keyguard.isDeviceLocked && keyguard.isKeyguardLocked && visiblePins().size == 1) {
+                    "Initial PIN surface changed before Enter"
+                }
+                check(device.pressEnter()) { "Initial credential Enter injection failed" }
+            } else proof.put("pinEntryResource", JSONObject.NULL)
+            awaitState("unlocked") { power.isInteractive && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked }
+            proof.put("final", state()).put("passed", true)
+        } catch (failure: Throwable) {
+            proof.put("failureType", failure.javaClass.name)
+            throw failure
+        } finally {
+            runCatching { sampleState?.invoke()?.let { proof.put("final", it) } }
+                .onFailure { proof.put("finalStateObservationFailureType", it.javaClass.name) }
+            proof.put("startedElapsed", started).put("finishedElapsed", SystemClock.elapsedRealtime())
+                .put("wakeCalls", wakes).put("swipeCalls", swipes).put("devicePinInputs", devicePins)
+                .put("pinEntryInitiallyVisible", pinInitiallyVisible).put("pinSelectorMatches", selectorMatches)
+                .put("challengeObserved", challenge)
+        }
+    }
     protected fun find(selector: BySelector, timeout: Long = 15000): UiObject2 =
         requireNotNull(device.wait(Until.findObject(selector), timeout)) { "Missing release UI: $selector" }
     protected fun text(value: String) = find(By.text(value))

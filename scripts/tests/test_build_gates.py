@@ -4,10 +4,12 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 import zipfile
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 
 def load(name):
@@ -51,14 +53,33 @@ class BuildGatesTest(unittest.TestCase):
 
     def valid(self):
         return ET.fromstring('''<manifest package="com.xallor.app">
-          <uses-sdk minSdkVersion="30" targetSdkVersion="36"/>
-          <application allowBackup="false" usesCleartextTraffic="false">
+          <uses-sdk minSdkVersion="30" targetSdkVersion="37"/>
+          <application allowBackup="false" usesCleartextTraffic="false" networkSecurityConfig="@0x7f0e0004">
             <provider name="qr" authorities="com.xallor.app.files" exported="false" grantUriPermissions="true"/>
             <provider name="startup" authorities="com.xallor.app.androidx-startup" exported="false"/>
             <activity name="main" exported="true"><intent-filter>
               <action name="android.intent.action.MAIN"/><category name="android.intent.category.LAUNCHER"/>
             </intent-filter></activity>
           </application></manifest>''')
+
+    def test_target37_is_reported_and_other_targets_are_rejected(self):
+        self.assertEqual(37,audit.inspect_manifest(self.valid())['targetSdk'])
+        for target in ('36','38','CinnamonBun',''):
+            root=self.valid();root.find('uses-sdk').set('targetSdkVersion',target)
+            with self.subTest(target=target),self.assertRaises(AssertionError):audit.inspect_manifest(root)
+
+    def test_release_requires_exactly_one_sdk_declaration_in_either_order(self):
+        for targets in [('37','36'),('36','37'),('37','37')]:
+            root=self.valid();root.find('uses-sdk').set('targetSdkVersion',targets[0])
+            ET.SubElement(root,'uses-sdk',minSdkVersion='30',targetSdkVersion=targets[1])
+            with self.subTest(targets=targets),self.assertRaises(AssertionError):audit.inspect_manifest(root)
+
+    def test_release_requires_numeric_network_policy_resource_reference(self):
+        for reference in (None,'@xml/release_network_security','@0x1','true'):
+            root=self.valid()
+            if reference is None:root.find('application').attrib.pop('networkSecurityConfig')
+            else:root.find('application').set('networkSecurityConfig',reference)
+            with self.subTest(reference=reference),self.assertRaises(AssertionError):audit.inspect_manifest(root)
 
     def test_release_gate_rejects_debug_backup_and_policy_override(self):
         root = self.valid()

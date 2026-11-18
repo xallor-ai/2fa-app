@@ -10,7 +10,8 @@ auth=importlib.util.module_from_spec(spec);spec.loader.exec_module(auth)
 
 class UndoReturnWindowTests(unittest.TestCase):
     def proof(self,**changes):
-        r=dict(passed=True,phase='complete',windowProofVersion=1,systemPins=3,
+        r=dict(passed=True,phase='complete',windowProofVersion=2,systemPins=3,
+               guardBoundary="live-app-entry",detachedReplayUsed=False,liveUndoPositive=True,naturalExpiryObserved=True,expiredNoopCompleted=True,
                startedA=1000,lockedA=2000,returnedA=4000,clickBefore=4500,clickAfter=4600,restoredAt=5000,
                startedB=6000,lockedB=7000,returnedB=9000,undoGoneB=16500,naturalFinalB=16550,expiredCallBefore=16600,expiredCallAfter=16601,finalObserved=17000)
         r.update(changes);return r
@@ -32,5 +33,12 @@ class UndoReturnWindowTests(unittest.TestCase):
         for change in [dict(undoGoneB=15999),dict(naturalFinalB=16650),dict(undoGoneB=19000,naturalFinalB=19000,expiredCallBefore=19001,expiredCallAfter=19002,finalObserved=19003)]:
             with self.subTest(change=change),self.assertRaises(ValueError):auth.verify_undo_return_window(self.proof(**change))
 
+
+    def test_new_boundary_contract_rejects_legacy_and_missing_completion(self):
+        for key in ['guardBoundary','detachedReplayUsed','liveUndoPositive','naturalExpiryObserved','expiredNoopCompleted']:
+            data=self.proof();del data[key]
+            with self.subTest(missing=key),self.assertRaises(ValueError):auth.verify_undo_return_window(data)
+        for change in [dict(windowProofVersion=1),dict(guardBoundary='detached-ui'),dict(detachedReplayUsed=True),dict(detachedReplayUsed=0),dict(liveUndoPositive=1),dict(naturalExpiryObserved=False),dict(expiredNoopCompleted=False)]:
+            with self.subTest(change=change),self.assertRaises(ValueError):auth.verify_undo_return_window(self.proof(**change))
 
 if __name__=='__main__':unittest.main()

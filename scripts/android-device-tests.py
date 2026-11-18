@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,34 @@ from diagnostic_artifacts import permission_artifact,decode_artifact,verify_imag
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.xallor.app.debug"
+CLICK_READINESS_ARTIFACTS = {
+    "local": ("physical-click-local-first-save.json", "physical-click-backup-home.json"),
+    "copy": ("physical-click-local-first-save.json",),
+}
+
+
+def verify_token_copy_proof(report):
+    """Separate attached UI freshness from deleted-token App-entry denial."""
+    if not isinstance(report,dict) or report.get('passed') is not True or type(report.get('copyProofVersion')) is not int or report['copyProofVersion']!=2:
+        raise ValueError('Current copy boundary proof missing')
+    flags=('ordinaryUiClick','staleRenderBoundary','realWallClock','liveCopyPositive','deletedCopyDenied',
+           'restoredCopyPositive','deletedEntryGuardPreservedClipboard','undoAfterCopies')
+    if report.get('guardBoundary')!='live-app-entry' or report.get('detachedReplayUsed') is not False or report.get('applicationLock') is not False or any(report.get(name) is not True for name in flags):
+        raise ValueError('Copy App-entry proof missing or incomplete')
+    start=report.get('boundaryStartMillis');end=report.get('boundaryEndMillis')
+    if type(start) is not int or type(end) is not int or not 0<=start<=end<start+30000:
+        raise ValueError('Copy must use an actual activation window under one period')
+    old=report.get('publicOldCode');copied=report.get('publicCopiedCode')
+    if not isinstance(old,str) or not isinstance(copied,str) or not re.fullmatch(r'[0-9]{6}',old) or not re.fullmatch(r'[0-9]{6}',copied) or copied==old:
+        raise ValueError('Copy must replace the old public fixture code')
+    # Independent RFC 4226/6238 calculation for this existing public SHA1 fixture.
+    valid=set()
+    for second in range(start//1000,end//1000+1):
+        digest=hmac.new(b'12345678901234567890',(second//30).to_bytes(8,'big'),hashlib.sha1).digest()
+        offset=digest[-1]&15
+        valid.add(f'{(int.from_bytes(digest[offset:offset+4],"big")&0x7fffffff)%1000000:06d}')
+    if copied not in valid:
+        raise ValueError('Copied code does not match its actual public fixture activation window')
 
 
 def main():
@@ -102,6 +131,9 @@ def main():
     match = re.search(r"OK \((\d+) tests?\)", log)
     expected = 3 if args.suite == "architecture" else 17 if args.suite == "local" else 7 if args.suite == "about" else 2 if args.suite == "brand" else 1
     if not match or int(match[1]) != expected or "FAILURES" in log or "INSTRUMENTATION_FAILED" in log:
+        for name in CLICK_READINESS_ARTIFACTS.get(args.suite, ()):
+            try: collect_fixture(name)
+            except Exception as error: (output/(name+".collection-error")).write_text(type(error).__name__,encoding="utf-8")
         if args.suite=="backup-invalid":
             try: collect_fixture("invalid-backup.json")
             except Exception as error: (output/"invalid-backup.collection-error").write_text(type(error).__name__,encoding="utf-8")
@@ -115,7 +147,7 @@ def main():
             try: collect_fixture("qr-copy-failure.json")
             except Exception as error: (output/"qr-copy-failure.collection-error").write_text(type(error).__name__,encoding="utf-8")
         if args.suite=="local":
-            for name in ("permission-missing.json","permission-missing.xml","permission-failure.json","permission-failure.xml","permission-package.txt","permission-diagnostic-error.json"):
+            for name in ("permission-missing.json","permission-missing.xml","permission-failure.json","permission-failure.xml","permission-package.txt","permission-diagnostic-error.json","backup-home-failure.json"):
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(type(error).__name__,encoding="utf-8")
         if args.suite == "network":
@@ -126,7 +158,7 @@ def main():
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
         if args.suite in ("local", "manual"):
-            for name in ("manual-transition-semantics.txt", "manual-transition-failure.png", "manual-choice-failure.json", "manual-choice-semantics.txt", "manual-choice-failure.png"):
+            for name in ("manual-transition-semantics.txt", "manual-transition-failure.png", "manual-choice-failure.json", "manual-choice-semantics.txt", "manual-choice-failure.png", "manual-choice-readiness.json"):
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
         if args.suite == "about":
@@ -166,6 +198,10 @@ def main():
         (output/"summary.json").write_text(json.dumps(summary,indent=2)+'\n',encoding="utf-8")
         print(json.dumps(summary,indent=2))
         return
+    for name in CLICK_READINESS_ARTIFACTS.get(args.suite, ()):
+        collect_fixture(name)
+    if args.suite in ("local", "manual"):
+        collect_fixture("manual-choice-readiness.json")
     images = ("manual-advanced.png",) if args.suite == "manual" else ("local-vault-flow.png", "backup-export.png", "backup-restore-preview.png", "groups.png", "group-delete.png", "import-preview.png", "manual-advanced.png")
     if args.suite == "copy": images = ("local-vault-flow.png",)
     if args.suite == "about": images = ("about-page.png", "about-contact.png", "about-community.png", "about-community-saved.png", "about-privacy.png", "about-licenses.png", "about-license-detail.png", "about-rapid-license.png")
@@ -191,7 +227,7 @@ def main():
         collect_fixture("clipboard-observations.json")
         assert json.loads((output/"clipboard-observations.json").read_text(encoding="utf-8"))["contentsRecorded"] is False
         collect_fixture("token-copy.json")
-        assert json.loads((output / "token-copy.json").read_text(encoding="utf-8"))["passed"] is True
+        verify_token_copy_proof(json.loads((output / "token-copy.json").read_text(encoding="utf-8")))
     privacy_tests=0
     if args.suite=="local":
         privacy=run('shell','am','instrument','-w','-r','-e','class','com.xallor.app.PermissionDiagnosticPrivacyTest',
@@ -279,7 +315,7 @@ def main():
     if args.suite == "manual":
         summary["scope"] = "One Android: actual manual advanced form, validation/reset/collapse, encrypted save, Activity recreation, force-stop cold restoration and separate-process RFC OTP/URI/parameter assertions. Application lock OFF. No other local suite, backend, real camera, system-authentication or two-device claim."
     if args.suite == "copy":
-        summary["scope"] = "One Android: actual add/edit/code/URI/PNG clipboard/delete/undo and cold restoration. Stale rendered callback exercised across a real wall-clock boundary with Compose frames paused; deleted callback must preserve clipboard. Application lock OFF. Not backend, system authentication, physical device or full local regression."
+        summary["scope"] = "One Android: actual add/edit/code/URI/PNG clipboard/delete/undo and cold restoration. Attached stale-render UI action exercised across a real wall-clock boundary with Compose frames paused; live-positive/deleted-denied/restored-positive App codeForCopy entry checks preserve the clipboard probe. Detached Foundation actions are not replayed. Application lock OFF. Not backend, system authentication, physical device or full local regression."
     if args.suite == "about":
         summary["scope"] = "One API 30 AOSP Android: actual about/privacy/license UI, case-insensitive component search, full license body and back navigation, support email clipboard, absent email handler, pending store/community and recreation/cold start. Actual bundled license catalog and every body hash verified. A separate rapid actual-touch case confirms search focus while initial IME is hidden, stable hidden detail and single-Back navigation. Two Android bitmap boundary tests. Two real MediaStore tests: public fixture QR save/read/decode from production panel, injected write failure/retry and failed encoder cleanup. Email Intent is separately intercepted as a routing contract; no real composer, email delivery, store review or community join claim. Application lock OFF."
     if args.suite == "brand":

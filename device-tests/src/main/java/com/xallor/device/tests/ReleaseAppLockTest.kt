@@ -18,24 +18,13 @@ import org.junit.runner.RunWith
 /** Only real UI/system credentials and a public RFC seed; production files/hooks are inaccessible. */
 @RunWith(AndroidJUnit4::class)
 class ReleaseAppLockTest : ReleaseUiDriver() {
-    private val systemPackages = Pattern.compile("com\\.android\\.(settings|systemui)")
-    private val pinSelector = By.pkg(systemPackages).clazz("android.widget.EditText")
+    private val credentials by lazy { AppCredentialSurface(device) }
     private var pins = 0
-    private fun pin() {
-        find(pinSelector,20000).text = "123456"; device.pressEnter(); pins++
-        assertTrue("System PIN did not complete",device.wait(Until.gone(pinSelector),20000))
-    }
+    private fun pin() { credentials.correctPin(); pins++ }
     private fun cancelPin(report: JSONObject) {
         val trace=JSONArray()
         report.append("cancelActions",trace)
-        find(pinSelector,20000); device.pressBack()
-        trace.put("back")
-        // Back can dismiss the PIN IME before it cancels the credential Activity.
-        if(!device.wait(Until.gone(pinSelector),1500)) { device.pressBack();trace.put("back-after-ime") }
-        val background=By.pkg("com.android.systemui").desc("Tap to cancel authentication")
-        device.wait(Until.findObject(background),1500)?.let { it.click();trace.put("system-prompt-cancel") }
-        assertTrue(device.wait(Until.gone(pinSelector),20000))
-        assertTrue(device.wait(Until.gone(background),5000))
+        credentials.cancel(trace)
         device.wait(Until.findObject(By.pkg(app).text("知道了")),1000)?.click()
     }
     private fun assertSensitiveSurfaceClosed() {
@@ -65,6 +54,7 @@ class ReleaseAppLockTest : ReleaseUiDriver() {
         config.waitForIdleTimeout=100
         var phase="prepare-public-entry"
         try {
+            prepareOwnedInitialDevice(report)
             start(report,"initialLaunch")
             text("设置").click(); assertTrue(appLockSwitch().isChecked)
             // Prepare the public entry through the same ordinary UI as the OFF smoke.
@@ -93,11 +83,10 @@ class ReleaseAppLockTest : ReleaseUiDriver() {
             report.put("migrationVisibleBeforeLeave",true)
             val firstPid=device.executeShellCommand("pidof $app").trim()
             device.pressHome();start(report,"foregroundReturn")
-            find(pinSelector,20000);assertSensitiveSurfaceClosed()
+            credentials.awaitPresent(20000);assertSensitiveSurfaceClosed()
             phase="wrong-pin"
-            find(pinSelector).text="000000";device.pressEnter()
-            find(By.pkg(systemPackages).text(Pattern.compile("(?i).*(wrong|incorrect).*")),15000)
-            assertSensitiveSurfaceClosed();find(pinSelector)
+            credentials.wrongPin()
+            assertSensitiveSurfaceClosed()
             report.put("wrongPinDenied",true).put("wrongPinAttempts",1)
             phase="cancelled-return"
             cancelPin(report);find(By.pkg(app).text("解锁"));assertSensitiveSurfaceClosed()
@@ -113,7 +102,7 @@ class ReleaseAppLockTest : ReleaseUiDriver() {
             start(report,"coldLaunch")
             val secondPid=device.executeShellCommand("pidof $app").trim()
             assertTrue(firstPid.isNotEmpty() && secondPid.isNotEmpty());assertNotEquals(firstPid,secondPid)
-            find(pinSelector,20000);assertSensitiveSurfaceClosed()
+            credentials.awaitPresent(20000);assertSensitiveSurfaceClosed()
             report.put("coldBlockedBeforeAuthentication",true)
             pin();text("release-protected-alias");assertCurrentCode()
             report.put("firstPid",firstPid).put("reopenedPid",secondPid).put("coldPinAndOtpVerified",true)
@@ -128,14 +117,14 @@ class ReleaseAppLockTest : ReleaseUiDriver() {
             start(report,"afterCancelledDisableCold")
             val finalPid=device.executeShellCommand("pidof $app").trim()
             assertTrue(finalPid.isNotEmpty());assertNotEquals(secondPid,finalPid);assertNotEquals(firstPid,finalPid)
-            find(pinSelector,20000);assertSensitiveSurfaceClosed()
+            credentials.awaitPresent(20000);assertSensitiveSurfaceClosed()
             report.put("cancelDisableColdBlocked",true)
             pin();text("release-protected-alias");assertCurrentCode()
             text("设置").click();assertTrue(appLockSwitch().isChecked)
             report.put("finalPid",finalPid).put("cancelledDisableKeptProtection",true).put("appLock",true)
                 .put("cancelledPrompts",2).put("passed",true)
         } finally {
-            report.put("phase",phase).put("systemPinInputs",pins)
+            report.put("phase",phase).put("systemPinInputs",pins).put("appCredentialSurface",credentials.proof())
             File(evidence,"release-app-lock.json").writeText(report.toString(2))
             try { device.dumpWindowHierarchy(File(evidence,"release-app-lock-ui.xml")) }
             finally { config.waitForIdleTimeout=oldIdle }

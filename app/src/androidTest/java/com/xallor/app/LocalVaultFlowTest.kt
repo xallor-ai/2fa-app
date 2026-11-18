@@ -6,9 +6,10 @@ import android.content.Context
 import android.view.WindowManager
 import android.graphics.BitmapFactory
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.ViewModelProvider
 import com.xallor.model.OtpParameters
 import com.xallor.model.SecretBytes
 import com.xallor.otp.Totp
@@ -41,7 +42,8 @@ class LocalVaultFlowTest {
         rule.onNodeWithContentDescription("服务名称").performTextInput("GitHub")
         rule.onNodeWithContentDescription("账号名称").performTextInput("local-test-user")
         rule.onNodeWithContentDescription("密钥").performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
-        rule.onNodeWithText("保存令牌").performScrollTo().performClick()
+        PhysicalClickReadiness(rule, "physical-click-local-first-save.json").click(
+            rule.onNodeWithText("保存令牌"), scrollOnce = true, imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         rule.awaitHomeToken("local-test-user")
         rule.onNodeWithText("GitHub").assertExists()
         rule.activityRule.scenario.recreate()
@@ -57,6 +59,9 @@ class LocalVaultFlowTest {
         }
         // Capture before clipboard operations so Android's clipboard overlay cannot obscure navigation.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        lateinit var model: VaultViewModel
+        rule.activityRule.scenario.onActivity { model = ViewModelProvider(it)[VaultViewModel::class.java] }
+        val copiedId = model.state.value.tokens.single().id
         rule.activityRule.scenario.onActivity { it.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         rule.waitForIdle()
         try {
@@ -160,22 +165,38 @@ class LocalVaultFlowTest {
         }
         androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         rule.waitForIdle()
+        rule.runOnIdle {
+            assertFalse(model.state.value.busy); assertFalse(model.state.value.locked)
+            assertNotNull(model.codeForCopy(copiedId))
+        }
         rule.onNodeWithText("删除账号").performScrollTo().assertIsDisplayed().performClick()
-        rule.waitUntil(10000) { rule.onAllNodesWithText("暂无令牌").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10000) { !model.state.value.busy && !model.state.value.locked && rule.onAllNodesWithText("暂无令牌").fetchSemanticsNodes().isNotEmpty() }
         rule.activityRule.scenario.onActivity { activity ->
             val clipboard = activity.getSystemService(ClipboardManager::class.java)
             clipboard.setPrimaryClip(ClipData.newPlainText("public-copy-sentinel", "leave-this-unchanged"))
-            assertTrue(staleAction())
+            // A detached Foundation action rejects before the App callback. Exercise the
+            // actual App resolver after a live positive control, with availability isolated.
+            assertFalse(model.state.value.busy); assertFalse(model.state.value.locked)
+            assertTrue(model.state.value.tokens.none { it.id == copiedId })
+            assertNotNull(model.state.value.undoOperation)
+            assertNull(model.codeForCopy(copiedId))
             assertEquals("leave-this-unchanged", clipboard.primaryClip!!.getItemAt(0).text.toString())
         }
         rule.waitUntil(5000) { rule.onAllNodesWithText("撤销").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("撤销").performClick()
-        rule.waitUntil(10000) { rule.onAllNodesWithText("edited-user").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10000) { !model.state.value.busy && !model.state.value.locked && rule.onAllNodesWithText("edited-user").fetchSemanticsNodes().isNotEmpty() }
+        rule.runOnIdle {
+            assertFalse(model.state.value.busy); assertFalse(model.state.value.locked)
+            assertEquals(copiedId, model.state.value.tokens.single().id)
+            assertNotNull(model.codeForCopy(copiedId))
+        }
         context.testEvidenceDirectory().resolve("token-copy.json").writeText(org.json.JSONObject()
             .put("passed", true).put("ordinaryUiClick", true).put("staleRenderBoundary", true)
             .put("realWallClock", true).put("boundaryStartMillis", boundaryStart).put("boundaryEndMillis", boundaryEnd)
             .put("publicOldCode", staleCode).put("publicCopiedCode", boundaryCode)
-            .put("deletedCallbackPreservedClipboard", true).put("undoAfterCopies", true)
+            .put("copyProofVersion", 2).put("guardBoundary", "live-app-entry").put("detachedReplayUsed", false)
+            .put("liveCopyPositive", true).put("deletedCopyDenied", true).put("restoredCopyPositive", true)
+            .put("deletedEntryGuardPreservedClipboard", true).put("undoAfterCopies", true)
             .put("applicationLock", false).toString(2))
 
         val disk = JournalTestFiles.ciphertext(context)

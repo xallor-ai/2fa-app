@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Android 17 adds implicit localhost allowances unless a loopback domain
+         is explicit. Keep release cleartext denied, including all loopbacks;
+         trust anchors, certificate transparency and ECH use platform defaults. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

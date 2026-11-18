@@ -157,3 +157,21 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite cloud-u
 2026-11-03 正式 APK 35f860f4a27544d342beda5d6232082590653d96f526ff807b641bb74e85e623，最终测试 APK d435a6cc385431c19af5d56db4a5a67565264f1b9fd3105748ceae15a5b44902：矩阵 12/12（flow 267.44 秒、AVD 331.89 秒）及独立本地 15/15（instrumentation 187.14 秒、flow 200.23 秒、AVD 275.77 秒）与 cold start 通过。UID 2000/系统健康/自有进程清理通过，矩阵恢复原配置。App UT 33/33，lint 0 错误/16 警告；测试检查器修订后仅重建测试，不算 JVM/lint 再跑。证据见 evidence/ui-layout-2026-11-03；前轮失败和检查器误报记录保留。
 
 同版只验证上述范围；上一里程碑双 Android 后端 E2E 属于当时的 APK，未把它自动标记为本版重跑。完整全部页面、横屏/短屏、键盘、高版本/真机、1000 条性能与人工无障碍仍需完成。
+
+
+## 2026-11-19 API 37 点击前提（当前候选，实际复验待执行）
+
+API 37 的既有失败记录保留：一次 Backup 首页导航后等待 20 秒仍停在设置页，另一次 Local 首次保存后未出现首页。事后状态不能证明旧触点坐标，也不能证明具体产品根因。Compose 1.12.1 的标准触摸点击直接派发到目标 ViewRoot；它使用测试时钟并在派发时推进时钟，不把此路径描述成系统 InputDispatcher 的事件注入，也没有本轮“未来事件丢弃”的确认依据。
+
+当前测试候选仅给 Local 首次保存和 Backup 的四次首页导航增加一个**新的、共用预算为 5 秒的点击前提**。实际主窗口焦点、无其他可聚焦自有窗口、预期 IME 阶段及裁剪触点几何须连续稳定 250 毫秒；保存按钮先等视口稳定，再调用一次原 performScrollTo，并在同一剩余预算内等待目标稳定。随后只执行一次原 performClick，不补点、不隐藏 IME、不改事件时间。现有首页 20 秒内容等待和业务/撤销原始期限保持，但不能笼统说全部测试没有新增等待。
+
+IME 预期基于实际可编辑焦点、当前 IME 和受控 guest 设置；`--show-ime-with-hardware-keyboard` 只临时改变并恢复 guest 设置，不证明硬件键盘存在。固定名称的 physical-click 回执只记录实际就绪测量、scrollToCalls、clickAttempts 与 gestureInjectionReturned，不记录输入文本，也不把手势函数返回当成 App 回调或业务完成。重型逐阶段观察已从正常路径移除；原诊断运行仍留在独立证据目录，不用其通过结果证明修复成功。
+
+
+## 2026-11-19 Release App 认证面板适配（当前候选）
+
+API 37 的初始自有设备前提已到达未锁定状态（该次设备 PIN 输入为 0），随后真实 App 认证面板使用 SystemUI Compose 数字键盘，原 EditText 选择器失败；这不是 App 认证成功，也不代表初始设备 PIN 输入分支已实测。原失败和界面证据保留。
+
+当前候选仅在 ReleaseAppLock／ReleaseBackup 共用 `AppCredentialSurface` 测试适配器。旧版唯一可见的 Settings／SystemUI EditText 分支保留；新分支必须在同一个 SystemUI compose_credential_view 内验证 Xallor 2FA 标识、源码允许的标题（解锁 Xallor／验证后导出备份）、唯一十个数字与 Enter／Cancel，并只点击容器内部的可点击按钮祖先。背景也含 Cancel，因此不使用全局 Cancel 选择器。未知、混合或不完整形状不输入公开 PIN。
+
+认证仍可见的判断独立于完整键盘识别，覆盖旧编辑框和已知系统认证容器／标题；缺少 EditText 不能直接算面板关闭。错误 PIN 的原错误信息、敏感界面拒绝、两次取消、冷启动和 4／9 次成功 App PIN 校验保持；初始设备 Keyguard helper 与所有后续 start 不改。新增版本化回执仅记录界面模式、实际输入／Enter／取消动作数及可见性，不记录 PIN。纯 Python 校验只核对这些观察，不镜像 UI 检测逻辑；新驱动的原生正确／错误／取消及 backup 全流程仍须实际复验。

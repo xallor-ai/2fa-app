@@ -59,6 +59,10 @@ def verify_public_backup(data):
 
 
 def verify_release_backup_proof(p):
+    from owned_device_precondition import verify_owned_initial_device
+    from app_credential_proof import verify_app_credential_surface
+    if not verify_owned_initial_device(p.get('initialDevicePrecondition')): return False
+    if not verify_app_credential_surface(p.get('appCredentialSurface'), 9, 0, 0): return False
     if type(p.get('proofVersion')) is not int or p['proofVersion'] != 1 or p.get('scenario') != 'release-backup': return False
     required=('passed','protectedExportSaved','independentSafRead','deletedColdVerified','undoExpiredNaturally',
               'wrongPasswordRejected','cancelPreviewKeptEmpty','restoreCommittedAndOtpVerified','duplicateRestoreDisabled',

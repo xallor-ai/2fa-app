@@ -1,6 +1,6 @@
 """Inspect exact APK package/driver target before acquiring installation ownership."""
 from pathlib import Path
-import importlib.util,os,subprocess,json
+import importlib.util,json
 from android_account_environment import digest
 
 source=Path(__file__).with_name('audit-release-apk.py')
@@ -8,6 +8,7 @@ spec=importlib.util.spec_from_file_location('release_manifest_audit',source)
 audit=importlib.util.module_from_spec(spec);spec.loader.exec_module(audit)
 
 def inspect_identity(text,package,driver):
+    """Text-only identity gate; release installation uses verify_identity's complete APK gate."""
     if not __debug__:raise RuntimeError('Binary manifest gate requires normal Python execution')
     root=audit.manifest_tree(text)
     if root.get('package')!=package:raise ValueError('APK package identity mismatch')
@@ -24,10 +25,14 @@ def inspect_identity(text,package,driver):
     return dict(package=package,driver=driver,debuggable=driver)
 
 def verify_identity(apk,aapt2,package,driver,output):
-    result=subprocess.run([str(aapt2),'dump','xmltree','--file','AndroidManifest.xml',str(apk)],capture_output=True,
-        text=True,encoding='utf-8',timeout=60,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
-    if result.returncode:raise RuntimeError('Binary manifest inspection failed')
-    proof=inspect_identity(result.stdout,package,driver)
-    proof.update(apkSha256=digest(apk),aapt2Sha256=digest(aapt2),scope='Binary manifest identity/packaging only')
+    if driver:
+        proof=inspect_identity(audit.aapt2_dump(apk,aapt2,'xmltree','--file','AndroidManifest.xml'),package,True)
+        scope='Binary driver manifest identity/packaging only'
+    else:
+        proof=audit.inspect_compiled_apk(apk,aapt2)
+        if proof['package']!=package:raise ValueError('APK package identity mismatch')
+        proof['driver']=False
+        scope='Compiled release manifest and referenced network policy; no runtime/TLS claim'
+    proof.update(apkSha256=digest(apk),aapt2Sha256=digest(aapt2),scope=scope)
     Path(output).write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
     return proof

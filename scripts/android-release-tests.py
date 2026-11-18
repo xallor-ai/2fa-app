@@ -12,6 +12,7 @@ import time
 from release_proof import verify_release_proof
 from release_lock_proof import verify_release_lock_proof
 from android_credentials import TestCredentialLease
+from owned_device_precondition import owned_initial_credential_args
 from release_backup_oracle import verify_public_backup, verify_release_backup_proof
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,7 +82,8 @@ def main():
         installed = True
         assert 'Success' in run('install', '-r', driver_apk, timeout=120)
         assert 'Success' in run('shell', 'pm', 'clear', DRIVER)
-        log = run('shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
+        initial_credential_args = owned_initial_credential_args(lease)
+        log = run('shell', 'am', 'instrument', '-w', '-r', *initial_credential_args, '-e', 'class',
             DRIVER+('.ReleaseBackupTest' if args.backup else '.ReleaseAppLockTest' if args.protected else '.ReleaseSmokeTest'), DRIVER+'/androidx.test.runner.AndroidJUnitRunner', timeout=300)
         (output/'instrumentation.log').write_text(log, encoding='utf-8')
         for name in (stem+'.json', stem+'-ui.xml' if args.protected or args.backup else 'release-ui.xml', *(['release-export.xallor'] if args.backup else [])):

@@ -68,18 +68,22 @@ for coordinate,artifact in sorted(artifacts.items()):
         license_name='Bouncy Castle (MIT)'; docs=[bc]
     elif group=='org.slf4j':
         license_name='MIT'; assert embedded
+    elif group=='org.checkerframework':
+        assert coordinate=='org.checkerframework:checker-qual:3.43.0' and declared==['The MIT License'], 'Review updated Checker Framework licensing'
+        assert len(embedded)==1 and embedded[0]['id']=='e90eaa08dea089df10f2bf7f9dba63a5f6237c01562c4741e2e86773e78582d5', 'Missing or changed Checker Framework license'
+        license_name='MIT'; docs=[]
     elif group.startswith(('org.eclipse.angus','jakarta.activation')):
         assert coordinate in {'jakarta.activation:jakarta.activation-api:2.1.4','org.eclipse.angus:angus-activation:2.0.3','org.eclipse.angus:jakarta.mail:2.0.5'}, 'Review updated Eclipse licensing'
         license_name='EDL-1.0 (BSD-3-Clause)' if name in ('jakarta.activation-api','angus-activation') else 'EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0'
         assert embedded
     else:
-        # Missing direct declarations have inherited Apache licenses; these exact
-        # coordinates were separately reviewed, not a wildcard fallback.
-        inherited={'com.google.auto.value:auto-value-annotations:1.6.3','com.google.guava:listenablefuture:1.0','com.google.zxing:core:3.5.3','org.xerial:sqlite-jdbc:3.54.1.0'}
+        # Missing parsed declarations have reviewed parent or legacy-POM Apache
+        # licenses. These exact coordinates are not a wildcard fallback.
+        inherited={'com.google.auto.value:auto-value-annotations:1.6.3','com.google.guava:listenablefuture:1.0','com.google.guava:failureaccess:1.0.2','com.google.guava:guava:33.3.1-android','com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava','com.google.zxing:core:3.5.4','javax.inject:javax.inject:1','org.xerial:sqlite-jdbc:3.54.1.0'}
         assert coordinate in inherited or any('Apache' in str(x) for x in declared), (coordinate,declared)
-        assert coordinate=='androidx.camera:camera-core:1.5.3' or all('Apache' in str(x) for x in declared), 'Review additional declared licenses'
+        assert coordinate=='androidx.camera:camera-core:1.6.2' or all('Apache' in str(x) for x in declared), 'Review additional declared licenses'
         license_name='Apache-2.0'; docs=[apache]
-    if coordinate=='androidx.camera:camera-core:1.5.3':
+    if coordinate=='androidx.camera:camera-core:1.6.2':
         license_name+=' AND BSD-3-Clause'; docs.append(libyuv)
     if group=='org.jetbrains.kotlin':
         if name=='kotlin-stdlib':

@@ -1,7 +1,11 @@
 """Bounded proof of external UI behavior, not a production-private-data oracle."""
+from owned_device_precondition import verify_owned_initial_device
+from app_credential_proof import verify_app_credential_surface
 
 
 def verify_release_lock_proof(p):
+    if not verify_owned_initial_device(p.get('initialDevicePrecondition')): return False
+    if not verify_app_credential_surface(p.get('appCredentialSurface'), 4, 1, 2): return False
     if type(p.get('proofVersion')) is not int or p['proofVersion'] != 1 or p.get('scenario') != 'release-app-lock':
         return False
     for k in ('passed','enabledThroughUi','protectedEditAndOtpVerified','migrationVisibleBeforeLeave',

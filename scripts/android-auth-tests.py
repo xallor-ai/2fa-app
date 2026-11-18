@@ -18,9 +18,10 @@ TEST_PIN = "123456"  # Public fixture, never a user credential.
 
 
 def verify_locked_undo_window(report):
-    """Reject unmeasured/expired callback execution being credited to application lock."""
-    if not isinstance(report,dict) or report.get('passed') is not True or report.get('phase')!='complete' or type(report.get('windowProofVersion')) is not int or report['windowProofVersion']!=1:
+    """Reject unmeasured/expired App-entry execution being credited to application lock."""
+    if not isinstance(report,dict) or report.get('passed') is not True or report.get('phase')!='complete' or type(report.get('windowProofVersion')) is not int or report['windowProofVersion']!=2:
         raise ValueError('Locked undo proof missing or incomplete')
+    _verify_app_entry_boundary(report, ('liveCopyPositive','lockedCopyDenied','lockedUndoDenied','expiredNoopCompleted'))
     names=('systemPins','originalStartedElapsed','lockedCallbacksStartedElapsed','lockedCallbacksEndedElapsed','observedAfterDeadlineElapsed')
     if any(type(report.get(name)) is not int or report[name]<0 for name in names):
         raise ValueError('Locked undo proof requires nonnegative integer measurements')
@@ -31,8 +32,9 @@ def verify_locked_undo_window(report):
 
 def verify_undo_return_window(report):
     """Two actual PIN returns: a valid UI undo, then natural original-window expiry."""
-    if not isinstance(report,dict) or report.get('passed') is not True or report.get('phase')!='complete' or type(report.get('windowProofVersion')) is not int or report['windowProofVersion']!=1:
+    if not isinstance(report,dict) or report.get('passed') is not True or report.get('phase')!='complete' or type(report.get('windowProofVersion')) is not int or report['windowProofVersion']!=2:
         raise ValueError('Returned undo proof missing or incomplete')
+    _verify_app_entry_boundary(report, ('liveUndoPositive','naturalExpiryObserved','expiredNoopCompleted'))
     names=('systemPins','startedA','lockedA','returnedA','clickBefore','clickAfter','restoredAt','startedB','lockedB','returnedB','undoGoneB','naturalFinalB','expiredCallBefore','expiredCallAfter','finalObserved')
     if any(type(report.get(name)) is not int or report[name]<0 for name in names):
         raise ValueError('Returned undo proof requires nonnegative integer measurements')
@@ -45,13 +47,18 @@ def verify_undo_return_window(report):
         raise ValueError('Natural Undo UI expiry exceeded its observation budget')
 
 
+def _verify_app_entry_boundary(report, flags):
+    if report.get('guardBoundary')!='live-app-entry' or report.get('detachedReplayUsed') is not False or any(report.get(name) is not True for name in flags):
+        raise ValueError('Actual App entry boundary proof missing or incomplete')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--serial", required=True)
     parser.add_argument("--reset-test-data", action="store_true")
     parser.add_argument("--setup-pin", action="store_true", help="Create PIN through real Settings UI during recovery, return and restore")
     parser.add_argument("--recovery", action="store_true", help="Real device-key loss, backup recovery and independent-process unlock")
-    parser.add_argument("--undo", action="store_true", help="Real PIN, locked undo expiry/old callback rejection and new-process final deletion")
+    parser.add_argument("--undo", action="store_true", help="Real PIN, locked undo expiry/App-entry rejection and new-process final deletion")
     parser.add_argument("--undo-window", action="store_true", help="Real PIN return and valid UI Undo within original ten seconds, followed by original expiry")
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/local/android-auth")
     args = parser.parse_args()
@@ -100,9 +107,9 @@ def main():
     if args.recovery:
         summary['scope'] = 'No-credential prerequisite on real Keyguard with an encrypted old-vault fixture and missing wrapper: blocks UI and late confirmation before allocation, independently rejects wrapper creation, opens actual security settings and clears preview on return. Then actual AndroidKeyStore alias loss, independent public BackupService encrypted fixture through real DocumentsUI, wrong password, Home preview clearing, cancelled new-key authentication, new protected vault selection and new Activity. Host force-stop then a different-process system PIN unlock. Old ciphertext retained. No live credential enrollment during recovery, physical key invalidation, backup export UI, cloud/account recovery, power loss or all lifecycle combinations claim.'
     if args.undo:
-        summary['scope'] = 'Real PIN and production deletion, Home locks/closes the pending snapshot; controlled retained UI/model callbacks while locked cannot restore or copy. Original real ten seconds expire while away; cancelled authentication preserves ciphertext; unlock and host force-stop/new PID keep the deletion final. Read-only test reflection observes the actual loaded document, not an independent crypto oracle. No within-window unlock, process kill during write, cloud or physical-device claim.'
+        summary['scope'] = 'Real PIN and production deletion, Home locks/closes the pending snapshot; actual App copy/undo entry points while locked cannot restore or resolve a code after a live positive control. Detached Foundation actions are not replayed. Original real ten seconds expire while away; cancelled authentication preserves ciphertext; completed expired undo is a no-restoration operation. Unlock and host force-stop/new PID keep the deletion final. Read-only test reflection observes the actual loaded document, not an independent crypto oracle. No within-window unlock, process kill during write, cloud or physical-device claim.'
     if args.undo_window:
-        summary['scope'] = 'Real UI/PIN return within the production ten-second undo window, exact public credential/identity restoration; second PIN return keeps the original timestamp, natural UI expiry observed before controlled late calls; true new-process protected deletion persistence. Read-only reflection observes loaded production state. No duration override, business retry, write-in-flight kill, cloud, physical-device or independent crypto-oracle claim.'
+        summary['scope'] = 'Real UI/PIN return within the production ten-second undo window, exact public credential/identity restoration; second PIN return keeps the original timestamp, natural UI expiry and cleanup observed before a completed expired App undo no-op; true new-process protected deletion persistence. Detached Foundation actions are not replayed. Read-only reflection observes loaded production state. No duration override, business retry, write-in-flight kill, cloud, physical-device or independent crypto-oracle claim.'
     try:
         health('events-before.log')
         if args.setup_pin:

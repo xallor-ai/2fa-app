@@ -11,7 +11,8 @@ spec.loader.exec_module(auth)
 
 class LockedUndoProofTests(unittest.TestCase):
     def proof(self, **changes):
-        data=dict(passed=True,phase='complete',windowProofVersion=1,systemPins=2,originalStartedElapsed=1000,
+        data=dict(passed=True,phase='complete',windowProofVersion=2,systemPins=2,originalStartedElapsed=1000,
+                  guardBoundary="live-app-entry",detachedReplayUsed=False,liveCopyPositive=True,lockedCopyDenied=True,lockedUndoDenied=True,expiredNoopCompleted=True,
                   lockedCallbacksStartedElapsed=1500,lockedCallbacksEndedElapsed=1600,observedAfterDeadlineElapsed=11100)
         data.update(changes)
         return data
@@ -36,5 +37,12 @@ class LockedUndoProofTests(unittest.TestCase):
         for changes in [dict(passed=False),dict(passed='true'),dict(phase='locked'),dict(systemPins=1),dict(windowProofVersion=True)]:
             with self.subTest(changes=changes),self.assertRaises(ValueError):auth.verify_locked_undo_window(self.proof(**changes))
 
+
+    def test_new_boundary_contract_cannot_reuse_legacy_or_partial_success(self):
+        for key in ['guardBoundary','detachedReplayUsed','liveCopyPositive','lockedCopyDenied','lockedUndoDenied','expiredNoopCompleted']:
+            data=self.proof();del data[key]
+            with self.subTest(missing=key),self.assertRaises(ValueError):auth.verify_locked_undo_window(data)
+        for change in [dict(windowProofVersion=1),dict(guardBoundary='detached-ui'),dict(detachedReplayUsed=True),dict(detachedReplayUsed=0),dict(liveCopyPositive=1),dict(lockedCopyDenied=False),dict(lockedUndoDenied=False),dict(expiredNoopCompleted=False)]:
+            with self.subTest(change=change),self.assertRaises(ValueError):auth.verify_locked_undo_window(self.proof(**change))
 
 if __name__=='__main__':unittest.main()

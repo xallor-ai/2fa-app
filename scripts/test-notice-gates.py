@@ -14,7 +14,7 @@ output=args.output.resolve(); output.mkdir(parents=True,exist_ok=True)
 catalog=root/'third-party/catalog.json'
 original=catalog.read_bytes()
 base=json.loads(original)
-coordinate='com.google.zxing:core:3.5.3'
+coordinate='com.google.zxing:core:3.5.4'
 document=root/'third-party/texts'/f"{base['components'][coordinate]['documents'][0]['id']}.txt"
 body=document.read_bytes()
 (output/'catalog.original.json').write_bytes(original)

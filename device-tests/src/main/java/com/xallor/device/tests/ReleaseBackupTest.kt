@@ -26,15 +26,12 @@ import javax.crypto.spec.SecretKeySpec
 class ReleaseBackupTest : ReleaseUiDriver() {
     private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
     private val picker=Pattern.compile("com\\.(?:google\\.)?android\\.documentsui")
-    private val pinSelector=By.pkg(Pattern.compile("com\\.android\\.(settings|systemui)")).clazz("android.widget.EditText")
+    private val credentials by lazy { AppCredentialSurface(device) }
     private val password="public-release-backup-password-123"
     private val filename="xallor-r8-backup-${UUID.randomUUID()}.xallor"
     private var pins=0
     private var selectionConfirmations=0
-    private fun pin() {
-        find(pinSelector,20000).text="123456";device.pressEnter();pins++
-        assertTrue(device.wait(Until.gone(pinSelector),20000))
-    }
+    private fun pin() { credentials.correctPin(); pins++ }
     private fun visibleField(label:String):UiObject2 {
         repeat(6) {
             device.findObject(By.pkg(app).desc(label))?.let { if(it.visibleBounds.height()>0) return it }
@@ -96,6 +93,7 @@ class ReleaseBackupTest : ReleaseUiDriver() {
         var phase="prepare";var saved=false;var primaryFailure:Throwable?=null
         var ownedDocument:android.net.Uri?=null
         try {
+            prepareOwnedInitialDevice(report)
             start(report,"initialLaunch");text("设置").click();assertTrue(appLockSwitch().isChecked);appLockSwitch().click()
             val until=SystemClock.elapsedRealtime()+15000
             while(appLockSwitch().isChecked && SystemClock.elapsedRealtime()<until) SystemClock.sleep(100)
@@ -197,7 +195,7 @@ class ReleaseBackupTest : ReleaseUiDriver() {
                 removed=runCatching { DocumentsContract.deleteDocument(context.contentResolver,uri) }.getOrDefault(false)
             }
             val cleanupFailure=runCatching {
-                report.put("fixtureDocumentRemoved",removed).put("systemPinInputs",pins).put("phase",phase)
+                report.put("fixtureDocumentRemoved",removed).put("systemPinInputs",pins).put("phase",phase).put("appCredentialSurface",credentials.proof())
                     .put("selectionConfirmations",selectionConfirmations)
                 File(out,"release-backup.json").writeText(report.toString(2))
                 device.dumpWindowHierarchy(File(out,"release-backup-ui.xml"))

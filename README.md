@@ -82,7 +82,7 @@ python scripts/bootstrap-tools.py
 ./gradlew.bat -PcoreOnly check jacocoTestReport
 ```
 
-JUnit XML 位于各模块 `build/test-results/test/`，JaCoCo 报告位于 `build/reports/jacoco/test/`。GitHub Actions 已配置核心/服务端 Windows/Linux 检查、服务分发打包和 Android 构建、lint、API 35 模拟器测试；本地通过不等于远端 CI 已执行。工具归档和密钥不提交版本控制。
+JUnit XML 位于各模块 `build/test-results/test/`，JaCoCo 报告位于 `build/reports/jacoco/test/`。GitHub Actions 已配置核心/服务端 Windows/Linux 检查、服务分发打包和 Android 构建、lint、API 30/35/37 模拟器测试；本地通过不等于远端 CI 已执行。工具归档和密钥不提交版本控制。当前依赖及target37迁移见[升级记录](docs/dependency-target-upgrade-2026-11-18.md)。
 
 后端分发包使用 `./gradlew.bat -PcoreOnly :server:distZip` 构建，输出 `server/build/distributions/server-0.1.0-dev.zip`。配置真实 SMTP 和独立服务端秘密后可在本机运行，详见[启动、协议及恢复说明](docs/server-account.md)。服务端测试中的生产进程从安装分发目录加载 JAR，实际执行注册、重启和备份恢复；不代表 Android 全链路已验收。
 

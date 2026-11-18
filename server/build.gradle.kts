@@ -21,8 +21,8 @@ dependencies {
     testImplementation(project(":core:sync"))
     testImplementation(project(":extension:profile-storage"))
     testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
 tasks.register("deviceHarnessClasspath") {
     dependsOn(tasks.testClasses)

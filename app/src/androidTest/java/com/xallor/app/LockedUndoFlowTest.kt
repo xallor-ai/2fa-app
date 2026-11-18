@@ -5,9 +5,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.SystemClock
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -88,8 +87,8 @@ abstract class LockedUndoUi {
         rule.onNodeWithText("撤销").assertDoesNotExist()
     }
 
-    protected fun assertFinalDeletion(id: String, operation: String, survivorId: String) {
-        rule.waitUntil(15000) { !model.state.value.locked && !model.state.value.busy && inspect { it != null && it.pendingUndo == null } }
+    protected fun assertFinalDeletion(id: String, operation: String, survivorId: String, completed: () -> Boolean = { true }) {
+        rule.waitUntil(15000) { completed() && !model.state.value.locked && !model.state.value.busy && inspect { it != null && it.pendingUndo == null } }
         inspect {
             val doc = checkNotNull(it)
             val survivor = doc.entries.single()
@@ -120,6 +119,8 @@ class LockedUndoFlowTest : LockedUndoUi() {
     @Test fun lockClosesUndoSnapshotAndOriginalWindowExpiresWhileAway() {
         var passed = false; var phase = "create"; var started = 0L; var observed = 0L
         var callbacksStarted = 0L; var callbacksEnded = 0L
+        var liveCopyPositive = false; var lockedCopyDenied = false; var lockedUndoDenied = false
+        var expiredNoopCompleted = false
         try {
             rule.onNodeWithContentDescription("添加令牌").performClick()
             rule.onNodeWithText("手动输入").performClick(); pin()
@@ -138,15 +139,19 @@ class LockedUndoFlowTest : LockedUndoUi() {
             rule.onNodeWithText("保存令牌").performScrollTo().performClick(); rule.awaitHomeToken("lock-survivor")
             val survivorId = model.state.value.tokens.single { it.account == "lock-survivor" }.id
             val liveCode = hasContentDescription("Notion", substring = true) and hasContentDescription("点击复制", substring = true)
-            val staleCopy = rule.onNode(liveCode).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-            // Positive control: this same retained callback can copy a still-live token
-            // before locking. Deleting GitHub cannot itself explain its later refusal.
+            // An attached UI click proves publication; the same live App resolver is
+            // checked before and after locking without replaying detached Foundation nodes.
+            rule.runOnIdle {
+                assertFalse(model.state.value.busy); assertFalse(model.state.value.locked)
+                assertNotNull(model.codeForCopy(survivorId)); liveCopyPositive = true
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("locked-undo-control", "public-not-a-code"))
+            }
+            val beforeCopy = System.currentTimeMillis()
+            rule.onNode(liveCode).performClick()
+            val afterCopy = System.currentTimeMillis()
             rule.runOnIdle {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
-                clipboard.setPrimaryClip(ClipData.newPlainText("locked-undo-control", "public-not-a-code"))
-                val before = System.currentTimeMillis()
-                assertTrue(staleCopy())
-                val after = System.currentTimeMillis()
+                val before = beforeCopy; val after = afterCopy
                 assertTrue(after >= before && after - before < 30000)
                 val clip = clipboard.primaryClip!!
                 val bytes = Base32.decode("JBSWY3DPEHPK3PXP")
@@ -167,7 +172,6 @@ class LockedUndoFlowTest : LockedUndoUi() {
                 started = pending.startedElapsedMillis
                 pending.token.secret
             }
-            val staleUndo = rule.onNodeWithText("撤销").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
             val cipher = context.noBackupFilesDir.resolve("vault-state/state.bin")
             val beforeLock = cipher.readBytes()
             rule.runOnIdle { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("locked-undo-probe", "public-lock-sentinel")) }
@@ -182,7 +186,9 @@ class LockedUndoFlowTest : LockedUndoUi() {
                 assertThrows(IllegalStateException::class.java) { retainedSecret.useBytes { fail("Locked snapshot must be closed") } }
                 callbacksStarted = SystemClock.elapsedRealtime()
                 assertTrue("Locked callbacks must execute before the original deadline", callbacksStarted < started + 10000)
-                staleUndo(); staleCopy(); model.undo(operation) { callbackCalled = true }
+                assertNull(model.codeForCopy(survivorId)); lockedCopyDenied = true
+                model.undo(operation) { callbackCalled = true }
+                assertFalse(callbackCalled); lockedUndoDenied = true
                 callbacksEnded = SystemClock.elapsedRealtime()
                 assertTrue("Locked callback execution must not cross the original deadline", callbacksEnded < started + 10000)
             }
@@ -201,20 +207,29 @@ class LockedUndoFlowTest : LockedUndoUi() {
             rule.runOnIdle {
                 // A foreground but still locked app avoids background clipboard access
                 // restrictions masking a copy regression.
-                assertTrue(model.state.value.locked); staleCopy()
-                assertTrue("Locked callback must preserve the public probe", context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() == "public-lock-sentinel")
+                assertTrue(model.state.value.locked); assertFalse(model.state.value.busy)
+                assertNull(model.codeForCopy(survivorId))
+                assertTrue("Locked App entry must preserve the public probe", context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() == "public-lock-sentinel")
             }
             phase = "unlock-expired"; rule.onNodeWithText("解锁").performClick(); pin()
             assertFinalDeletion(id, operation, survivorId)
-            // Controlled old UI callback after expiry cannot restore an item either.
-            rule.runOnIdle { staleUndo() }; assertFinalDeletion(id, operation, survivorId)
+            // Completion of an expired App request is a successful no-op, not restoration.
+            rule.runOnIdle {
+                assertFalse(model.state.value.busy); assertFalse(model.state.value.locked)
+                model.undo(operation) { expiredNoopCompleted = true }
+            }
+            assertFinalDeletion(id, operation, survivorId) { expiredNoopCompleted }
+            assertNull(model.state.value.error)
             evidence.resolve("locked-undo-state.json").writeText(JSONObject().put("id", id).put("operation", operation)
                 .put("survivorId", survivorId)
                 .put("pid", android.os.Process.myPid()).put("startedElapsed", started).toString(2))
             passed = true; phase = "complete"
         } finally {
             evidence.resolve("locked-undo.json").writeText(JSONObject().put("passed", passed).put("phase", phase)
-                .put("windowProofVersion", 1).put("lockedCallbacksStartedElapsed", callbacksStarted).put("lockedCallbacksEndedElapsed", callbacksEnded)
+                .put("windowProofVersion", 2).put("guardBoundary", "live-app-entry").put("detachedReplayUsed", false)
+                .put("liveCopyPositive", liveCopyPositive).put("lockedCopyDenied", lockedCopyDenied).put("lockedUndoDenied", lockedUndoDenied)
+                .put("expiredNoopCompleted", expiredNoopCompleted)
+                .put("lockedCallbacksStartedElapsed", callbacksStarted).put("lockedCallbacksEndedElapsed", callbacksEnded)
                 .put("systemPins", pins).put("originalStartedElapsed", started).put("observedAfterDeadlineElapsed", observed)
                 .put("contentsRecorded", false).toString(2))
         }

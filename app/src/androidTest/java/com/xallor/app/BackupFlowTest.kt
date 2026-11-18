@@ -1,7 +1,9 @@
 package com.xallor.app
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -28,6 +30,7 @@ class BackupFlowTest {
     private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val password = "public-backup-password-123"
     private val filename = "xallor-device-test-${UUID.randomUUID()}.xallor"
+    private val homeClicks by lazy { PhysicalClickReadiness(rule, "physical-click-backup-home.json") }
 
     companion object {
         @JvmStatic @BeforeClass fun resetDedicatedDebugFixture() {
@@ -51,7 +54,46 @@ class BackupFlowTest {
     private fun visible(text: String, timeout: Long = 20000) = rule.waitUntil(timeout) {
         rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun home() = rule.onNodeWithText("令牌", useUnmergedTree = true).performClick()
+    private fun home(expectedAccount: String?) {
+        var navigationClickAttempts = 0
+        try {
+            navigationClickAttempts++
+            homeClicks.click(rule.onNodeWithText("令牌", useUnmergedTree = true),
+                scrollOnce = false, imePhase = PhysicalClickReadiness.ImePhase.HIDDEN)
+            if (expectedAccount != null) rule.awaitHomeToken(expectedAccount)
+            else rule.waitUntil(20000) {
+                rule.onAllNodesWithContentDescription("搜索账号").fetchSemanticsNodes(atLeastOneRootRequired=false).isNotEmpty() &&
+                    rule.onAllNodesWithText("暂无令牌").fetchSemanticsNodes(atLeastOneRootRequired=false).isNotEmpty()
+            }
+        } catch (failure: Throwable) {
+            val report = JSONObject().put("expectedAccount", expectedAccount ?: JSONObject.NULL)
+                .put("expectedEmpty", expectedAccount == null).put("navigationClickAttempts", navigationClickAttempts)
+                .put("failureType", failure.javaClass.name).put("editableTextRecorded", false)
+            runCatching {
+                report.put("rootCount", rule.onAllNodes(isRoot(), useUnmergedTree=true).fetchSemanticsNodes().size)
+                    .put("homeSearchPresent", rule.onAllNodesWithContentDescription("搜索账号").fetchSemanticsNodes(atLeastOneRootRequired=false).isNotEmpty())
+                val labels = JSONObject()
+                listOf("导出加密备份", "从备份恢复", "暂无令牌", "备份已保存", "完成", "查看备份", "GitHub", "backup-user", "backup-alias", "Work").forEach { label ->
+                    labels.put(label, rule.onAllNodesWithText(label).fetchSemanticsNodes(atLeastOneRootRequired=false).isNotEmpty())
+                }
+                report.put("knownScreenLabels", labels)
+            }.onFailure { report.put("semanticsDiagnosticFailureType", it.javaClass.name) }
+            runCatching {
+                rule.activityRule.scenario.onActivity { activity ->
+                    val decor = activity.window.decorView
+                    val insets = ViewCompat.getRootWindowInsets(decor)
+                    report.put("mainWindowFocused", decor.hasWindowFocus())
+                        .put("imeVisible", insets?.isVisible(WindowInsetsCompat.Type.ime()))
+                        .put("imeBottom", insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom)
+                }
+            }.onFailure { report.put("viewportDiagnosticFailureType", it.javaClass.name) }
+            runCatching {
+                InstrumentationRegistry.getInstrumentation().targetContext.testEvidenceDirectory()
+                    .resolve("backup-home-failure.json").writeText(report.toString(2))
+            }.onFailure { failure.addSuppressed(it) }
+            throw failure
+        }
+    }
     private fun settings() = rule.onNodeWithText("设置", useUnmergedTree = true).performClick()
     private fun capture(name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -103,7 +145,7 @@ class BackupFlowTest {
         rule.onNodeWithText("保存分组").performClick()
         rule.waitUntil(20000) { rule.onAllNodesWithContentDescription("编辑分组 Work").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("返回").performClick()
-        home()
+        home("backup-user")
         rule.onNodeWithText("GitHub").performClick()
         rule.onNodeWithText("未分组").performClick()
         rule.onNodeWithText("Work").performClick()
@@ -125,7 +167,7 @@ class BackupFlowTest {
         visible("备份已保存", 30000)
         rule.onNodeWithText("完成").performClick()
         rule.onNodeWithContentDescription("返回").performClick()
-        home()
+        home("backup-alias")
         rule.onNodeWithText("GitHub").performClick()
         rule.onNodeWithText("删除账号").performScrollTo().assertIsDisplayed().performClick()
         visible("暂无令牌")
@@ -149,7 +191,7 @@ class BackupFlowTest {
         capture("backup-restore-preview.png")
         rule.onNodeWithContentDescription("返回").performClick()
         assertArrayEquals(before, vault.readBytes())
-        home()
+        home(null)
         rule.onNodeWithText("暂无令牌").assertExists()
 
         settings()
@@ -167,6 +209,6 @@ class BackupFlowTest {
         visible("可恢复 0 · 已存在 1")
         rule.onNodeWithText("恢复所选令牌").assertIsNotEnabled()
         rule.onNodeWithContentDescription("返回").performClick()
-        home()
+        home("backup-alias")
     }
 }

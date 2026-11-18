@@ -49,6 +49,43 @@ def required(step):
 
 
 class WorkflowPrerequisitesTest(unittest.TestCase):
+    def test_release_ui_jobs_request_the_scoped_ime_configuration(self):
+        callers=[]
+        for path in sorted(ROOT.glob('.github/workflows/*.yml')):
+            for job,steps in jobs(path):
+                for step in steps:
+                    for command in commands(step):
+                        if not re.match(r'python3? scripts/android_emulator_tests\.py\b',command):
+                            continue
+                        tokens=shlex.split(command)
+                        suite=tokens[tokens.index('--suite')+1] if '--suite' in tokens else 'local'
+                        if suite not in ('release','release-lock','release-backup'):
+                            continue
+                        callers.append((path.name,job,suite))
+                        with self.subTest(workflow=path.name,job=job,suite=suite):
+                            self.assertIn('--show-ime-with-hardware-keyboard',tokens,
+                                'Release UI driver requires the actual IME before dismissing it')
+        self.assertTrue(callers)
+
+    def test_settled_detail_edit_jobs_request_the_scoped_ime_configuration(self):
+        callers=[]
+        for path in sorted(ROOT.glob('.github/workflows/*.yml')):
+            for job,steps in jobs(path):
+                for step in steps:
+                    for command in commands(step):
+                        if not re.match(r'python3? scripts/android_emulator_tests\.py\b',command):
+                            continue
+                        tokens=shlex.split(command)
+                        def option(name,default):
+                            return tokens[tokens.index(name)+1] if name in tokens else default
+                        if option('--suite','local') not in ('local','copy','groups') or option('--detail-input-mode','settled')!='settled':
+                            continue
+                        callers.append((path.name,job))
+                        with self.subTest(workflow=path.name,job=job):
+                            self.assertIn('--show-ime-with-hardware-keyboard',tokens,
+                                'Settled editing requires real IME visibility under a restored configuration lease')
+        self.assertTrue(callers)
+
     def test_r8_job_generates_inventory_before_packaged_notice_verification(self):
         steps = dict(jobs(ROOT / '.github/workflows/verify.yml'))['android-r8-account-network']
         consumers = [i for i, step in enumerate(steps)

@@ -4,10 +4,11 @@
 
 ## 实施范围
 
-- Android使用Kotlin、Compose、单Activity、ViewModel/StateFlow；app和独立驱动device-tests的minSdk30、compileSdk37.0、targetSdk36是构建声明，不等于这些系统均已接受。
+- Android使用Kotlin、Compose、单Activity、ViewModel/StateFlow；app和独立驱动device-tests的minSdk30、compileSdk37.0、targetSdk37是构建声明，不等于这些系统均已接受。
 - 构建声明固定JDK17、Gradle9.3.1、AGP9.1.1、Kotlin插件2.2.21；Android使用AGP内置Kotlin。版本锁、依赖校验、运行inventory和制品许可分别核对。共享HTTP使用平台感知的OkHttp，Android/JVM分别解析对应制品，不能靠忽略缺失类型绕过平台选择。
 - 后端为Kotlin/Ktor与单实例SQLite事务存储，部署使用持久卷；多实例须另行迁移数据库并验证并发，不支持多个实例共享网络SQLite文件。
 - OTP、URI/QR解析、保险库和备份加解密全部在客户端完成。服务器不提供明文OTP服务、不持有保险库根钥；相机只本地解析，可选GitHub查询具有独立网络边界。
+- target37发布包使用精确NSC显式禁止localhost与其他目标的明文网络，保留系统信任根/CT/ECH默认值；debug仅保留127.0.0.1模拟器例外。实际APK检查与账号测试准入共用资源ID绑定和策略检查，不能以源码XML或manifest文本检查替代。迁移及新包验收见[升级记录](dependency-target-upgrade-2026-11-18.md)。
 - Web、macOS、鸿蒙、小程序及完整跨平台UI/SDK按用户决定延期。现有JVM reader不代表上述客户端、浏览器部署或单卡授权已实现。
 
 ## 模块与直接生产依赖

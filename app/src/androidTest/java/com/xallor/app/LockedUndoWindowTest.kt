@@ -2,7 +2,6 @@ package com.xallor.app
 
 import android.app.KeyguardManager
 import android.os.SystemClock
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xallor.model.OtpAlgorithm
@@ -48,7 +47,8 @@ class LockedUndoWindowFlowTest : LockedUndoUi() {
     }
 
     @Test fun realPinReturnCanUndoButCannotRestartOriginalWindow() {
-        val report=JSONObject().put("passed",false).put("phase","create").put("windowProofVersion",1).put("contentsRecorded",false)
+        val report=JSONObject().put("passed",false).put("phase","create").put("windowProofVersion",2).put("contentsRecorded",false)
+            .put("guardBoundary","live-app-entry").put("detachedReplayUsed",false)
         try {
             val (id,survivor)=seedProtectedWindowPair()
             report.put("phase","return-and-undo")
@@ -60,13 +60,13 @@ class LockedUndoWindowFlowTest : LockedUndoUi() {
             report.put("clickAfter",SystemClock.elapsedRealtime())
             assertTrue("Actual UI undo click crossed the original deadline",report.getLong("clickAfter")<startedA+10000)
             assertOriginalProtectedPair(id,survivor)
+            report.put("liveUndoPositive",true)
             report.put("restoredAt",SystemClock.elapsedRealtime())
 
             report.put("phase","return-without-undo")
             val (operationB,startedB)=delete(id);report.put("startedB",startedB)
             assertNotEquals(operationA,operationB);assertTrue(startedB>startedA)
             returnWithinWindow(id,operationB,startedB,report,"B")
-            val oldAction=rule.onNodeWithText("撤销").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
             SystemClock.sleep((startedB+10100-SystemClock.elapsedRealtime()).coerceAtLeast(0))
             // Observe natural UI expiry BEFORE the controlled expired calls can update state.
             rule.waitUntil(2000) { rule.onAllNodesWithText("撤销").fetchSemanticsNodes().isEmpty() }
@@ -75,13 +75,17 @@ class LockedUndoWindowFlowTest : LockedUndoUi() {
             assertFinalDeletion(id,operationB,survivor)
             report.put("naturalFinalB",SystemClock.elapsedRealtime())
             assertTrue("Natural snapshot cleanup exceeded its observation budget",report.getLong("naturalFinalB")<=startedB+12500)
+            report.put("naturalExpiryObserved",true)
+            var expiredNoopCompleted=false
             rule.runOnIdle {
                 report.put("expiredCallBefore",SystemClock.elapsedRealtime())
                 assertTrue(report.getLong("expiredCallBefore")>=startedB+10000)
-                oldAction();model.undo(operationB) {}
+                assertFalse(model.state.value.busy);assertFalse(model.state.value.locked)
+                model.undo(operationB) {expiredNoopCompleted=true}
                 report.put("expiredCallAfter",SystemClock.elapsedRealtime())
             }
-            assertFinalDeletion(id,operationB,survivor)
+            assertFinalDeletion(id,operationB,survivor) {expiredNoopCompleted}
+            assertNull(model.state.value.error);report.put("expiredNoopCompleted",expiredNoopCompleted)
             report.put("finalObserved",SystemClock.elapsedRealtime())
             evidence.resolve("locked-undo-window-state.json").writeText(JSONObject().put("id",id).put("operation",operationB)
                 .put("survivorId",survivor).put("pid",android.os.Process.myPid()).put("startedElapsed",startedB).toString(2))

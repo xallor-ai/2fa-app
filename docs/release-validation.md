@@ -9,7 +9,7 @@ R8备份最新补充：8a5237…未改产品/228ebf…独立驱动在API30 Swift
 ## 工具与依赖
 
 - JDK 17、Gradle Wrapper 9.3.1（固定发行包 SHA-256）、AGP 9.1.1、Kotlin 2.2.21。
-- compile SDK 37.0、build-tools 36.0.0；minSdk 30、targetSdk 36 保持不变。
+- compile SDK 37.0、build-tools 36.0.0；minSdk 30、targetSdk 37。target37迁移见[依赖与平台升级](dependency-target-upgrade-2026-11-18.md)，不继承下方历史包的设备验收。
 - Android 使用 AGP 内置 Kotlin；可选资料扩展的源码目录登记到 `AndroidSourceSet.kotlin`。
 - 共享网络模块依赖 `com.squareup.okhttp3:okhttp:5.5.1`。Gradle 为 Android 选择 `okhttp-android`，为 JVM 选择 `okhttp-jvm`。不能在 Android 固定 JVM 包，也不能用应用级广泛 `dontwarn` 掩盖 R8 平台错误。
 - 官方兼容说明：[AGP 9.1.1](https://developer.android.com/build/releases/agp-9-1-0-release-notes)、[内置 Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin)。
