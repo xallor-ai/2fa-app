@@ -89,7 +89,6 @@ def main():
         assert 'Success' in run('install', '-r', str(apk)), 'APK installation failed'
     if args.ui or args.auto or args.conflicts or args.cloud or args.cloud_recovery or args.profile or args.lock_sync or secure_recovery:
         assert 'Success' in run('shell', 'pm', 'clear', PACKAGE), 'Dedicated debug data reset failed'
-    classpath = (ROOT / 'server/build/device-harness-classpath.txt').read_text(encoding='utf-8')
     port = None
     created_reverse = []
     remote = f'{fixture_root}/account-http-input.json'

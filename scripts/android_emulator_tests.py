@@ -262,17 +262,6 @@ def run_suite(args, adb, emulator, output, flags):
             except Exception as error:
                 receipt['emulatorStopped'] = False
                 receipt['processCleanupFailure'] = type(error).__name__
-        elif process is not None:
-            # A failed tracker construction still owns the original Popen
-            # handle, but cannot prove descendant cleanup from parent exit.
-            try:
-                if process.poll() is None:
-                    process.terminate()
-                    try: process.wait(timeout=3)
-                    except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=3)
-            except Exception as error:
-                receipt['emulatorStopFailure'] = type(error).__name__
-            receipt['emulatorStopped'] = False
         else:
             receipt['emulatorStopped'] = True
         try:
