@@ -14,7 +14,7 @@ cloud recovery/password、sync disabled、before cut 的 API30 真实回归也�
 
 同时在线双 AVD edit-delete 真实回归已通过（286.33s），覆盖冲突/离线/删除/重连及双设备资源收尾；同步/恢复在途强杀完整矩阵、真机和高OS仍未验收。
 
-同步强杀新候选首次因runtime-test目录双重拥有而在业务前失败；修复后的sync-crash-02已真实通过，覆盖提交后force-stop、晚ACK重放和完整清理，首次失败仍保留。
+同步强杀新候选首次因runtime-test目录双重拥有而在业务前失败；修复后的sync-crash-02已真实通过，迁移后又以共享 owner 重跑通过（104.58s），覆盖提交后force-stop、晚ACK重放和完整清理，首次失败仍保留。
 
 cloud recovery after 已按同一冻结参数执行两次，均失败（一次 barrier 前 instrumentation 结束，一次断言失败），两次清理均通过；原始失败保留，不以 before 结果覆盖。
 
