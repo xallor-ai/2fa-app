@@ -45,9 +45,11 @@ class BackendFixture:
             if self.tree is not None:
                 try:
                     if self.process is not None and self.process.poll() is None:
-                        self.process.terminate()
+                        try:self.process.terminate()
+                        except Exception as error:primary=error
                     self.receipt=self.tree.close()
-                except Exception as error:primary=error
+                except Exception as error:
+                    if primary is None:primary=error
             elif self.process is not None:
                 try:
                     if self.process.poll() is None:
@@ -55,7 +57,8 @@ class BackendFixture:
                         except Exception as error:primary=error
                     self.stop_owned(self.process,'backend',errors,[])
                 except Exception as error:cleanup.append('backend fallback '+type(error).__name__)
-        except Exception as error:primary=error
+        except Exception as error:
+            if primary is None:primary=error
         finally:
             try:
                 if self.stream:self.stream.close()
