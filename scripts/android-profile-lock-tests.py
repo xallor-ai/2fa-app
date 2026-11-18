@@ -17,6 +17,9 @@ from android_test_resources import Device, OwnedHostProcess
 ROOT=Path(__file__).resolve().parents[1];PACKAGE='com.xallor.app.debug'
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
 
+def stop_owned(process,label,errors,escalations,timeout=10):
+    OwnedHostProcess(process,label).close(errors,timeout)
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--serial',required=True)
