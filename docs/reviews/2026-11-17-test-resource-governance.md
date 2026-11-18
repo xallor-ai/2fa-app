@@ -33,6 +33,6 @@
 
 独立窗口已使用产品SHA `12cfad39…`、新androidTest SHA `49f5ac85…` 串行完成 auto-sync-02/account-ui-02/architecture-02/lock-sync-02。四轮共12项，0失败；真实后端、冷进程、故障注入、系统PIN、OwnedProcessTree、host前后和私有ADB清理均通过。原始receipt/摘要/哈希见 `evidence/local/governance-sync-2026-11-17/independent-four-suite-summary.json`。这证明账号测试候选的资源迁移边界，不代表其他并发/双设备/崩溃脚本已迁移。
 
-尚未完成：在途强杀和旧runner全量生命周期统一仍需独立验收；cloud after 已在诊断候选中通过，初始失败边界仍保留。受治理路径的ReverseLease迁移已完成并有离线27项验证；`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
+尚未完成：在途强杀和旧runner全量生命周期统一仍需独立验收；cloud after 已在诊断候选中通过，初始失败边界仍保留。受治理路径的ReverseLease迁移已完成并有独立离线40项验证；`no_backup/active-vault` 已有单独只读策略，不能放宽为任意路径。
 
 同步强杀首次新候选在业务前因runtime-test双重拥有失败；修复后sync-crash-02真实通过，两个receipt均保留。after-01历史失败摘要与after-02/03并列保留，不代表只执行过一次。
