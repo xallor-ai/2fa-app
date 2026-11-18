@@ -9,10 +9,10 @@ from owned_process_tree import OwnedProcessTree
 
 
 class BackendFixture:
-    def __init__(self,root,output,stop_owned,flags):
+    def __init__(self,root,output,stop_owned,flags,runtime=None):
         self.root,self.output,self.stop_owned,self.flags=root,output,stop_owned,flags
         self.process=None;self.tree=None;self.stream=None;self.fixture=None;self.receipt=None
-        self.runtime=output/'runtime-test'
+        self.runtime=runtime or output/'runtime-test'
     def start(self):
         self.runtime.mkdir()
         java=Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java')
