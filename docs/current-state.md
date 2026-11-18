@@ -20,7 +20,7 @@ cloud recovery after 已按同一冻结参数执行两次，均失败（一次 b
 
 加入脱敏 timeout 诊断后重编 test APK，cloud recovery after-03 已通过（104.77s，cloud继续同步/冷进程/PIN/后端和清理均通过）；after-01/02失败原始证据仍保留，新test APK SHA为02bf32ca…。
 
-be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选auto-sync-02/account-ui-02/architecture-02/lock-sync-02共12项已由独立窗口串行通过，真实后端/冷进程/系统PIN和收尾receipt均已绑定，见自动同步治理与`independent-four-suite-summary.json`。账号、恢复和部分崩溃 runner 已接入共享资源层，但旧 runner 全量生命周期和在途强杀矩阵仍待完成，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
+be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资源UT；旧auto01因外部目录权限在native前失败，保留原始拒绝。新候选auto-sync-02/account-ui-02/architecture-02/lock-sync-02共12项已由独立窗口串行通过，真实后端/冷进程/系统PIN和收尾receipt均已绑定，见自动同步治理与`independent-four-suite-summary.json`。账号、通用 AVD runner、恢复和部分崩溃 runner 已接入共享资源层，但剩余直接启动 instrumentation/helper 的 runner 生命周期和同步/恢复在途矩阵仍待完成，见[测试资源治理](reviews/2026-11-17-test-resource-governance.md)。
 
 account-ui-04以03b2fe8修复候选通过，替代旧account-ui-02结果验证BackendFixture接线；旧account-ui-03启动前WinError183保留。
 

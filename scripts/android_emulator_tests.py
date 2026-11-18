@@ -18,7 +18,7 @@ from android_boot import wait_for_boot
 from android_offline import OfflineNetwork
 from android_clipboard import ClipboardSharing
 from android_ime import ImeVisibilityLease
-from owned_process_tree import OwnedProcessTree
+from android_test_resources import OwnedEmulator
 from android_account_audit import exit_observation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +114,7 @@ def run_suite(args, adb, emulator, output, flags):
     def device(*items, **kwargs): return command(adb, '-s', serial, *items, **kwargs)
     started = time.monotonic()
     process = None
+    owner = None
     tree = None
     offline = None
     ime = None
@@ -124,11 +125,15 @@ def run_suite(args, adb, emulator, output, flags):
         if not receipt['hostBefore']['passed']:
             raise RuntimeError('Emulator host is not isolated')
         with (output/'emulator.log').open('w', encoding='utf-8') as log:
-            process = subprocess.Popen([str(emulator), '-avd', args.avd, '-port', '5554',
-                *([] if args.visible else ['-no-window']), '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', args.gpu,
-                '-memory', str(args.memory), '-cores', str(args.cores), '-skin', '540x1200'],
-                stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
-            tree = OwnedProcessTree(process, require_descendant=True)
+            owner = OwnedEmulator()
+            try:
+                tree = owner.start([str(emulator), '-avd', args.avd, '-port', '5554',
+                    *([] if args.visible else ['-no-window']), '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', args.gpu,
+                    '-memory', str(args.memory), '-cores', str(args.cores), '-skin', '540x1200'], log, flags)
+            except BaseException:
+                process = owner.process
+                raise
+            process = owner.process
             with (output/'boot-observations.log').open('w', encoding='utf-8') as observations:
                 wait_for_boot(tree,
                     lambda timeout: device('shell', 'getprop', 'sys.boot_completed', timeout=timeout, check=False),
@@ -250,9 +255,9 @@ def run_suite(args, adb, emulator, output, flags):
             except Exception as error:
                 receipt['passed'] = False
                 receipt['emulatorStopFailure'] = type(error).__name__
-        if tree is not None:
+        if owner is not None:
             try:
-                receipt['processCleanup'] = tree.close()
+                receipt['processCleanup'] = owner.close()
                 receipt['emulatorStopped'] = receipt['processCleanup']['stopped']
             except Exception as error:
                 receipt['emulatorStopped'] = False

@@ -25,11 +25,12 @@ class EmulatorCleanupTest(unittest.TestCase):
             memory=2048,cores=4,visible=False)
         parent=Mock();parent.poll.return_value=0
         tree=Mock();tree.close.return_value={'stopped':True,'scope':'Observed descendants only'}
+        owner=Mock();owner.process=parent;owner.start.return_value=tree;owner.close.return_value=tree.close.return_value
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp)
             with patch.object(subject.subprocess,'Popen',return_value=parent), \
                  patch.object(subject.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout='xallor_host_cleanup\n')), \
-                 patch.object(subject,'OwnedProcessTree',return_value=tree), \
+                 patch.object(subject,'OwnedEmulator',return_value=owner), \
                  patch.object(subject,'wait_for_boot',side_effect=RuntimeError('controlled boot failure')), \
                  patch.object(subject,'exit_observation',create=True,side_effect=[{'passed':True},{'passed':False,'remaining':[{'pid':99999}]}]):
                 with self.assertRaisesRegex(RuntimeError,'controlled boot failure'):
@@ -37,6 +38,7 @@ class EmulatorCleanupTest(unittest.TestCase):
             receipt=json.loads((output/'receipt.json').read_text())
             self.assertFalse(receipt['emulatorStopped'])
             self.assertFalse(receipt['hostAfter']['passed']);self.assertFalse(receipt['passed'])
+            owner.start.assert_called_once();owner.close.assert_called_once()
 
     def test_tracker_construction_failure_stops_original_handle_without_claiming_descendants(self):
         parent=subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)'],
@@ -46,16 +48,22 @@ class EmulatorCleanupTest(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as temp:
                 output=Path(temp)
+                owner=Mock();owner.process=parent;owner.start.side_effect=RuntimeError('controlled tracker failure')
+                def close_owner():
+                    parent.terminate();parent.wait(timeout=5)
+                    return {'stopped':False,'descendantObserved':False,'remaining':[],'errors':['Tracker unavailable']}
+                owner.close.side_effect=close_owner
                 with patch.object(subject.subprocess,'Popen',return_value=parent), \
                      patch.object(subject.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout='xallor_host_cleanup\n')), \
-                     patch.object(subject,'OwnedProcessTree',side_effect=RuntimeError('controlled tracker failure')), \
+                     patch.object(subject,'OwnedEmulator',return_value=owner), \
                      patch.object(subject,'exit_observation',return_value={'passed':True}):
                     with self.assertRaisesRegex(RuntimeError,'controlled tracker failure'):
                         subject.run_suite(args,'unused-adb','unused-emulator',output,0)
                 self.assertIsNotNone(parent.poll())
                 receipt=json.loads((output/'receipt.json').read_text())
                 self.assertFalse(receipt['passed']);self.assertFalse(receipt['emulatorStopped'])
-                self.assertNotIn('processCleanup',receipt)
+                self.assertIn('processCleanup',receipt)
+                owner.close.assert_called_once()
         finally:
             if parent.poll() is None:parent.kill();parent.wait(timeout=5)
 
