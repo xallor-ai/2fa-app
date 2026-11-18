@@ -222,7 +222,7 @@ import com.xallor.protocol.EmailPurpose
         ui.cloud.forEach { row ->
             Surface(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
-                    ServiceBrand(row.issuer,row.icon); Spacer(Modifier.width(12.dp))
+                    ServiceBrand(row.issuer, iconId = row.icon); Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) { Text(row.issuer,fontWeight=FontWeight.SemiBold); Text(row.account,fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant); Text(row.group,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant) }
                     TextButton(onClick={editing=row},enabled=!ui.busy && ui.cloudPending==null) { Text("编辑") }
                     TextButton(onClick={controller.deleteCloud(row.id)},enabled=!ui.busy && ui.cloudPending==null,

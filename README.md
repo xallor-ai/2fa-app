@@ -2,11 +2,13 @@
 
 Android 16 前台认证修复与新 R8 设备回归见[专项记录](docs/android-api36-entry-auth.md)。各候选结果单独记账，代码治理已闭合，完整发布验收保留独立边界。
 
-现有实现治理已完成（2026-11-18）；[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录独立验证，[当前源码交付](docs/source-handoff-2026-11-18.md)记录归档及解压构建入口。新Web/macOS/鸿蒙/小程序按用户决定延后。[当前状态](docs/current-state.md)与[治理计划](docs/superpowers/plans/2026-11-17-client-architecture-refactor.md)区分已实施、延期和外部待验收项；历史包不会随当前源码自动更新。
+现有实现治理已完成（2026-11-18）；[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录独立验证，[ed8685f冻结源码交付](docs/source-handoff-2026-11-18.md)记录归档及解压构建入口。新Web/macOS/鸿蒙/小程序按用户决定延后。[当前状态](docs/current-state.md)与[治理计划](docs/superpowers/plans/2026-11-17-client-architecture-refactor.md)区分已实施、延期和外部待验收项；历史包不会随当前源码自动更新。
 
 Android 优先的独立验证器项目。原生应用、本地加密保险库和真实账号/加密同步后端已实现主体功能，本轮提供有边界的内测候选。完整设备、性能和发布验收保留为TODO。历史debug与R8 release均有构建记录；独立UID的release本地操作及冷进程恢复属于其原候选，不继承到当前APK。当前版本用于公开测试密钥验证，不应当作已经验收的正式保险库。
 
 ## 工程实施入口
+
+11-18后续维护：[lint逐项评审](docs/lint-review-2026-11-18.md)与[当前架构总览](docs/architecture.md)反映维护后的源码；原交付包继续冻结，不自动更新。
 
 - [工程架构](docs/architecture.md)
 - [当前状态与下一里程碑](docs/current-state.md)：区分实现、历史验证及未完成验收。

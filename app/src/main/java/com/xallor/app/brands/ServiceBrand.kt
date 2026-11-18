@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Composable internal fun ServiceBrand(issuer: String, iconId: String? = null, modifier: Modifier = Modifier) {
+@Composable internal fun ServiceBrand(issuer: String, modifier: Modifier = Modifier, iconId: String? = null) {
     val mark = remember(issuer, iconId) { ServiceIcons.resolve(issuer, iconId) }
     // Fixed geometry, original fills and aspect ratio; theme variants are Android resources.
     Box(modifier.size(32.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
             Surface(onClick = { open = true }, enabled = enabled, shape = RoundedCornerShape(13.dp),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "图标"; stateDescription = ServiceIcons.label(selected) }) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ServiceBrand(issuer, selected); Spacer(Modifier.width(12.dp))
+                    ServiceBrand(issuer, iconId = selected); Spacer(Modifier.width(12.dp))
                     Text(ServiceIcons.label(selected), Modifier.weight(1f))
                     Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp))
                 }
@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
             DropdownMenu(open, { open = false }, Modifier.heightIn(max = 320.dp)) {
                 (listOf(null to "自动识别") + ServiceIcons.all.map { it.id to it.name } + ("letter" to "字母图标")).forEach { (id, name) ->
                     DropdownMenuItem(text = { Text(name) },
-                        leadingIcon = { ServiceBrand(issuer, id) },
+                        leadingIcon = { ServiceBrand(issuer, iconId = id) },
                         modifier = Modifier.semantics { this.selected = id == selected || (id == null && selected == "auto") },
                         onClick = { choose(id); open = false })
                 }

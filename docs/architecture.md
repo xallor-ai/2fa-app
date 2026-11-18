@@ -1,93 +1,111 @@
-# 工程架构与交付契约
+# 工程架构与所有权契约
 
-状态：实施基线建立于2026-11-01，2026-11-12治理复核。产品与视觉以 `outputs/当前产品与UI规范.md` v0.38 为准；本文描述工程边界，不替代尚未完成的验收。[当前状态](current-state.md)为阶段状态入口，`acceptance.md`保留逐需求验收，`progress.md`为按时间追加的历史日志。下文各阶段测试计数只属于其注明候选。模块声明/导入与源码边界由 `scripts/check-repository.py` 静态检查，实际运行类路径和功能仍需构建及对应测试。
+更新：2026-11-18。本文依据当前源码说明分层、依赖和资源契约；产品交互以 `outputs/当前产品与UI规范.md` 为准。[当前状态](current-state.md)说明实施范围，[验收矩阵](acceptance.md)及专项保存冻结候选、原始失败与外部限制。本文不是新构建或设备验收，也不更新已冻结的[11-18源码交付](source-handoff-2026-11-18.md)。
 
-## 范围与技术决定
+## 实施范围
 
-交付 Android 原生应用、真实本地加密保险库、可部署后端、UT/集成/设备 E2E、APK、CI 与运维文档。保留可选账号、密码/邮箱码登录、默认同步偏好、端到端加密、Google 导出码迁入、可移除资料 hook。iOS、HOTP 生成、专有推送批准不在范围。
+- Android使用Kotlin、Compose、单Activity、ViewModel/StateFlow；app和独立驱动device-tests的minSdk30、compileSdk37.0、targetSdk36是构建声明，不等于这些系统均已接受。
+- 构建声明固定JDK17、Gradle9.3.1、AGP9.1.1、Kotlin插件2.2.21；Android使用AGP内置Kotlin。版本锁、依赖校验、运行inventory和制品许可分别核对。共享HTTP使用平台感知的OkHttp，Android/JVM分别解析对应制品，不能靠忽略缺失类型绕过平台选择。
+- 后端为Kotlin/Ktor与单实例SQLite事务存储，部署使用持久卷；多实例须另行迁移数据库并验证并发，不支持多个实例共享网络SQLite文件。
+- OTP、URI/QR解析、保险库和备份加解密全部在客户端完成。服务器不提供明文OTP服务、不持有保险库根钥；相机只本地解析，可选GitHub查询具有独立网络边界。
+- Web、macOS、鸿蒙、小程序及完整跨平台UI/SDK按用户决定延期。现有JVM reader不代表上述客户端、浏览器部署或单卡授权已实现。
 
-- Android：Kotlin、Jetpack Compose、单 Activity、ViewModel/StateFlow。minSdk 30，compile SDK 37.0、target SDK 36。包名暂定 `com.xallor.app`，debug 加 `.debug`，发布前冻结包名及签名归属。
-- 构建基线：JDK 17、Gradle 9.3.1、AGP 9.1.1、Kotlin 2.2.21（Android 使用 AGP 内置 Kotlin）。版本固定，不使用动态版本；当前为发布构建迁移基线，完整构建和设备回归结果以验收记录为准。共享 HTTP 模块依赖平台感知的 `okhttp`，Android 必须解析为 `okhttp-android`，JVM 测试解析为 `okhttp-jvm`；禁止为消除 R8 错误而绕过平台选择或统一忽略缺失类型。
-- 后端：Kotlin/Ktor，单实例 SQLite 事务存储，部署使用持久卷；不以进程内 Map 代替数据库。上线扩容时须迁移数据库并验证并发语义，不支持把多个实例挂到网络共享 SQLite 文件。
-- 客户端所有 OTP、URI、QR、备份加解密本地完成。相机仅本地解析；标准协议核心不依赖网络或 Android。
-- 手动录入通过 `core:import/ManualToken` 校验并创建令牌，不生成含密钥的临时 URI，不混同扫码来源。算法/位数/周期通过现有加密模型保存，UI 默认折叠高级参数；验证及所有权契约见 [手动添加](manual-entry.md)。
-- UI 原型继续保留为视觉参考，不嵌 WebView 作为正式应用。历史 `work/` 脚本不是构建链的一部分。
+## 模块与直接生产依赖
 
-## 模块与依赖方向
+下表对应settings注册的16个模块及各自build文件中的直接生产 `project(...)` 依赖，与 `scripts/check-repository.py` 的 `EDGES` 逐项一致。传递依赖不重复列出，测试夹具依赖不计入生产图。
 
-| 模块 | 责任 | 不允许 |
+| 模块 | 直接生产依赖 | 责任与边界 |
 |---|---|---|
-| core:model | 令牌模型、可清理密钥容器、显示元数据搜索排名 | Android/HTTP/日志输出密钥 |
-| core:otp | RFC 6238、Base32、周期计算 | UI、持久化、读取系统时钟 |
-| core:import | otpauth、迁移 Protobuf、批次状态和去重预览 | 网络、直接写库 |
-| core:crypto | AEAD、密码派生、版本化加密信封、备份 | 自制密码原语、静默降级格式 |
-| core:vault | 文档及分组模型、分组变更、单写事务、原子文件提交、锁定会话 | 明文磁盘索引、失败后重建覆盖 |
-| core:backup | 独立密码导出、恢复预览/去重/分组映射 | 绕过预览覆盖本地保险库 |
-| core:account | 账号密码派生/用途隔离、根钥包装、恢复钥、快照 AEAD、加密落盘前的本机会话格式 | HTTP、将密码或根钥上传、以邮箱登录代替解密 |
-| core:account-client | Android/JVM共享HTTPS、一次性可取消请求、身份校验、独立恢复预览与只读密文reader | 长期保存原密码/根钥、上传解密材料、磁盘会话、UI、隐式重试变更 |
-| core:sync | 离线变更、CAS、合并、tombstone、epoch/任务代次 | UI 逻辑、以名字作为身份 |
-| protocol | 序列化 HTTP DTO、限额、格式版本 | 保险库明文结构或种子 |
-| app | Compose 页面、平台 Keystore/认证、相机、剪贴板、Worker | 直接拼装加密算法、从服务器获取 OTP |
-| extension:profile | 脱敏契约、可取消调度、受限资料补丁 | core/Android/HTTP 依赖、改密钥/别名/分组 |
-| provider:github | 固定公开 API 查询、ID 校验、限流及响应边界 | 任意主机、OAuth、直接写库 |
-| extension:profile-storage | 宿主生命周期、原子资料补丁、独立加密 TTL | 向适配器暴露密钥、修改别名或 OTP |
-| server | 身份、邮件、会话、限流、密文 CAS、清云；注销为后续规划，第一版不加入 | 持有保险库解密钥、请求日志包含凭据 |
+| `core:model` | 无 | 稳定令牌ID、参数、显示元数据与可关闭密钥容器；无Android/网络 |
+| `core:otp` | `core:model` | Base32、RFC6238与按传入时间计算OTP；无UI/持久化/系统时钟 |
+| `core:import` | `core:model`、`core:otp` | otpauth、Google迁移Protobuf、批次与去重预览；不联网或直接写库 |
+| `core:crypto` | 无 | 版本化信封、AEAD、密码派生；不静默降级格式 |
+| `core:vault` | `core:crypto`、`core:model`、`core:otp` | 文档/分组、加密文件事务、原子替换和文件锁；失败不重建空库覆盖旧密文 |
+| `core:backup` | `core:model`、`core:otp`、`core:crypto`、`core:vault`、`core:import` | 独立密码备份、恢复预览、去重和分组映射；不绕过预览覆盖本地库 |
+| `core:account` | `protocol`、`core:model`、`core:crypto` | 账号密码用途隔离、根钥包装、恢复材料、同步快照加密与本机会话编码；无HTTP |
+| `core:sync` | `core:vault`、`core:account`、`core:crypto` | journal、三方合并、CAS/幂等队列、tombstone、目录选择和原子恢复；不依赖HTTP实现/UI |
+| `core:account-client` | `protocol`、`core:sync` | HTTPS协议适配、可取消请求、AccountSyncRemote、恢复客户端与只读reader；不负责磁盘会话/平台认证 |
+| `protocol` | 无 | HTTP DTO、限额、格式/版本和JS安全整数边界；无服务器可读的种子结构 |
+| `extension:profile` | 无 | 脱敏查询契约、可取消调度和受限资料补丁；无core/Android/HTTP |
+| `extension:profile-storage` | `extension:profile`、`core:sync` | 宿主生命周期、加密TTL、原子资料补丁；不向适配器暴露密钥 |
+| `provider:github` | `extension:profile` | 固定公开API、ID校验、限流和响应限额；无任意主机/OAuth/直接写库 |
+| `server` | `protocol` | 身份、SMTP、会话、配额、密文CAS/清云和SQLite；生产图不加载客户端明文模型 |
+| `app` | `core:model`、`core:otp`、`core:import`、`core:crypto`、`core:vault`、`core:backup`、`core:account`、`core:account-client`、`core:sync`；可选 `extension:profile-storage`、`provider:github` | Android UI、Keystore/认证、相机、SAF、剪贴板及宿主协调；不拼装密码原语 |
+| `device-tests` | 无 `project(...)` 生产依赖 | 独立UID设备驱动；`targetProjectPath = ":app"` 是测试目标关联，不是生产依赖 |
 
-模块按实现逐个加入，禁止只有空目录却标记完成。扩展通过注入适配器列表接入，空列表必须走通完整核心功能。
+`profileExtensions=false` 移除app两条可选依赖，使用空适配器与替代宿主，核心功能不应依赖资料扩展。`-PcoreOnly` 排除两个Android模块。server对客户端模块的依赖只用于测试。允许网络的模块限于app、device-tests、core:account-client、provider:github、server；URI/IDN解析不等于网络访问。
 
-Android宿主分工补充（896de5b）：ImportCoordinator持暂存扫描材料，PreparedImport持独立提交副本；BackupRecoveryCoordinator持待写导出/待解密文件及解密预览，用代次拒绝晚结果。主保险库、设备密钥、系统认证和VaultReplacement原子激活仍由一个解锁会话管理。launchOwned只负责已捕获资源在任务未启动/完成/异常/取消时恰好释放一次，UI回调保留主线程代次门禁。当前所有借用工作使用withContext并等待结束，不允许资源逃逸至超过block返回期限的工作。App双变体各92项UT通过；实际设备结果单独记账。
+静态检查只识别当前支持的Gradle声明和Kotlin import，不能证明反射、外部库内部行为或实际解析图；实际类路径、锁文件、APK/分发内容和许可仍由相应构建/制品门禁验证。
 
-设备密钥失效恢复的独立目录与原子选择事务位于`core:sync`（`VaultLocations`/`VaultReplacement`），保留旧密文并阻止失败、取消和并发恢复覆盖当前库。Android已接入目录选择、锁定时的独立备份/云端恢复、新Keystore包装验证及Activity重建；API30真实失效夹具恢复与不同进程PIN读取通过。独立备份路径的无安全锁屏前置检查及设置返回已验；独立备份恢复后真实账号重新登录、自动合并、云端编辑和新进程继续上传也已验证，新账号/同步/云操作均使用新目录。恢复中配置新PIN后的独立备份返回路径已由API30专项验证；云端无锁屏专项、其他系统/真机等仍待验；接线契约和边界见[设备密钥恢复](android-key-recovery.md)。
+## Android宿主分工
 
-损坏目录选择使用独立`RecoveryPoint`，不提供可直接打开的目录；仅接受本根目录且当前仍损坏、内容未变的选择。新目录保留原选择记录，激活时再比较并原子替换。Android对未知保护策略强制系统认证，拒绝用可读的legacy包装或旧偏好降低保护。当前8d2703…候选的相关UT/真实后端和API30恢复/冷进程测试已通过；见[选择记录恢复](selection-recovery.md)。
+宿主保留一个有效解锁会话和最终提交门禁，协调器分担材料、任务生命周期与单轮IO，不复制主保险库或会话持久化实现。
 
-云端直接恢复的独立读取器位于`core:account-client/CloudRecoveryClient`，复用生产账号协议与`SyncEncryption`，返回有明确所有权的完整同步文档/账号预览。它不访问旧库，不启动同步或写云端，邮箱身份验证与密钥解密分开，提交前需检查预览是否过期。`core:sync/VaultReplacement.prepareCloud`实现新目录的完整基线与账号密文提交、实际重读验证和原子选择，保留同步关闭偏好；同步模块89项回归和90%覆盖率门禁通过。Android用独立`CloudRecoveryController`承担表单、预览、取消与结果所有权，通过共用`VaultViewModel.replaceVault`执行系统认证及选择提交；当前Debug通过API30真实密码/邮箱恢复密钥、Home/重建/暂缓响应取消、新进程继续同步2项设备测试及56项App UT。见[云端恢复读取器](cloud-recovery-reader.md)及[新库提交](cloud-recovery-commit.md)，不扩展到release/真机或所有系统。
+| 组件 | 当前责任与所有权 |
+|---|---|
+| `MainActivity` / `AppRoute` | Activity拥有平台launcher与页面效果；AppRoute只表达有限导航状态、未知key回Home及返回规则，不持有密钥/Activity/认证。锁定使临时UI失效；账号内部表单步骤仍由账号控制器管理 |
+| `VaultViewModel` | 拥有解锁会话、本地文档/设备密钥、UI状态和认证接线；replaceVault负责选择提交与新会话激活，不把主钥和平台效果下放给材料协调器 |
+| `AccountController` | 前台账号操作、账号状态/本机加密记录、网络取消、Worker生命周期、共享operations Mutex、origin绑定、刷新及落盘；不再自行实现后台job/退避循环，只发布当前generation结果 |
+| `AutoSyncCoordinator` | owner dispatcher上的job/running/wake/退避/epoch；lazy job先登记再start，旧finally不能清理新job。eligible/capture是同步快照，不重入；不持有账号、根钥、文件或HTTP客户端 |
+| `AccountSyncCycle` | 一轮IO：共享Mutex内打开同一个账号Worker、重读磁盘、协调journal绑定、检查pending cloud并运行SyncRunner；不调度下一轮或发布UI。runner使用独立账号/根钥副本，刷新关闭旧worker材料不能关闭该副本 |
+| `ImportCoordinator` | 主线程扫描会话、批次、显示字段预览和generation；PreparedImport拥有独立编码副本及确认选择，不拥有解锁保险库。提交时针对当前文档再次预览/去重，不能以扫描时文档直接提交 |
+| `BackupRecoveryCoordinator` | 拥有待SAF写出的密文、待读取/解密的文件、解密预览及generation；过期材料当场清零/关闭，copy/take转出独立所有权。不做平台IO、系统认证或当前库替换 |
+| `CloudRecoveryController` | 无旧库访问的表单、客户端、预览、取消和generation；提交前核对云端预览仍有效，在IO内部把VaultReplacement交给接收方。Keystore/认证与最终激活仍走VaultViewModel.replaceVault，邮箱身份不替代解密材料 |
 
-[资料扩展](profile-extension.md)已有独立运行时、生产 GitHub 适配器及加密宿主，Android hook/显示/搜索/别名接线与可移除构建已写入。真实文件事务、备份和合并有 JVM 测试；新工具链/网络依赖及后台展示版本的 API 30 实际公开 GitHub 查询、原生资料显示/搜索/别名以及真实加密上传已通过，见 `evidence/background-rows-2026-11-03`。同源码显式关闭扩展后，实际 APK 无扩展包引用、51 项 App UT、lint 及 API 30 断网本地 15/15 和冷启动恢复通过，见 `evidence/optional-offline-2026-11-03`。应用锁关闭，物理扫码、实际平台改名和系统锁组合不计入已通过范围。
+前后台账号操作共用Worker与Mutex。refresh轮换先落盘，后续请求失败不能丢失新会话；请求和记录绑定origin及账号scope。SyncHold由当前操作token暂停自动同步，旧完成回调不能释放新hold。launchOwned补齐协程体从未启动的释放路径，线程安全cleanup只释放捕获资源，UI完成仍受主线程/代次门禁约束。
 
-资料补丁使用宿主私有、会话内逐条代次，提交时在真实 manifest 锁内比较目标条目的指纹与资料；无关条目或同步日志推进全库修订不会作废首次查询。带随机会话钥的 HMAC 只保留在宿主内存，适配器只见不透明代次和公开资料。该机制不新增持久格式，不等价于跨进程逐条修改历史。真实 HTTP/SQLite 集成已覆盖同步与资料写入交错；设备验收范围单独记录。
+迁移展示由TransferSheet承担；URI/QR编码与Android Bitmap渲染分开，后台生成并处理容量失败，保留完整URI复制。TokenRowProjection在CPU dispatcher准备展示，主线程拥有StateFlow发布权；锁定/文档替换先失效session，旧结果或跨计数窗口结果不能发布，不为异步展示长期复制种子。
 
-`core:sync` 当前已加入三方合并、显式冲突/重复选择、独立快照格式、账号 AEAD 桥接、[持久队列/原子提交记录](sync-journal.md)和[有界同步执行器](sync-runner.md)，依赖 `core:vault`、`core:account`、`core:crypto`。`core:account-client` 依赖 `core:sync` 的传输接口，提供 `AccountSyncRemote`；执行器不反向依赖 HTTP。服务器仅在测试依赖客户端模块，正式服务不加载保险库明文模型。Android 本地读写及旧库迁移已接入，[账号自动调度](android-auto-sync.md)已接通，[原生冲突选择](android-conflicts.md)已接入，云副本管理、未知回执重试/放弃与清云后明确恢复入口已接通并有单 Android/真实后端证据，API 30 两独立 Android 的恢复/编辑回传/删除和密码换机五阶段已通过（交替冷启动、应用锁关闭）；同时在线和系统锁组合仍待验收，合并边界见 [sync-merge.md](sync-merge.md)。
+## 密钥、文件与恢复契约
 
-## 数据与故障边界
+- SecretBytes.useBytes只在短锁内检查/复制，回调在锁外运行，临时副本finally清零。close清零原容器并拒绝新借用，不等待已借出的计算，也不能撤回其结果；调用方仍须拦截旧结果发布。副本不得逃逸到block返回后的工作。
+- PathLockRegistry按规范化绝对路径登记引用计数，持有者和等待者均保留lease，最后离开才回收；互斥锁不逃逸，不保留历史路径，不让不同路径因哈希碰撞共用锁。OS文件锁仍负责跨进程互斥；真正A→B/B→A嵌套仍需调用方遵守逻辑锁顺序，不宣称消除任意死锁。
+- 每库随机数据密钥经Android Keystore包装；应用锁ON采用系统凭据绑定，OFF由用户明确选择。首次创建前缺安全锁屏时引导设置，不静默降级；相机/认证/文件选择器具有显式生命周期。
+- core:sync的VaultLocations/VaultReplacement暂存新目录、保留旧密文、重读验证后原子更新选择。损坏选择使用受限RecoveryPoint，激活前重新比较；不能用可读legacy包装或旧偏好降低未知保护策略。云恢复提交完整基线和账号密文，保留用户选定的同步开关。
+- 本地事务校验、编码和密文写入成功后原子替换，再发布可见状态；读取损坏、写满、失败或取消不改成空库覆盖。令牌ID稳定，显示名称不是身份；分组删除保留凭据，备份往返保留未知扩展容器。
+- 账号密码解包、邮箱会话和保险库解密分离；密码/独立恢复密钥在客户端解包根钥，邮件重置身份不解密旧库，材料全部丢失明确不可恢复。服务器不接收用于解包的原密码或派生根钥；日志和失败信息不输出secret、OTP、完整URI或备份明文。
+- 继续使用现有版本化AEAD/AAD及受限KDF参数，不因职责拆分改密文格式或降级。备份使用独立密码，恢复需校验/预览/去重；应用锁ON导出保留新的系统CryptoObject认证。
 
-令牌具有随机稳定 ID、原始账号标签、可选别名、算法/位数/周期、图标/分组引用。显示名称不是邮箱字段，不通过邮箱前缀推测用户名。显示优先级为别名、有效平台缓存、原始标签。导出保留原始标签。恢复时保留未知扩展容器，以便不安装扩展的客户端往返备份。
+## 同步与只读客户端能力
 
-本地事务先校验整个变更，再编码及加密到新文件，原子替换成功后才改变可见状态/发事件。写满、进程中断、损坏文件不能重建空库覆盖原密文。锁定时取消任务并销毁解锁会话，旧回调不许提交。删除立即从列表消失，10 秒撤销窗口；撤销结束后的 tombstone 进入同步，重启/恢复按持久化状态处理，不能让旧设备复活删除条目。
+SyncRunner只依赖core:sync的传输接口；AccountSyncRemote在HTTP模块适配。加密journal持久化本地变更、CAS基线、未知回执和冲突选择；客户端解密双方后三方合并，不用整库最后写入覆盖。删除保留原10秒撤销窗口，过期形成tombstone，重启和旧设备不能复活已接受删除。
 
-批量令牌展示由`TokenRowProjection`调度到CPU dispatcher，界面线程拥有文档及StateFlow提交权。每个文档的缓存串行访问；锁定、文档替换和读取失败先使展示session失效，再关闭文档。失效不等待整批计算，worker逐条检查并在结束时清缓存，已排队返回的旧结果同样不能提交。不得为异步展示长期复制种子；点击复制仍按当前有效条目和真实时间独立取码。返回界面前须检查所有计数窗口，时钟跨窗或回拨时重新计算。异步加载串行化，展示准备完成后才通知原操作成功；设备和性能证据见[性能验证](android-performance.md)。
+自动同步偏好默认开启，但未登录、未解锁或本地迁移/读取未成功时不运行。关闭取消请求并拒绝过期发布，不能撤销已提交服务器事务；再开启先协调。手动云端操作使用独立加密记录和限定管理hold，未知回执未解决时暂停自动同步。CloudWriteRetry重发原操作而不重新合并；ResetRecovery持久化预览门控，清云后重建必须显式授权，重新登录不复活云副本。清云改变generation/epoch并撤销旧同步授权，旧family/在途旧版本被拒绝；账号注销按用户决定不属首版。
 
-## 加密与账号恢复
+CloudVaultReader是core:account-client中的普通JVM只读参考能力，与含账号解锁/恢复预览的CloudRecoveryClient分工不同：
 
-1. 每个保险库随机 256 位数据密钥，AES-256-GCM 信封，每次写入重新生成 96 位 nonce；版本、用途和身份上下文绑定到 AAD。
-2. 本地数据密钥由 Android Keystore 包装。应用锁开启使用系统支持的安全凭据绑定，离开应用后立即锁定；相机、系统认证和文件选择器的临时生命周期单独建模，不能误锁后丢失未提交操作。应用锁关闭是用户明确选择，由无认证要求的 Keystore 密钥包装，仍保持磁盘加密。切换需原子重包装，失败保留旧状态。
-3. 原型默认应用锁开启。真实设备没有安全锁屏时先允许空主页，首次创建保险库前说明并引导系统设置，或由用户明确关闭应用锁；不悄悄降级认证绑定。
-4. 密码登录和解密分离。[账号密钥协议 v1](account-key-protocol.md) 已明确 Argon2id/HKDF 用途隔离、根钥双包装、独立恢复码和攻击面；核心密钥、真实 HTTP 服务与 Android 登录已接通，API 30 两独立 Android 的连续五阶段同步恢复已通过，见 [双设备说明](android-two-device.md)。高版本先前因 ANR 未通过，应用锁组合/同时在线/在途强杀及真机仍待验。后端不得收到用户用于解包的原始密码/派生根钥，不以普通邮箱密码接口宣称零知识。格式带版本，受资源限额约束，仍需完整流程与独立安全验证。
-5. 邮箱码仅换取账号会话；新设备仍需原密码解包或独立随机恢复密钥。邮件重置认证不解密旧保险库，恢复材料全部丢失必须明确不可恢复。
-6. 文件备份使用独立密码与随机 salt，固定可接受的 KDF 参数白名单，先完整性校验/结构校验后合并。应用锁开启时导出需新的系统 CryptoObject 认证；用户明确关闭应用锁时使用独立备份密码，不额外要求系统认证。本版扩展名改为 `.xallor`；尚无已发布 `.qivault` 格式，不承诺不存在的历史文件兼容。冻结格式后需版本兼容测试。
-7. 日志与测试失败信息不输出真实凭据、secret、OTP、完整 URI、密钥或备份明文。测试仅使用公开向量与随机临时数据；密钥容器禁止默认 data class toString 暴露字节。
+1. 调用方提供SessionReply与匹配scope的AccountVaultKey，拥有并负责关闭根钥；reader不持久化或关闭该根钥。
+2. reader读取head/整库密文snapshot，检查enabled、非confirmation和正revision、snapshot head；客户端解密后再次取head比较，版本未变才在生命周期门禁内发布。
+3. close取消在途HTTP、拒绝未发布结果，失败/取消时未转出的文档就地关闭。已发布CloudVaultSnapshot及copyDocument副本各自独立，不随reader关闭失效，调用方必须分别关闭。
+4. 没有authorize、PUT、clear方法不等于服务器强制只读或单卡权限；现有session和根钥仍是整库边界。隐藏按钮不能缩小授权；浏览器XSS/内存擦除、同源部署、受限capability和单卡加密投影需未来客户端实际验证。
 
-## 同步协议约束
+SyncVersion.epoch/revision限制为JS安全整数 `<= 9007199254740991`；超限需版本化字符串协议，不能静默转换。完整authenticate/unlock/list/observeCode/sync/lock SDK和平台Crypto/Storage/Session/Transport/Clock端口延期，不为未实施客户端造空接口。见[SDK契约](client-sdk-contract.md)与[账号密钥协议](account-key-protocol.md)。
 
-服务器只保存认证资料和密文保险库；同步记录带用户、vault epoch、server revision。写入要求预期 revision（CAS）和幂等键，失败不报已同步。客户端在解锁状态解密两侧并做三方合并；不同条目合并，同条目的不可自动解决修改保留双方供用户选择。不得以整库最后写入覆盖。
+资料扩展只见公开字段与不透明会话代次；宿主在真实manifest锁内比较条目指纹再应用受限补丁。会话HMAC钥不交给适配器，不修改种子、别名或分组；不把它包装成持久化的跨进程逐条修改历史。
 
-离线队列持久化于加密本地状态。同步偏好默认开启，未登录/未解锁不会网络同步；首次开启先合并。关闭即取消上传/下载任务并拒绝过期结果，已提交的服务器事务无法追溯取消，重新开启先拉取协调。手动查看/编辑云副本为明确用户操作，不算自动同步；云端副本写入、删除和清空使用隔离的加密操作记录，仅在管理页暂缓后台调度，离开后按同步开关继续；关闭同步时条目变更不影响本地，开启时参加正常合并，整库清空保留本地并要求明确重建。
+## 测试宿主与交付
 
-清云需再认证并原子递增 epoch，撤销旧同步授权，旧设备/在途旧 epoch 请求被拒绝。客户端数据不连带删除；重新建立云库需要明确的新授权，不因自动重试复活副本。注销与清云区分；用户于2026-11-12确认注销暂不加入第一版，后续另行定义与备份保留政策一致的流程，不能将其列作已实现能力。
+| 层 | 当前契约 |
+|---|---|
+| android_test_harness | 普通模块组合专用debug Device、phase barrier、instrumentation、诊断和receipt；并发CLI保留业务/gate，sync/recovery普通import，不动态加载其他CLI当库 |
+| 受限Device / AccountDevice | 固定serial和包/路径边界；debug通过base64保字节并核设备SHA，PNG另验magic；selector只读限no_backup/active-vault。独立release驱动只访问自身bridge/evidence，不放宽到生产私有文件 |
+| OwnedEmulator / OwnedProcessTree | 根句柄和已观察后代经PID/出生时间确认；root未观察不能认证收尾，emulator要求descendant。tracker失败仍关闭原句柄但不宣称未知后代已清理；不是内核Job/容器隔离 |
+| OwnedHostProcess | 对自有instrumentation/helper句柄有界wait/terminate/kill；不从host句柄退出推断guest或后代已退出，guest切点/文件门有独立观察 |
+| ReverseLease / IsolatedAdb | 私有ADB不重启用户默认服务；reverse用no-rebind和exact pair读回获取，lost reply保留uncertain且不认领peer，删除后验证消失；可单独断业务端口而保留control。ADB无CAS删除，不宣称未知第三方间绝对独占 |
+| BackendFixture | 真实本地CIO/SQLite/SMTP JVM，已观察root可无child；关闭观察树并传递false/remaining/errors。取得空runtime后才删本轮input，拒绝非空目录后不删他人输入；数据库留作本地证据，不混入源码包 |
+| 系统/业务门禁 | ANR/crash、PIN/IME恢复、受限fixture、reverse、进程/ADB收尾进入对应receipt；generic/release环境保留host前后只读观察。未知peer不按名称终止；预期强杀不计成功JUnit |
 
-手动云端操作的未知回执通过独立加密记录和原生重试/放弃入口处理；该记录未解决前暂停自动同步。`CloudWriteRetry` 只为相同现存版本补充新会话授权并重发一次原请求，不执行重建或重新合并。`ResetRecovery` 负责持久化预览门控、核对最新状态、用户明确 recreate 授权和本地确认；服务器接受授权但本地确认丢失时，门控仍保留。Android 控制器只组合这些能力，继续使用同一个账号同步偏好。
+UT保护协议、状态机和所有权；集成层使用真实临时文件、HTTP、SQLite、SMTP；instrumentation操作安装APK。可控切点与实际进程中断分别记账，不冒充自然竞态或断电。静态CI配置、模拟器、本机fixture和发布授权各有边界。
 
-## 测试与交付层次
+## 证据索引与后续范围
 
-UT 保护纯函数、协议边界、状态机不变量；集成测试使用真实临时 SQLite/文件/HTTP 及邮件接收器；Android instrumentation 操作安装的真实 APK。端到端主路径贯通客户端加密、HTTP、数据库重启及第二设备解密恢复，不以只替换 Repository 的 UI 测试冒充 E2E。注入故障/时钟用于边界测试，但必须与真实适配器联调证据分开。
+| 契约 | 可重复入口与证据 |
+|---|---|
+| 16模块依赖/离线与平台边界 | scripts/check-repository.py的EDGES/check_structure与模块build声明；实际运行图另核inventory/制品 |
+| 导航、单飞/代次、材料与取消 | AppRouteTest、AutoSyncCoordinatorTest、AccountSyncCycleTest、SyncHoldTest、ImportCoordinatorTest、BackupRecoveryCoordinatorTest、OwnedWorkTest；[自动同步治理](reviews/2026-11-17-auto-sync-governance.md)、[治理续审](reviews/2026-11-17-governance-followup.md) |
+| reader、短锁借用、活跃路径锁 | account-client的reader回归、core:model/SecretTest、core:vault/PathLockRegistryTest；[SDK契约](client-sdk-contract.md)及[治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md) |
+| 真实并发、上传晚ACK强杀、新PID重放和恢复选择切点 | [资源闭合审查](reviews/2026-11-18-resource-governance-closure.md)、[云恢复24组合](reviews/2026-11-18-cloud-recovery-matrix.md)、[同步进程中断](android-sync-process-death.md)；各自绑定源码/包与有效切点，不再一概列为未验 |
+| release账号/管理及平台边界 | [完整账号矩阵](release-account-full.md)、[管理专项](superpowers/plans/2026-11-16-r8-cloud-management.md)、[验收矩阵](acceptance.md)；早期失败、API35/36系统拒绝和公共GitHub403保留 |
+| 源码/制品/独立目录交付 | [11-18冻结交付](source-handoff-2026-11-18.md)及其外部MANIFEST；绑定原提交，不自动吸收后续文档/lint变更，不将新APK继承旧设备结果 |
 
-每阶段交付代码、可执行命令、报告路径、失败/未验证项。CI 配置落地不等于 CI 实际运行；模拟器不等于生物识别真机；构建成功不等于正式发布。正式签名由用户保管，不提交密钥。默认仅本机绑定服务，不发布商店、不公开部署。
-
-## 版本核对来源（2026-11-01）
-
-- https://developer.android.com/build/releases/agp-8-13-0-release-notes
-- https://docs.gradle.org/8.13/release-notes.html
-- https://kotlinlang.org/docs/releases.html
-- https://www.rfc-editor.org/rfc/rfc6238
-- https://github.com/google/google-authenticator/wiki/Key-Uri-Format
-
+旧候选计数和过程不在本文重复，历史细节由专项与[进度记录](progress.md)保留。已接受的Debug/API30/公开fixture范围不扩大为全部锁组合、高OS、真机/生物识别/物理相机、公网SMTP/TLS、性能、远端CI或正式签名/商店发布。完整跨平台SDK/UI、受限session和单卡投影仍按用户决定延期。

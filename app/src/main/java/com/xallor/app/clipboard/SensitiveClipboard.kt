@@ -1,5 +1,6 @@
 package com.xallor.app.clipboard
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -19,6 +20,8 @@ internal class SensitiveClipboard(context:Context) {
     private val clockEpoch=runCatching {"boot-${Settings.Global.getInt(app.contentResolver,Settings.Global.BOOT_COUNT)}"}.getOrElse {sessionEpoch}
     private val checkExpiry=Runnable {reconcile()}
     private fun storedOwner()=runCatching {preferences.getString("owner",null)}.getOrNull()?.takeIf(ClipboardLifetime::canonicalId)
+    // Attribution publication must reject commit=false. KTX edit(commit=true) returns Unit.
+    @SuppressLint("UseKtx")
     private fun owner():String=ClipboardLifetime.establish(::storedOwner,{owner,proof ->
         preferences.edit().putString("owner",owner).putString("write-generation",proof).commit()
     })

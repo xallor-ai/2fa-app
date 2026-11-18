@@ -473,7 +473,7 @@ class MainActivity : ComponentActivity() {
     Column(Modifier.fillMaxSize()) {
         PageHeader("账号详情", back) { IconButton(onClick = qr) { Icon(Icons.Outlined.QrCode2, "迁移此账号") } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { ServiceBrand(issuer, iconId); Spacer(Modifier.width(14.dp)); Column { Text(token.issuer, fontSize = 20.sp, fontWeight = FontWeight.SemiBold); Text(displayAccount, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { ServiceBrand(issuer, iconId = iconId); Spacer(Modifier.width(14.dp)); Column { Text(token.issuer, fontSize = 20.sp, fontWeight = FontWeight.SemiBold); Text(displayAccount, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             Column { Text("分组", fontSize = 14.sp); Spacer(Modifier.height(8.dp)); Box {
                 Surface(onClick = { menu = true }, shape = RoundedCornerShape(13.dp)) { Row(Modifier.fillMaxWidth().padding(18.dp)) { Text(groups.find { it.id == groupId }?.name ?: "未分组", Modifier.weight(1f)); Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp)) } }
                 DropdownMenu(menu, { menu = false }) { (listOf(null to "未分组") + groups.map { it.id to it.name }).forEach { (id, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { groupId = id; menu = false }) } }

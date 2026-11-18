@@ -42,7 +42,7 @@ import com.xallor.app.brands.ServiceBrand
                     Surface(shape = RoundedCornerShape(16.dp)) {
                         Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            ServiceBrand(row.issuer, row.icon)
+                            ServiceBrand(row.issuer, iconId = row.icon)
                             Column(Modifier.weight(1f)) {
                                 Text(row.issuer.ifBlank { "令牌" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(row.account, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,

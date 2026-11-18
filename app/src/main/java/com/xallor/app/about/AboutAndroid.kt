@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.net.toUri
 import java.io.InputStream
 
 internal class AboutAndroid(private val activity: Activity) {
@@ -21,7 +22,7 @@ internal class AboutAndroid(private val activity: Activity) {
     } catch (_: SecurityException) { false }
 
     fun email(): Boolean = launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", SUPPORT_EMAIL, null)))
-    fun open(destination: ExternalDestination): Boolean = launch(Intent(Intent.ACTION_VIEW, Uri.parse(destination.uri)).apply {
+    fun open(destination: ExternalDestination): Boolean = launch(Intent(Intent.ACTION_VIEW, destination.uri.toUri()).apply {
         destination.packageName?.let { setPackage(it) }
     })
     private fun launch(intent: Intent): Boolean = try {

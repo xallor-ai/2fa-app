@@ -3,7 +3,7 @@ package com.xallor.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.camera.view.CameraController
@@ -64,7 +64,7 @@ import java.util.concurrent.atomic.AtomicBoolean
             else {
                 Text("允许访问相机后即可扫描二维码。")
                 Button({ requestPermission { granted = it } }, Modifier.fillMaxWidth()) { Text("允许相机访问") }
-                TextButton({ context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { Text("应用权限设置") }
+                TextButton({ context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }) { Text("应用权限设置") }
             }
             if (!google) TextButton(manual, Modifier.fillMaxWidth()) { Text("手动输入") }
         }

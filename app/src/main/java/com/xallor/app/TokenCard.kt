@@ -79,7 +79,7 @@ import kotlin.math.roundToInt
 @Composable private fun TokenIdentity(token:TokenRow,edit:()->Unit,modifier:Modifier=Modifier) {
     Row(modifier.heightIn(min=48.dp).clickable(onClickLabel="编辑令牌",role=Role.Button,onClick=edit),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        ServiceBrand(token.issuer,token.iconId)
+        ServiceBrand(token.issuer, iconId = token.iconId)
         Column(Modifier.weight(1f)) {
             Text(token.issuer.ifBlank {"令牌"},fontSize=14.sp,lineHeight=20.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
