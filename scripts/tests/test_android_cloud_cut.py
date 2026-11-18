@@ -14,6 +14,16 @@ from android_cloud_cut import validate_auth,validate_selector_recovery,validate_
 
 
 class CloudCutWitnessTest(unittest.TestCase):
+    def test_rejected_foreign_runtime_is_never_deleted_by_close(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder);fixture=BackendFixture(out,out,Mock(),0)
+            fixture.runtime.mkdir();path=fixture.runtime/'input.json';path.write_bytes(b'pre-existing input')
+            with self.assertRaises(FileExistsError):fixture.ensure_runtime()
+            errors=[];fixture.close(errors)
+            self.assertTrue(path.exists(),'Rejected runtime input belongs to someone else')
+            self.assertEqual(b'pre-existing input',path.read_bytes())
+            self.assertEqual([],errors)
+
     def test_fixture_accepts_runner_created_empty_runtime_but_rejects_nonempty_runtime(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); fixture=BackendFixture(root,root,Mock(),0)
@@ -72,7 +82,7 @@ class CloudCutWitnessTest(unittest.TestCase):
     def test_terminate_error_does_not_skip_owned_escalation_or_credential_input_cleanup(self):
         with tempfile.TemporaryDirectory() as folder:
             out=Path(folder);stopped=Mock();fixture=BackendFixture(out,out,stopped,0)
-            fixture.runtime.mkdir();(fixture.runtime/'input.json').write_text('public test input')
+            fixture.ensure_runtime();(fixture.runtime/'input.json').write_text('public test input')
             fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=None
             fixture.process.terminate.side_effect=OSError('fixture termination refusal')
             errors=[];fixture.close(errors)
@@ -84,7 +94,7 @@ class CloudCutWitnessTest(unittest.TestCase):
     def test_exited_backend_still_closes_owned_tree_and_fails_closed(self):
         with tempfile.TemporaryDirectory() as folder:
             out=Path(folder);fixture=BackendFixture(out,out,Mock(),0)
-            fixture.runtime.mkdir();(fixture.runtime/'input.json').write_text('public test input')
+            fixture.ensure_runtime();(fixture.runtime/'input.json').write_text('public test input')
             fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=1
             fixture.tree=Mock();fixture.tree.close.return_value=dict(stopped=False,descendantObserved=False,remaining=['child'])
             errors=[];fixture.close(errors)
@@ -97,7 +107,7 @@ class CloudCutWitnessTest(unittest.TestCase):
     def test_backend_terminate_error_still_closes_owned_tree(self):
         with tempfile.TemporaryDirectory() as folder:
             out=Path(folder);fixture=BackendFixture(out,out,Mock(),0)
-            fixture.runtime.mkdir();fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=None
+            fixture.ensure_runtime();fixture.stream=io.StringIO();fixture.process=Mock();fixture.process.poll.return_value=None
             fixture.process.terminate.side_effect=OSError('termination refusal')
             fixture.tree=Mock();fixture.tree.close.return_value=dict(stopped=False,descendantObserved=False,remaining=['child'])
             errors=[];fixture.close(errors)

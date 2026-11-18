@@ -13,12 +13,14 @@ class BackendFixture:
         self.root,self.output,self.stop_owned,self.flags=root,output,stop_owned,flags
         self.process=None;self.tree=None;self.stream=None;self.fixture=None;self.receipt=None
         self.runtime=runtime or output/'runtime-test'
+        self.runtime_owned=False
     def ensure_runtime(self):
         if self.runtime.exists():
             if not self.runtime.is_dir() or any(self.runtime.iterdir()):
                 raise FileExistsError(f'Backend runtime is not an owned empty directory: {self.runtime}')
         else:
             self.runtime.mkdir(parents=True)
+        self.runtime_owned=True
     def start(self):
         self.ensure_runtime()
         java=Path(os.environ['JAVA_HOME'])/'bin'/('java.exe' if os.name=='nt' else 'java')
@@ -66,17 +68,18 @@ class BackendFixture:
             try:
                 if self.stream:self.stream.close()
             except Exception as error:cleanup.append('backend log '+type(error).__name__)
-            for path in (self.runtime/'input.json',):
+            for path in ((self.runtime/'input.json',) if self.runtime_owned else ()):
                 try:path.unlink(missing_ok=True)
                 except Exception as error:cleanup.append('backend input '+type(error).__name__)
             if self.receipt is None:
                 self.receipt=dict(stopped=self.process is None,
-                    descendantObserved=False,remaining=[],errors=['Tracker unavailable'] if self.tree is None else [])
+                    descendantObserved=False,remaining=[],errors=['Tracker unavailable'] if self.process is not None else [])
             if (self.receipt.get('stopped') is not True or self.receipt.get('remaining') or self.receipt.get('errors')):
                 cleanup.append('backend tree cleanup incomplete')
             (self.output/'backend-receipt.json').write_text(json.dumps({
                 'passed':bool(self.receipt.get('stopped')) and not cleanup and primary is None,
-                'scope':'Owned backend JVM and observed descendants; runtime input removed; runtime database remains local evidence',
+                'scope':'Owned backend JVM and observed descendants; only acquired runtime input removed; runtime database remains local evidence',
+                'runtimeOwned':self.runtime_owned,'inputRemovalApplicable':self.runtime_owned,
                 'receipt':self.receipt,'cleanupErrors':cleanup,
                 'primaryFailure':type(primary).__name__ if primary else None},indent=2)+'\n',encoding='utf-8')
         if primary is not None: errors.append('backend primary '+type(primary).__name__)
