@@ -5,7 +5,7 @@ the explicitly selected dedicated debug package are reset; no product kill hook.
 """
 import argparse
 import hashlib
-import importlib.util
+import android_test_harness as harness
 import json
 import os
 from pathlib import Path
@@ -20,8 +20,6 @@ from android_sync_crash import receipt_state,validate_cut,validate_before_restar
 from android_backend_fixture import BackendFixture
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('concurrent_harness',ROOT/'scripts/android-concurrent-tests.py')
-harness=importlib.util.module_from_spec(spec);spec.loader.exec_module(harness)
 PACKAGE=harness.PACKAGE
 
 

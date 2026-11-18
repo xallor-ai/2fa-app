@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 spec=importlib.util.spec_from_file_location('concurrent_driver',Path(__file__).resolve().parents[1]/'android-concurrent-tests.py')
@@ -16,6 +16,27 @@ driver=importlib.util.module_from_spec(spec);spec.loader.exec_module(driver)
 
 
 class ConcurrentDriverTest(unittest.TestCase):
+    def test_backend_cleanup_runs_after_failure_before_first_device(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder)/'attempt'
+            backend=Mock();backend.process.pid=123;backend.receipt=None
+            backend.start.return_value={'port':8000,'controlPort':8001,'controlToken':'public'}
+            isolated=Mock();isolated.process=None
+            primary=RuntimeError('controlled AVD discovery failure')
+            argv=['concurrent','--avd-a','xallor_a','--avd-b','xallor_b',
+                  '--reset-test-data','--output',str(out)]
+            with patch.object(sys,'argv',argv),patch.dict(driver.os.environ,{'JAVA_HOME':folder,'ANDROID_HOME':folder}), \
+                 patch.object(driver.shutil,'which',return_value='adb'), \
+                 patch.object(Path,'is_file',return_value=True),patch.object(Path,'read_bytes',return_value=b'public APK'), \
+                 patch.object(driver,'BackendFixture',return_value=backend), \
+                 patch.object(driver,'IsolatedAdb',return_value=Mock(__enter__=Mock(return_value=isolated),__exit__=Mock(return_value=False),process=None)), \
+                 patch.object(driver.urllib.request,'urlopen',side_effect=RuntimeError('controlled gate cleanup error')), \
+                 patch.object(driver,'command',side_effect=primary):
+                with self.assertRaises(RuntimeError) as failure:driver.main()
+            self.assertIs(primary,failure.exception)
+            backend.close.assert_called_once()
+            self.assertFalse(json.loads((out/'receipt.json').read_text())['passed'])
+
     def device(self,root):
         d=driver.Device('adb','emulator','xallor_fixture',5554,1024,root/'a')
         d.phase='online-a';d.process=Mock();d.process.poll.return_value=None

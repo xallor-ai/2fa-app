@@ -6,7 +6,7 @@ fault-injection switch. Host survives the target's intentionally killed runner.
 import argparse
 import base64
 import hashlib
-import importlib.util
+import android_test_harness as harness
 import json
 import os
 from pathlib import Path
@@ -23,8 +23,6 @@ from android_cloud_reset import cloud_state,assert_same_vault
 from android_cloud_cut import validate_auth,validate_selector_recovery,validate_quiet,validate_final
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('recovery_device_harness',ROOT/'scripts/android-concurrent-tests.py')
-harness=importlib.util.module_from_spec(spec);spec.loader.exec_module(harness)
 
 
 def main():
