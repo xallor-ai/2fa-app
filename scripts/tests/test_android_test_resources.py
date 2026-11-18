@@ -15,6 +15,16 @@ from android_test_resources import Device, OwnedEmulator, OwnedHostProcess
 
 
 class DeviceTest(unittest.TestCase):
+    def test_targeted_release_keeps_other_owned_routes_and_can_reacquire(self):
+        device=Device('adb','emulator-5554')
+        device.reverse_owned.update({'tcp:5000':'tcp:6000','tcp:5001':'tcp:6001'})
+        device.text=Mock(side_effect=['serial tcp:5000 tcp:6000\n','',''])
+        device.remove_reverse(5000)
+        self.assertEqual({'tcp:5001':'tcp:6001'},device.reverse_owned)
+        device.text=Mock(side_effect=['','','serial tcp:5000 tcp:6000\n'])
+        device.ensure_reverse(5000,6000)
+        self.assertEqual({'tcp:5000':'tcp:6000','tcp:5001':'tcp:6001'},device.reverse_owned)
+
     def test_reverse_timeout_keeps_uncertain_mapping_unowned_and_never_deletes_peer(self):
         device=Device('adb','emulator-5554')
         device.text=Mock(side_effect=['',subprocess.TimeoutExpired('reverse',1)])

@@ -9,11 +9,24 @@ import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from android_cloud_reset import cloud_state,assert_same_vault,assert_old_session_denied
+from android_cloud_reset import cloud_state,assert_same_vault,assert_old_session_denied,run_cloud_reset
+from unittest.mock import Mock,patch
 
 
 class CloudResetObserverTest(unittest.TestCase):
     scope=dict(accountId='account',vaultId='vault')
+
+    def test_offline_gate_releases_only_the_owned_application_route(self):
+        with tempfile.TemporaryDirectory() as folder:
+            a,b=Mock(),Mock();stop=RuntimeError('controlled stop after offline transition')
+            b.signal.side_effect=stop
+            seed={'journal':{'scope':self.scope,'baseline':{'revision':2}}}
+            with patch('android_cloud_reset.cloud_state',return_value=dict(enabled=True,ciphertextPresent=True,version=seed['journal']['baseline'])):
+                with self.assertRaises(RuntimeError) as failure:
+                    run_cloud_reset(a,b,{'heldHeadPort':5000},Path(folder),Path(folder),seed)
+            self.assertIs(stop,failure.exception)
+            b.scoped.remove_reverse.assert_called_once_with(5000)
+            b.text.assert_not_called()
 
     def fixture(self,p):
         with closing(sqlite3.connect(p)) as db:

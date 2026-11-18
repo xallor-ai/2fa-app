@@ -54,7 +54,7 @@ def run_cloud_reset(a,b,fixture,runtime,out,seed):
         return data
     initial=observe('initial');assert initial['enabled'] and initial['ciphertextPresent']
     assert initial['version']==seed['journal']['baseline']
-    b.text('reverse','--remove',f'tcp:{fixture["heldHeadPort"]}')
+    b.scoped.remove_reverse(fixture['heldHeadPort'])
     b.signal('offline-edit');offline=b.wait('offline');assert offline['syncStatus']=='error'
     a.signal('clear');cleared_ui=a.wait('cleared');cleared=observe('cleared')
     assert cleared['version']['generation']!=initial['version']['generation']
@@ -63,7 +63,7 @@ def run_cloud_reset(a,b,fixture,runtime,out,seed):
     assert not cleared['authorizedFamiliesByGeneration']
     assert cleared_ui['fields']==seed['fields']
     mark=audit('before-b-reconnect')['lastSequence']
-    b.text('reverse',f'tcp:{fixture["heldHeadPort"]}',f'tcp:{fixture["heldHeadPort"]}')
+    b.scoped.ensure_reverse(fixture['heldHeadPort'],fixture['heldHeadPort'])
     b.signal('reconnect');denied_b=b.wait('old-denied');assert denied_b['journal']['resetTarget']==cleared['version']
     assert_old_session_denied(audit('b-old-denied'),mark)
     assert_same_vault(cleared,observe('b-old-denied'))

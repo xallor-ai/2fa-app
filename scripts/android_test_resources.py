@@ -84,8 +84,8 @@ class Device:
     def ensure_reverse(self,device_port,host_port):
         return self.reverse_lease.ensure(device_port,host_port)
 
-    def remove_reverse(self):
-        return self.reverse_lease.close()
+    def remove_reverse(self,device_port=None):
+        return self.reverse_lease.close(device_port)
 
 
 class OwnedEmulator:

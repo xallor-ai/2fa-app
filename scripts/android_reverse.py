@@ -31,9 +31,13 @@ class ReverseLease:
         self.owned[source] = target
         del self.uncertain[source]
 
-    def close(self):
+    def close(self, device_port=None):
+        if device_port is not None and (type(device_port) is not int or not 1 <= device_port <= 65535):
+            raise ValueError('Invalid reverse port')
+        source_filter = None if device_port is None else f'tcp:{device_port}'
         errors = []
         for source in list(self.uncertain):
+            if source_filter is not None and source != source_filter:continue
             try:
                 if self.rows(source):
                     raise RuntimeError('Uncertain reverse mapping remains')
@@ -41,6 +45,7 @@ class ReverseLease:
             except Exception as error:
                 errors.append(type(error).__name__)
         for source, target in list(self.owned.items()):
+            if source_filter is not None and source != source_filter:continue
             try:
                 rows = self.rows(source)
                 if rows:
