@@ -24,6 +24,8 @@ be4334b迁移账号测试夹具到内部files并加入二进制/hash传输与资
 
 account-ui-04以03b2fe8修复候选通过，替代旧account-ui-02结果验证BackendFixture接线；旧account-ui-03启动前WinError183保留。
 
+profile-lock-03进入业务后因公共 GitHub 请求403导致 barrier 超时，资源清理通过；按外部服务条件保留失败，不计为产品或工具生命周期通过。
+
 - 16b8672已实施typed导航；33dc541的纯策略抽取是历史阶段，3f34b5b实现完整IO/任务生命周期拆分后的验收状态见上。
 - aa0d826/0c730c7修复reader关闭和发布门禁并修正测试发现签名，822f1cf补齐wire安全整数后继，68247fe改活跃路径lease锁。独立窗口强制重跑vault/account-client/protocol共67项，0失败/错误/跳过。
 - 896de5b抽出Import/Backup材料协调器和launchOwned启动前取消清理。主线程App debug/release各92项UT通过，Debug及androidTest构建成功；4核心模块现存XML164项全通过，部分任务复用up-to-date，不能称164项本轮全新执行。JVM发现门禁316注解方法无非法签名，仅代表形状检查。
