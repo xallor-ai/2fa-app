@@ -11,6 +11,7 @@ import subprocess
 import time
 from android_credentials import TestCredentialLease
 from android_delete_boundary import verify_held,verify_result
+from android_test_resources import OwnedHostProcess
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE='com.xallor.app.debug'
@@ -51,15 +52,7 @@ def main():
         events=text('logcat','-d','-b','events');(out/name).write_text(events,encoding='utf-8')
         assert not re.search(r'\bam_(anr|crash)\s*:',events),'Android crash/ANR invalidates acceptance'
     def stop(process,label,errors):
-        if process is None:return
-        for action in [None,'terminate','kill']:
-            if process.poll() is not None:return
-            try:
-                if action:getattr(process,action)()
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:continue
-            except Exception as e:errors.append(label+': '+type(e).__name__)
-        if process.poll() is None:errors.append(label+' still running')
+        OwnedHostProcess(process,label).close(errors,timeout=10)
     worker=None;helper=None;held=None;streams=[];ready=None
     lease=TestCredentialLease(text,'123456');started=time.monotonic()
     result=dict(passed=False,case=args.case,tests=0,scope='Real UI deletion, actual journal file-lock or bounded Main ordering, real encrypted journal read, actual locking and new-process PIN reload. Controlled timing is not a naturally observed race or process kill during commit.')

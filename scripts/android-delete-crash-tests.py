@@ -12,6 +12,7 @@ import time
 import uuid
 from android_credentials import TestCredentialLease
 from android_delete_cut import cut_command,file_map,verify_witness,verify_cut,publish_challenge
+from android_test_resources import OwnedHostProcess
 
 ROOT=Path(__file__).resolve().parents[1];PACKAGE='com.xallor.app.debug'
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
@@ -65,15 +66,7 @@ def main():
             result[name]=dict(bytes=int(size),sha256=digest)
         return file_map(result)
     def stop(process,errors):
-        if process is None:return
-        for action in [None,'terminate','kill']:
-            if process.poll() is not None:return
-            try:
-                if action:getattr(process,action)()
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:continue
-            except Exception as e:errors.append(type(e).__name__)
-        if process.poll() is None:errors.append('Owned instrumentation host still live')
+        OwnedHostProcess(process,'instrumentation').close(errors,timeout=10)
     worker=None;streams=[];prefix='delete-cut-'+args.cut+'-'
     lease=TestCredentialLease(text,'123456');started=time.monotonic()
     summary=dict(passed=False,cut=args.cut,completedResumeTests=0,expectedInterruptedTests=0,

@@ -136,3 +136,30 @@ class OwnedEmulator:
             self.receipt=dict(stopped=False,descendantObserved=False,remaining=[],errors=errors,
                               originalHandleStopped=self.process.poll() is not None,scope='Tracker failed; descendants unknown')
         return self.receipt
+
+
+class OwnedHostProcess:
+    """Bounded owner for an instrumentation/helper Popen handle.
+
+    It never infers descendant cleanup from a launcher poll. The receipt records
+    the explicit host handle and is false when the handle cannot be stopped.
+    """
+    def __init__(self, process=None, label='host'):
+        self.process=process;self.label=label;self.receipt=None
+    def close(self,errors=None,timeout=15):
+        if errors is None: errors=[]
+        if self.receipt is not None:return self.receipt
+        primary=[]
+        for action in (None,'terminate','kill'):
+            if self.process is None or self.process.poll() is not None:break
+            try:
+                if action:getattr(self.process,action)()
+                self.process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:continue
+            except Exception as error:primary.append(type(error).__name__)
+        stopped=self.process is None or self.process.poll() is not None
+        if not stopped: primary.append('still running')
+        errors.extend(f'{self.label}: {value}' for value in primary)
+        self.receipt=dict(label=self.label,stopped=stopped,descendantObserved=False,remaining=[],
+                          errors=primary,scope='Owned host process handle only; descendants are not inferred')
+        return self.receipt

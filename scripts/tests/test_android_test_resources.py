@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from android_test_resources import Device, OwnedEmulator
+from android_test_resources import Device, OwnedEmulator, OwnedHostProcess
 
 
 class DeviceTest(unittest.TestCase):
@@ -83,3 +83,16 @@ class OwnedEmulatorTest(unittest.TestCase):
         tree.close.assert_called_once()
         self.assertFalse(report['stopped'])
         self.assertEqual([123],report['remaining'])
+
+class OwnedHostProcessTest(unittest.TestCase):
+    def test_launcher_exit_is_not_descendant_cleanup(self):
+        process=Mock();process.poll.return_value=0
+        report=OwnedHostProcess(process,'instrumentation').close()
+        self.assertTrue(report['stopped']);self.assertFalse(report['descendantObserved'])
+
+    def test_timeout_escalates_and_preserves_failed_receipt(self):
+        process=Mock();process.poll.return_value=None
+        process.wait.side_effect=[subprocess.TimeoutExpired('owned',1)]*3
+        errors=[];report=OwnedHostProcess(process,'file-gate').close(errors,timeout=0)
+        self.assertTrue(process.terminate.called);self.assertTrue(process.kill.called)
+        self.assertFalse(report['stopped']);self.assertTrue(errors)
