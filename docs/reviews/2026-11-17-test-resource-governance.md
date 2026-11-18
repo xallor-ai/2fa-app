@@ -13,6 +13,7 @@
 - 独立窗口随后用 e5f8b6d 候选在 `xallor_ui_api30` + `xallor_manual_api30` 顺序冷启动运行 seed/recover/delete/verify/password 五阶段，5/5通过、0失败、总534.47s；真实CIO/SQLite/SMTP、每phase systemHealth、OwnedEmulator receipt、reverseRemoved、backend/ADB清理均通过。范围仅顺序冷启动，不代表同时在线并发、在途强杀、真机、公网TLS或release。
 - `android-sync-crash-tests.py` 已改用 `BackendFixture` 的进程树/receipt生命周期，保留真实响应暂停、force-stop、重启重放业务断点；独立窗口修复runtime ownership后运行 `sync-crash-02` passed、144.62s，真实晚ACK重放/当前同步状态/OwnedEmulator/BackendFixture/ADB cleanup通过。首次WinError183 pretest仍保留。
 - `android-account-http-tests.py` 与 `android-profile-lock-tests.py` 的 reverse 创建/删除已改用共享 ScopedDevice ownership；本轮py_compile与离线27项工具测试通过，真实profile/account HTTP路径需按新候选重新验收。
+- account HTTP runner 以空runtime ownership修复后，独立account-ui-04通过4项/62.0s（外层150.47s），真实注册/密码/邮箱/恢复/持久化/冷进程与两项生命周期边界通过；BackendFixture receipt、OwnedEmulator、reverse、host/ADB清理均通过。旧account-ui-03 WinError183仍保留。
 - 并发离线/重连阶段的 reverse remove/re-add 也已改用共享 ScopedDevice；当前受治理 account/profile/concurrent/two-device/sync-crash/recovery 路径均通过共享 ownership，剩余直接 `reverse --list` 仅用于只读验证。
 - 并发 runner 的 BackendFixture 也已统一接入，删除其重复的 JVM 启动/停止代码；离线20项工具测试和py_compile通过，真实并发回归需按新候选重新绑定。
 - `android-account-http-tests.py` 也已统一使用 BackendFixture，删除重复的 JVM harness 启停流程；本轮 py_compile 与离线工具测试通过，真实 account/profile HTTP 路径需用新候选重新验收。
