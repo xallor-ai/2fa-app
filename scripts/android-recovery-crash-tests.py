@@ -18,6 +18,7 @@ from android_adb import IsolatedAdb
 from android_credentials import TestCredentialLease
 from android_recovery_cut import *
 from android_backend_fixture import BackendFixture
+from android_test_resources import OwnedHostProcess
 from android_cloud_reset import cloud_state,assert_same_vault
 from android_cloud_cut import validate_auth,validate_selector_recovery,validate_quiet,validate_final
 
@@ -228,7 +229,7 @@ def main():
                     device.receipt['businessPassed']=business
                     try:device.close()
                     except BaseException as error:cleanup.append('device '+type(error).__name__)
-                if helper is not None:harness.stop_owned(helper,'file-gate adb',cleanup,[])
+                if helper is not None:OwnedHostProcess(helper,'file-gate adb').close(cleanup,timeout=15)
                 if backend:backend.close(cleanup)
     except BaseException as error:failure=type(error).__name__+': '+str(error);raise
     finally:

@@ -17,6 +17,7 @@
 - 并发离线/重连阶段的 reverse remove/re-add 也已改用共享 ScopedDevice；当前受治理 account/profile/concurrent/two-device/sync-crash/recovery 路径均通过共享 ownership，剩余直接 `reverse --list` 仅用于只读验证。
 - 并发 runner 的 BackendFixture 也已统一接入，删除其重复的 JVM 启动/停止代码；离线20项工具测试和py_compile通过，真实并发回归需按新候选重新绑定。
 - delete crash/inflight runner 的宿主 instrumentation/helper 停止也已统一为 `OwnedHostProcess`，保留 force-stop 作为业务故障注入；离线 delete/资源测试与py_compile通过。
+- profile-lock 与 recovery-crash 的 file-gate helper 也已统一为 `OwnedHostProcess`；本轮离线工具测试扩展到30项并通过，真实 profile/recovery 需按新候选复验。
 - `android-account-http-tests.py` 也已统一使用 BackendFixture，删除重复的 JVM harness 启停流程；本轮 py_compile 与离线工具测试通过，真实 account/profile HTTP 路径需用新候选重新验收。
 - `android-recovery-crash-tests.py` 现通过共享 Device 的 reverse ownership 和 `read_private` 显式只读 `no_backup/active-vault` 路径，所有写入仍限 `files/`；独立API30 backup source before/after两轮 passed（129.66s/139.36s），真实FileChannel gate、force-stop、冷进程、新Keystore/SAF、测试PIN与清理均通过；cloud before与after-03也限定通过，after-01/02失败保留，完整cloud矩阵/高OS/真机仍未验收。
 - 同一独立窗口完成 cloud recovery/password、sync disabled、before cut 一轮，passed 186.26s；真实 BackendFixture、云密文保护、quiet window 34.933s、FileChannel gate、force-stop/冷进程、OwnedEmulator、PIN/ADB/backend cleanup 全部通过。cloud after 两次按同一冻结参数执行均失败：第一次在after-activation barrier前 instrumentation结束（223.84s，pins=3），第二次断言失败（151.33s）；两次receipt passed=false但清理全部通过，原始目录 `independent-cloud-recovery-after-01/02` 保留，不放宽断言或覆盖失败。

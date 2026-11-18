@@ -12,22 +12,10 @@ import time
 from android_credentials import TestCredentialLease
 from android_backend_fixture import BackendFixture
 from android_profile_lock import verify_profile_lock,remove_profile_fixture
-from android_test_resources import Device
+from android_test_resources import Device, OwnedHostProcess
 
 ROOT=Path(__file__).resolve().parents[1];PACKAGE='com.xallor.app.debug'
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
-
-
-def stop_owned(process,label,errors,escalations,timeout=10):
-    if process is None:return
-    for action in [None,'terminate','kill']:
-        if process.poll() is not None:return
-        try:
-            if action:escalations.append(label+': '+action);getattr(process,action)()
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:continue
-        except Exception as e:errors.append(label+': '+type(e).__name__)
-    if process.poll() is None:errors.append(label+' still running')
 
 
 def main():
@@ -123,7 +111,7 @@ def main():
         if input_attempted:
             try:remove_profile_fixture(run,text);input_removed=True
             except Exception as e:errors.append('fixture input cleanup: '+type(e).__name__)
-        stop_owned(helper,'file gate',errors,escalations)
+        OwnedHostProcess(helper,'file gate').close(errors,timeout=10)
         if helper_ready is not None:
             try:
                 if run('shell','run-as',PACKAGE,'kill','-0',str(helper_ready['pid']),check=False).returncode==0:errors.append('file gate device PID still live')
