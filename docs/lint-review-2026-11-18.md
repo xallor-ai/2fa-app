@@ -1,14 +1,18 @@
-# Lint逐项评审（2026-11-18）
+# Lint逐项评审与当前处置（2026-11-19）
 
-后续维护已改为实际升级剩余14项，以下保留前轮决策及原报告，不再代表当前处置。新版本、平台行为和实际验收见[依赖与目标平台升级](dependency-target-upgrade-2026-11-18.md)。
+## 当前结论
 
-本轮处理源码建议并核实版本/SDK提示，不全局关闭lint、不建立隐藏全部警告的baseline。下表对原Debug/Release各18条相同提示逐项记账，保留原报告；版本推荐值仅是该冻结lint报告的观测，不表示这些版本已经经过本项目兼容性验证。
+前轮18条记录和下方处置表是历史基线，不代表当前处置。随后已实际升级剩余14条提示：Compose BOM、Activity、Lifecycle、CameraX、ZXing、UIAutomator、JUnit6和target SDK37，并修复了Compose测试工厂弃用及Android17 Espresso输入注入兼容性。当前Debug/Release lint均为0错误、0警告；严格锁、校验摘要、许可、R8清单和API30/API37定向回归见[依赖与目标平台升级](dependency-target-upgrade-2026-11-18.md)。
+
+本文件保留旧报告用于追溯，不能再把“保留target36”“接受固定版本”或“lint仍有14条”当作当前事实。
+
+本轮处理源码建议并核实版本/SDK提示，不全局关闭lint、不建立隐藏全部警告的baseline。下表对原Debug/Release各18条相同提示逐项记账，保留原报告；版本推荐值是当时冻结lint报告的观测。
 
 ## 处置表
 
 | 序号 | 原规则及位置 | 处置 | 理由与复验边界 |
 |---|---|---|---|
-| 1 | `OldTargetApi` `app/build.gradle.kts:13` | 保留target36，评审完成 | 当前target36符合现行Play提交门槛；target37会引入新的系统行为，需Android17兼容验收。compileSdk37不等于target37已验证。触发升级：发布政策提高门槛或完成目标37迁移验收。 |
+| 1 | `OldTargetApi`（前轮原始值） `app/build.gradle.kts:13` | 历史记录：当时为target36 | 该行保留前轮判断；当前target37及Android17策略已由后续维护验证，见本文顶部和升级记录。 |
 | 2 | `GradleDependency` `app/build.gradle.kts:54` | 接受固定依赖基线，提示保留 | 运行与instrumentation使用相同BOM；升级同时改变多个间接依赖，必须同步锁、许可与UI/IME/字号回归。触发：具体修复需求或Compose整体升级。 原报告：A newer version of androidx.compose:compose-bom than 2025.10.01 is available: 2026.09.00 |
 | 3 | `GradleDependency` `app/build.gradle.kts:55` | 接受固定依赖基线，提示保留 | 保持已验证认证/相机/SAF结果生命周期与当前AGP/Kotlin组合。触发：Activity具体修复需求或Android兼容升级。 原报告：A newer version of androidx.activity:activity-compose than 1.11.0 is available: 1.13.0 |
 | 4 | `GradleDependency` `app/build.gradle.kts:56` | 接受固定依赖基线，提示保留 | Lifecycle三组件保持同版本，关系到锁定、取消与前后台语义；现有系统认证/冷进程基线已验证。触发：具体修复需求或同族组件统一升级。 原报告：A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.9.4 is available: 2.11.0 |
@@ -27,11 +31,11 @@
 | 17 | `UseKtx` `app/src/main/java/com/xallor/app/ImportScreens.kt:67` | 源码修复 | 此处Uri.parse改String.toUri，复用已锁定的core-ktx；不改URI、Intent动作或异常处理。 |
 | 18 | `UseKtx` `app/src/main/java/com/xallor/app/clipboard/SensitiveClipboard.kt:23` | 局部有依据例外 | ClipboardLifetime.establish必须观察commit()的Boolean，KTX edit(commit=true)返回Unit。仅owner函数SuppressLint(UseKtx)并说明原因；保留失败commit即拒绝发布的现有UT，不隐藏其他UseKtx。 |
 
-## 本轮边界
+## 历史本轮边界（已由后续维护 supersede）
 
-13条版本提示和1条target提示是本次固定基线的明确接受决定，不宣称已升级或已消除；它们继续出现在lint中。依赖升级必须同步版本锁、SHA验证、第三方清单、实际运行图与对应行为回归。若出现具体漏洞或可复现缺陷，此接受决定失效，不能用“已固定版本”回避修复。本轮没有执行完整安全漏洞审计。
+13条版本提示和1条target提示是前轮固定基线的明确接受决定；后续维护已按本文件顶部的当前结论完成升级。历史决定不覆盖当前结果，也不构成漏洞审计。
 
-四条源码建议中的三个已改写；剩余commit结果检查为局部语义例外。原归档ed8685f及原18警告报告不改写，维护后源码与该冻结归档分别记账。实际验证：严格依赖的App双变体各104项单测通过（0失败/错误/跳过），lint各0错误/14条版本或target提示；Debug与R8 Release构建成功（12m36s，137任务中37执行、100 up-to-date）。本轮是工作树增量构建，不称新的独立解压构建或设备验收。原始日志为 `evidence/local/lint-maintenance-2026-11-18-build.log`；复制XML及机器摘要位于 `evidence/local/lint-maintenance-2026-11-18/`。独立只读审查与17项政策UT见 `evidence/local/lint-review-2026-11-18/`。
+四条源码建议中的三个已改写；剩余commit结果检查为局部语义例外。原归档ed8685f及原18警告报告不改写，维护后源码与该冻结归档分别记账。下方构建数字属于历史维护阶段：当时lint各0错误/14条版本或target提示；后续升级记录已证明当前Debug/Release为0错误0警告。原始日志和独立审查目录仍保留供追溯。
 
 ## 核实来源
 

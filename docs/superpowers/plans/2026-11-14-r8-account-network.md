@@ -1,5 +1,7 @@
 # R8 Account Network Implementation Plan
 
+> 历史计划（2026-11-14）：该计划中的targetSdk36和API30假设不代表当前构建。当前target37与分阶段设备结果见[依赖与目标平台升级](../../dependency-target-upgrade-2026-11-18.md)；未完成的公网、真机和发布边界仍按当前验收矩阵执行。
+
 > **For agentic workers:** Use superpowers:executing-plans task by task. Only the already-authorized independent review chat may review in parallel; no concurrent Gradle/AVD. Steps use checkbox syntax for tracking.
 
 **Goal:** Verify configured R8 account, encrypted sync and cancellation through ordinary UI against a real production JVM and local SMTP, preserving default product TLS policy.

@@ -2,6 +2,10 @@
 
 当前代码治理结论见[11-18闭合审查](reviews/2026-11-18-resource-governance-closure.md)，源码归档与独立解压构建见[11-18交付入口](source-handoff-2026-11-18.md)。下文按日期保留历史验收记录；其中“当前”“尚未通过”仅指当时冻结候选，后续接受结果不覆盖原始失败，也不得把旧包当作当前源码重新运行。
 
+## 最新维护收口（2026-11-19）
+
+当前维护候选的依赖/target37升级、严格构建、API30/API37定向回归、R8独立UID、应用锁、备份和自动同步结果见[升级记录](dependency-target-upgrade-2026-11-18.md)。本节以下内容全部是历史候选记录；若与升级记录冲突，以升级记录和各阶段APK哈希绑定的原始回执为准。真机、生物识别、物理相机、TalkBack、公网SMTP、远端CI和正式发布仍未验收。
+
 **2026-11-16完整R8扩展矩阵：** full-03同9e5/ff0、新f89d驱动，12业务native（基础1/恢复3/产品TLS4/取消4）及4环境控制全部通过，业务320.237秒、exit0/cleanup=[]。独立JVM41508→3868/旧新会话与密文读回、marker host hold、两证书负例HTTP0/同安装valid重试、B数据/不同seedOTP先于release、Home真实PIN及冷状态与全部收尾均实测。26次启动Status:ok，没有使用timeout观察分支；旧7a0失败不重写，原根因仍未证明。App取消gate无marker、switch/logout socket已取消，不当已解码迟到回调覆盖。258工程257pass/1权限skip，独立只读复核无阻断发现，远端CI未跑。见[完整扩展矩阵](release-account-full.md)。
 
 **2026-11-16 App晚回复专项：** 新7a0驱动/原9e和ff0，基础＋Back/切B/syncOFF退出/Home应用锁ON共5业务native和4环境控制限定通过。A真实keys或snapshot在生产已返回后hold，native动作先于release；B数据及不同seed OTP在release前核对、冷B-only，退出保留本地alias/OTP和syncOFF，Home错/取消/冷系统PIN门禁及合法重试均观察。A/B云cipher/version不变、0PUT，全清理/SDK通过，工程247中246pass/1权限skip。Switch/Logout旧socket拒绝写出不等于App接受/解码旧body；已排队回调及更多锁/OS仍待验。完整扩展回归冷启动timeout失败不被专项覆盖，CI只static，见[取消专项](release-account-cancel.md)。
@@ -126,7 +130,7 @@
 
 ## 最低支持版本回归补充（2026-11-02）
 
-API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，补充 IMP-01/02、VAULT-01、UI-02/03、BACKUP-01/02 和 CRYPTO-01 的单机证据；仅覆盖 [设备套件定义](android-testing.md) 中明确列出的行为。独立手动套件 2 项包含真正的新进程参数复核。应用锁均关闭，无后端/双设备/官方物理扫码验收。系统健康与清理通过，截图已查看，完整视觉矩阵仍未完成。详见 [原始证据与失败记录](../evidence/android-api30-2026-11-02/README.md)。
+API 30 AOSP 的本地 15 项设备测试与强制停止后的恢复已通过，补充 IMP-01/02、VAULT-01、UI-02/03、BACKUP-01/02 和 CRYPTO-01 的单机证据；仅覆盖 [设备套件定义](android-testing.md) 中明确列出的行为。独立手动套件 2 项包含真正的新进程参数复核。应用锁均关闭，无后端/双设备/官方物理扫码验收。系统健康与清理通过，截图已查看，完整视觉矩阵仍未完成。详见 `../evidence/android-api30-2026-11-02/README.md`（外部历史证据目录）。
 
 **本地回归诊断补充（2026-11-11）：** 原独立17项15通过/2失败保留；冻结同包对照确认有窗口宿主剪贴板重写extras，历史系统权限窗口onCreate为24.093秒。产品标记/权限逻辑未改；测试环境控制可恢复，窗口诊断落盘前去内容，54项工程测试通过。最终默认API30/应用锁关闭/173def…产品与eff51b…测试为17业务+1真实诊断隐私及force-stop冷启动通过（233.75秒，总337.55秒），系统健康和资源清理通过。另有前一测试包两核有窗口隔离18项与冷启动通过。新增URI输入夹具准备失败保留，只增加可见可编辑聚焦的前置等待，没有放宽原撤销期限。不是全部设备、真实接收应用、进程在途终止、锁组合或环境稳定性验收，见[完整诊断边界](local-regression-diagnosis.md)。
 

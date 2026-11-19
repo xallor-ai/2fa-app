@@ -30,4 +30,4 @@ python scripts/android-account-http-tests.py --serial emulator-5554 --cloud-reco
 
 执行结果以本阶段证据和验收矩阵为准；仅实现测试或构建成功不能视为设备通过。2026-11-11新增[双Android清云与旧会话专项](android-cloud-reset.md)已验证清空保留本地、两端旧会话真实代次拒绝、重新登录不隐式恢复及明确确认后的冲突合并；范围为API30/应用锁关闭。进程终止恢复、系统锁组合、公开 TLS 与物理设备仍需独立验收。
 
-2026-11-02 本阶段两条设备流程和自动同步/冲突回归已通过，范围、测试包差异及原始失败记录见 [恢复阶段证据](../evidence/android-cloud-recovery-2026-11-02/README.md)。
+2026-11-02 本阶段两条设备流程和自动同步/冲突回归已通过，范围、测试包差异及原始失败记录见 `../evidence/android-cloud-recovery-2026-11-02/README.md`（外部历史证据目录）。

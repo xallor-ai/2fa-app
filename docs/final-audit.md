@@ -1,6 +1,6 @@
-# Xallor 工程目标审计（2026-11-18更新）
+# Xallor 工程目标审计（2026-11-19更新）
 
-现有代码、SDK、测试资源的治理计划已完成，相关冻结候选与独立证据见下表。该结论不等于完整产品发布验收。当前源码交付与解压构建结果统一由[11-18交付入口](source-handoff-2026-11-18.md)及其外部 MANIFEST.json 记录；真机、公网和正式发布等边界仍保留。
+现有代码、SDK、测试资源的治理计划已完成，相关冻结候选与独立证据见下表。该结论不等于完整产品发布验收。2026-11-19维护候选的依赖/target37、实际API30/API37验证和源码归档统一由[升级记录](dependency-target-upgrade-2026-11-18.md)、[当前状态](current-state.md)和 `deliverables/2026-11-19-dependency-upgrade/MANIFEST.json` 记录；11-18交付入口及下方内容保留历史范围。真机、公网和正式发布等边界仍保留。
 
 历史自动同步冻结候选3f34b5b：任务生命周期/单轮IO已拆分，共用会话与互斥边界保持；App双变体各104UT、Debug/test构建、工程263过/1权限skip及静态检查通过。独立API30 auto-sync/account-ui/architecture/lock-sync共12项已通过，范围限定Debug/API30/fixture；[专项](reviews/2026-11-17-auto-sync-governance.md)记录证据和边界。下表设备结果仍属于各自注明的历史候选。
 

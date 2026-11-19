@@ -1,5 +1,9 @@
 # Android 发布构建与设备验证
 
+## 当前维护候选（2026-11-19）
+
+当前构建声明为 minSdk30、compileSdk37、targetSdk37。依赖/测试框架升级、发布清单网络配置、API37平台策略、API30/API37定向设备结果和失败保留边界统一见[依赖与目标平台升级](dependency-target-upgrade-2026-11-18.md)。下方历史段落保留原候选范围，不自动继承到当前APK；本轮仍未完成正式签名、商店发布、真机/生物识别、远端CI和公网SMTP验收。
+
 R8备份最新补充：8a5237…未改产品/228ebf…独立驱动在API30 SwiftShader完成真实SAF/系统PIN/导出文件独立解密/删除冷缺失/恢复冷OTP及完整字段；host配置发生GL native crash，仍P2待解。不以软件通过替代host/真机，详见[备份专项](release-backup-validation.md)。
 
 2026-11-12应用锁补充：原8a5237…产品未重建/未改，新3d2a8d…独立UID驱动在API30真实PIN/错误/取消/两次强停（三PID）/取消关闭保护后持久认证门禁通过；原OFF剪贴板迁移及冷启动同包回归通过。范围与失败/RL1修正见[应用锁专项](release-lock-validation.md)。不将其扩大为完整release网络/恢复、正式签名或高版本通过。

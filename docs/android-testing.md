@@ -81,7 +81,7 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite local -
 
 `--suite manual` 包含表单和独立进程参数复核 2 项。2026-11-02 的 `manual-attempt9` 在 API 30 通过，包含 force-stop 冷启动和非 root/无 ANR/crash 门禁；应用锁关闭，不代表本地 15 项、系统认证、后端或双设备全链路。CI 增加 `android-min-api` 任务；配置解析通过，远端尚未执行。
 
-同日 `local-attempt6` 独立通过本地 15 项及 force-stop 冷启动恢复，使用 SwiftShader、2048 MiB、4 核；实际 guest 内存 2028176 KiB。全程非 root，最终系统健康与自有模拟器/ADB 退出检查通过。七张实际截图已查看；高级参数页截图有数字键盘和滚动截断，不代表完整 UI 矩阵通过。两个通过套件使用相同应用 APK、不同测试 APK，精确哈希、失败尝试与边界见 [API 30 证据](../evidence/android-api30-2026-11-02/README.md)。启动观察策略另有 3 项 Python UT，单次查询超时不会重建进程或延长总期限。
+同日 `local-attempt6` 独立通过本地 15 项及 force-stop 冷启动恢复，使用 SwiftShader、2048 MiB、4 核；实际 guest 内存 2028176 KiB。全程非 root，最终系统健康与自有模拟器/ADB 退出检查通过。七张实际截图已查看；高级参数页截图有数字键盘和滚动截断，不代表完整 UI 矩阵通过。两个通过套件使用相同应用 APK、不同测试 APK，精确哈希、失败尝试与边界见 `../evidence/android-api30-2026-11-02/README.md`（外部历史证据目录）。启动观察策略另有 3 项 Python UT，单次查询超时不会重建进程或延长总期限。
 
 后续 [取码周期修复](token-copy.md) 在 `evidence/token-copy-2026-11-02/fixed-local-final/` 再次通过 15 项本地回归及冷启动。原有本地 UI 用例增加实际验证码剪贴板、暂停渲染但保留真实时间的旧回调跨周期、删除后旧回调拒绝和撤销检查；数量仍是 15，不把内部断言另算设备测试。`--suite copy` 可独立执行这一用例与冷启动，`--app-apk` 可指定历史 debug APK；新报告 `token-copy.json` 同样做两端哈希校验。历史 APK 的受控边界失败、初次修复版的撤销定位失败和最终成功均保留。
 
@@ -100,7 +100,7 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite local -
 
 `--suite qr-expiry` 运行 3 项：2 项实际 provider/PNG/元数据/只读及异常 URI，1 项不同 UID 授权后读取、未授权拒绝、真实 SIGKILL/重开、原始期限后仍有授权但拒绝读取、再次启动清理。驱动已经运行时才通过签名保护的 debug 夹具准备公开图片并获取权限，不在两个 instrumentation 生命周期之间传递预先授予的权限。夹具只能终止自身进程，不能修改时钟、期限或保险库；驱动必须观察 PID 变化。生产 provider 非导出，release 合并清单排除所有夹具。
 
-2026-11-02 `evidence/qr-expiry-2026-11-02/attempt5` **3/3 通过**，flow 48.72 秒，冷启动专用 AVD 总耗时 125.39 秒，非 root/无 ANR/crash/自有进程清理通过。App JVM 27 项通过、lint 0 错误/15 警告；随后仅夹具/接收测试重建，具体哈希和检查范围见 [专项证据](../evidence/qr-expiry-2026-11-02/README.md)。此前权限缺失、扩大导出导致未授权读取、kill 未改变 PID 的失败全部保留。此套件不能替代实际 UI 剪贴板流程、全部接收应用或真机验收，同一最终 app/test APK 的 `local-final` 本地 15/15 和 force-stop 冷启动恢复通过，instrumentation 250.592 秒、flow 270.2 秒、专用 AVD 总 371.0 秒；非 root/系统健康/自有进程清理通过，7 张公开截图与 token-copy.json 两端哈希验证。首页与恢复预览已查看，不算完整 UI 矩阵通过。
+2026-11-02 `evidence/qr-expiry-2026-11-02/attempt5` **3/3 通过**，flow 48.72 秒，冷启动专用 AVD 总耗时 125.39 秒，非 root/无 ANR/crash/自有进程清理通过。App JVM 27 项通过、lint 0 错误/15 警告；随后仅夹具/接收测试重建，具体哈希和检查范围见 `../evidence/qr-expiry-2026-11-02/README.md`（外部历史证据目录）。此前权限缺失、扩大导出导致未授权读取、kill 未改变 PID 的失败全部保留。此套件不能替代实际 UI 剪贴板流程、全部接收应用或真机验收，同一最终 app/test APK 的 `local-final` 本地 15/15 和 force-stop 冷启动恢复通过，instrumentation 250.592 秒、flow 270.2 秒、专用 AVD 总 371.0 秒；非 root/系统健康/自有进程清理通过，7 张公开截图与 token-copy.json 两端哈希验证。首页与恢复预览已查看，不算完整 UI 矩阵通过。
 
 
 ## 敏感输入的真实 IME 边界
@@ -109,7 +109,7 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite local -
 
 2026-11-03 旧 22868 APK 在手动种子上缺少禁止学习标志，并向实际 IME 暴露全部 16 个公开测试字符，按预期失败。修复版 d5573f13d8cf72fb2e864460fd61a66d5e2a771e93e9b526dcc20b216370bd48 在 API 30 专项 4/4 通过（instrumentation 53.271 秒、flow 72.59 秒、AVD 总 162.72 秒），含 14 次实际采样、密码显隐及正常输入/退格。30 项 App JVM 通过，lint 0 错误/15 警告。
 
-同一 app/test APK 的本地 15/15 与 force-stop 冷启动恢复通过（instrumentation 256.489 秒、flow 273.66 秒、AVD 总 418.97 秒）。两轮非 root/系统健康/自有进程清理通过。API 35 专项整体未通过：当前日志有系统短信应用 ANR，页面用例丢失 Compose 层级；历史 DropBox 条目不混作当前故障。其部分断言不算高版本通过。详情及精确 APK、失败记录见 [敏感输入证据](../evidence/sensitive-input-2026-11-03/README.md)。
+同一 app/test APK 的本地 15/15 与 force-stop 冷启动恢复通过（instrumentation 256.489 秒、flow 273.66 秒、AVD 总 418.97 秒）。两轮非 root/系统健康/自有进程清理通过。API 35 专项整体未通过：当前日志有系统短信应用 ANR，页面用例丢失 Compose 层级；历史 DropBox 条目不混作当前故障。其部分断言不算高版本通过。详情及精确 APK、失败记录见 `../evidence/sensitive-input-2026-11-03/README.md`（外部历史证据目录）。
 
 `--suite account-ui` 在统一专用 AVD 管理器中运行既有真实 CIO/SQLite/SMTP 账号用例。此模式的输入和结果改用应用内部 `files/`、非 root `run-as`、base64 和设备/宿主 SHA-256；Android 11 上外部 Android/data 目录的访问失败已保留。其他账号/同步模式仍使用原传输路径，不能据此宣称它们已经迁移或在 API 30 全部通过。
 
@@ -127,7 +127,7 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite cloud-u
 
 两条命令串行运行并使用新的空输出目录。`brand` 要求实际资源/原生编辑 2 项和 force-stop 后不同进程恢复 1 项全部通过；收集 13 × 2 主题图集、首页/详情及 3 份 JSON。`cloud-ui` 要求已经生成服务端 `deviceHarnessClasspath`，运行真实 Compose → CIO/SQLite 的云副本编辑/删除/清空/重新认证/明确恢复用例，新增图标选择远端重新加载断言。其夹具及报告与 account-ui 一样使用内部 files、非 root run-as、base64 和两端 SHA256；其他账号模式仍按各自脚本执行，不泛称已迁移。
 
-2026-11-03 `attempt2` 图标 3/3（主要 instrumentation 17.571 秒，含冷进程 flow 35.14 秒，AVD 总 97.0 秒）及 `cloud-attempt1` 云副本 1/1（36.65 秒，flow 52.11 秒，AVD 总 125.28 秒）通过。两轮应用 APK 为 `6e95885d387454863cb3b082113ffa10f7b46fbd75ac264f104cb723a7ee1f9d`，测试 APK 为 `35dfb3f98017feb0cb8d16f0f4c660b84b32dcaf8e54683167cdfa6e00cd13ce`；非 root、系统健康、自有进程清理通过。图标资源图集不等于完整明暗 UI、TalkBack 或性能验收；云端流程只有一台 Android，应用锁关闭。后续本地回归与测试包修订单独记录，见 [专项证据](../evidence/native-brands-2026-11-03/README.md)。
+2026-11-03 `attempt2` 图标 3/3（主要 instrumentation 17.571 秒，含冷进程 flow 35.14 秒，AVD 总 97.0 秒）及 `cloud-attempt1` 云副本 1/1（36.65 秒，flow 52.11 秒，AVD 总 125.28 秒）通过。两轮应用 APK 为 `6e95885d387454863cb3b082113ffa10f7b46fbd75ac264f104cb723a7ee1f9d`，测试 APK 为 `35dfb3f98017feb0cb8d16f0f4c660b84b32dcaf8e54683167cdfa6e00cd13ce`；非 root、系统健康、自有进程清理通过。图标资源图集不等于完整明暗 UI、TalkBack 或性能验收；云端流程只有一台 Android，应用锁关闭。后续本地回归与测试包修订单独记录，见 `../evidence/native-brands-2026-11-03/README.md`（外部历史证据目录）。
 
 随后本地回归依次 12/15、14/15、14/15，均未验收。详情用例改为滚动后确认按钮可见；高级参数增加单击前/后状态及有界等待，不重试点击。最新测试包 `1c4e07a26b1c65315be1be221431d7f1e623d093d213df59b4febd6b267b1ae8` 的独立 `manual-transition` 2/2 与 force-stop 新进程通过（表单 34.047 秒、重开 3.725 秒、flow 61.3 秒、AVD 136.3 秒）；`local-transition` 仍在分组编辑的保存按钮可见性断言失败（instrumentation 232.317 秒、AVD 305.62 秒），未运行冷启动阶段。三轮失败均保留，系统健康/非 root/自有进程清理通过不代表业务通过。下一步应补实际窗口/语义/截图诊断，不能仅重复测试或删断言。
 
@@ -145,7 +145,7 @@ python scripts/android_emulator_tests.py --avd xallor_api30_aosp --suite cloud-u
 
 2026-11-03，真实 CIO/SQLite/SMTP 后端保持同一进程，A/B 独立 AVD 与 Keystore 交替冷启动，连续五阶段 5/5 通过，总 452.02 秒。实际 UI 完成 A 上传、B 邮箱认证但不可解密/错误密码拒绝/恢复钥解密与编辑回传、A 接收编辑并删除、B 接收删除，以及清空 B 后密码恢复。两端身份及密钥封装隔离、重开保持/新库改变、原令牌 ID 和参数、删除不复活均验证。
 
-应用 APK 6e95885d387454863cb3b082113ffa10f7b46fbd75ac264f104cb723a7ee1f9d；测试 APK 239055607824c8a57b0c15aa5243325a60098f721261de38d8b652ad96bfa4e9。五阶段 UID 2000、当前系统健康、reverse/自有进程清理通过，11 份设备产物摘要匹配，六张截图已查看。详见 [双设备运行方式](android-two-device.md) 和 [实际证据及失败记录](../evidence/two-android-api30-2026-11-03/README.md)。
+应用 APK 6e95885d387454863cb3b082113ffa10f7b46fbd75ac264f104cb723a7ee1f9d；测试 APK 239055607824c8a57b0c15aa5243325a60098f721261de38d8b652ad96bfa4e9。五阶段 UID 2000、当前系统健康、reverse/自有进程清理通过，11 份设备产物摘要匹配，六张截图已查看。详见 [双设备运行方式](android-two-device.md) 和 `../evidence/two-android-api30-2026-11-03/README.md`（外部历史证据目录）。
 
 前轮分别有保存按钮不可见、受保护弹框截图和最后阶段输入传输失败，均保留。测试补实际 IME/视口准备、导航到达检查、弹框创建前的公开夹具截图范围、内部文件传输/错误回执。15 次独立合成字节传输通过，但未复现第三轮错误，不宣称唯一根因已修复。应用锁关闭；该结果不覆盖同时在线、在途强杀、系统锁组合、双设备备份文件、高版本/真机或外部邮件/TLS。CI 配置 API 30/35 必需矩阵，未远端执行。
 

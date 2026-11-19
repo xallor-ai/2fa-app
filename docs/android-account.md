@@ -32,9 +32,9 @@ python scripts/android-account-http-tests.py --serial emulator-5554 --ui --reset
 
 独立生命周期边界测试延迟一个网络响应以及损坏专用测试账号文件，检查取消、输入清理与禁止覆盖。这两项不是注册业务 E2E 的替代；成功状态以原始 instrumentation 日志为准。
 
-## 尚未完成的范围
+## 当前外部与未覆盖范围
 
-- [自动同步](android-auto-sync.md)已接入账号、Keystore 与真实后端，并提供实际同步状态。[原生冲突选择](android-conflicts.md)和[云端副本管理](android-cloud-copies.md)已接通。[双 Android 恢复](android-two-device.md)测试流程已实现，但执行出现系统/应用启动 ANR，尚未验收通过。
+- [自动同步](android-auto-sync.md)已接入账号、Keystore 与真实后端，并在本轮API37实际验证上传、关闭同步和远端编辑刷新。[原生冲突选择](android-conflicts.md)、[云端副本管理](android-cloud-copies.md)和[双 Android 恢复](android-two-device.md)已实现；完整双设备/云恢复矩阵仍按验收矩阵分阶段记录，不能由单机结果替代。
 - 本轮账号 UI 流程使用应用锁关闭状态；真实系统 PIN 的现有套件只证明它覆盖的本地流程，不能替代已登录账号的全部锁定/解锁组合测试。
 - 解锁页已增加“无法解锁？”说明密码、恢复密钥、旧设备及独立备份的恢复边界；材料全失不能恢复现有令牌。最终设备流程未到达该弹框，渲染与完整流程仍待验。尚需验证真实邮件送达、公开 HTTPS 部署、真机生物识别，以及取消时服务器已提交后的全部重试/恢复组合。
 - CI 已配置入口；本地运行不证明远端 CI 执行成功。

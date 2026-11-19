@@ -1,5 +1,7 @@
 # 2026-11-03 内测交付
 
+> 历史交付说明：当前维护源码、依赖、target37和设备验证见[2026-11-19升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/`。本文件中的APK、lint警告和验证结果只属于2026-11-03候选。
+
 本轮按用户收尾要求结束当前选择记录恢复修复及直接验证，其余长期验收项保留在[后续TODO](closeout-todo.md)。这不是正式发布或原长期目标全部完成的声明。
 
 固定交付目录为项目根目录下`deliverables/2026-11-03-internal/`：

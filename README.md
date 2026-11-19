@@ -2,13 +2,13 @@
 
 Android 16 前台认证修复与新 R8 设备回归见[专项记录](docs/android-api36-entry-auth.md)。各候选结果单独记账，代码治理已闭合，完整发布验收保留独立边界。
 
-现有实现治理已完成（2026-11-18）；[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录独立验证，[ed8685f冻结源码交付](docs/source-handoff-2026-11-18.md)记录归档及解压构建入口。新Web/macOS/鸿蒙/小程序按用户决定延后。[当前状态](docs/current-state.md)与[治理计划](docs/superpowers/plans/2026-11-17-client-architecture-refactor.md)区分已实施、延期和外部待验收项；历史包不会随当前源码自动更新。
+现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/鸿蒙/小程序按用户决定延后；历史交付包不会随当前源码自动更新。
 
-Android 优先的独立验证器项目。原生应用、本地加密保险库和真实账号/加密同步后端已实现主体功能，本轮提供有边界的内测候选。完整设备、性能和发布验收保留为TODO。历史debug与R8 release均有构建记录；独立UID的release本地操作及冷进程恢复属于其原候选，不继承到当前APK。当前版本用于公开测试密钥验证，不应当作已经验收的正式保险库。
+Android 优先的独立验证器项目。原生应用、本地加密保险库和真实账号/加密同步后端已实现主体功能，本轮提供有边界的内测候选。真机、生物识别、物理相机、TalkBack、公网SMTP、远端CI和正式发布仍是外部验收项；它们不会被模拟器结果替代。当前R8与debug结果均按APK/driver哈希分别记账，不应当作正式发布包或已完成全平台交付。
 
 ## 工程实施入口
 
-11-18后续维护：[lint逐项评审](docs/lint-review-2026-11-18.md)与[当前架构总览](docs/architecture.md)反映维护后的源码；原交付包继续冻结，不自动更新。
+11-19维护收口：[升级记录](docs/dependency-target-upgrade-2026-11-18.md)、[lint历史与当前处置](docs/lint-review-2026-11-18.md)和[当前架构总览](docs/architecture.md)反映维护后的源码；原交付包继续冻结，不自动更新。
 
 - [工程架构](docs/architecture.md)
 - [当前状态与下一里程碑](docs/current-state.md)：区分实现、历史验证及未完成验收。
@@ -21,7 +21,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [R8同包证书与真实响应控制](docs/release-account-tls.md)：实际产品wrong-SAN/未知issuer拒绝、同安装正常重试；精确标记的生产响应暂停/原字节释放为host集成，App取消/晚身份另验。
 - [R8晚回复取消与身份隔离](docs/release-account-cancel.md)：Back、切入B账号、同步OFF退出及应用锁Home/真实PIN的限定专项；保留同新驱动完整回归的系统冷启动超时失败，不以专项通过覆盖。
 - [完整验收矩阵](docs/acceptance.md)：包含未实现与外部待验证项。
-- [本地回归诊断](docs/local-regression-diagnosis.md)：冻结包剪贴板对照、权限窗口时序、脱敏诊断及当前17项业务/冷启动的明确范围。
+- [本地回归诊断](docs/local-regression-diagnosis.md)：历史冻结包的剪贴板对照与权限窗口诊断；当前API37本地结果以升级记录和对应证据目录为准。
 - [上传在途强杀](docs/android-sync-process-death.md)：真实提交后、回执前结束Android进程，新进程重发和实际持久化验证。
 - [恢复切换强杀](docs/android-recovery-process-death.md)：应用锁开启、真实独立备份恢复前后两个切换边界及标准路径回归。
 - [损坏选择修复强杀](docs/android-selector-recovery-cut.md)：旧库可解密时仍拒绝回退，实际修复前/后中断与完整字节保留。
@@ -65,7 +65,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [核心格式与输入限额](docs/formats.md)
 - [实施记录](docs/progress.md)
 
-当前模块：`core/model`、`core/otp`、`core/import`、`core/crypto`、`core/vault`、`core/backup`、`core/account`、`core/account-client`、`core/sync`、`protocol`、`server`（Kotlin/JVM）和 `app`（原生 Compose）。已有可安装 debug APK，涵盖本地添加、取码、编辑、加密存储、相机扫码/多码迁入预览以及系统文件选择器加密备份/恢复。原生账号 UI 已接真实后端，并验证注册/登录/恢复解锁、加密会话及换进程恢复；同步合并核心、Android 自动同步、原生冲突处理和云端副本管理已接通，API 30 两独立 Android 的密码/恢复密钥换机、修改及删除收敛五阶段已通过（交替冷启动、应用锁关闭）。API30同时在线编辑/删除冲突及清云旧会话限定矩阵另有设备证据；高版本/真机与应用锁组合仍待验。HTML 原型继续作为视觉参考。官方 Google 导出真机扫码仍待验证，详见[验收矩阵](docs/acceptance.md)。
+当前模块：`core/model`、`core/otp`、`core/import`、`core/crypto`、`core/vault`、`core/backup`、`core/account`、`core/account-client`、`core/sync`、`protocol`、`server`（Kotlin/JVM）和 `app`（原生 Compose）。原生账号、自动同步、冲突处理和云端副本均已接通；本轮API30/API37的本地、同步、布局、系统锁、恢复强杀和R8受保护流程按哈希分别验证。高版本之外的真机/生物识别/物理相机、官方Google导出和正式发布仍待外部验收。HTML原型继续作为视觉参考，详见[验收矩阵](docs/acceptance.md)。
 
 使用 JDK 17 和 Python 3.11+ 执行（根 `check` 包含编译测试签名检查，防止JUnit静默漏执行；可用 `-PpythonExecutable=绝对路径` 指定Python）：
 
