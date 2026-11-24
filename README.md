@@ -1,6 +1,6 @@
 # Xallor
 
-Android 16 前台认证修复与新 R8 设备回归见[专项记录](docs/android-api36-entry-auth.md)。各候选结果单独记账，代码治理已闭合，完整发布验收保留独立边界。
+Android 实现、当前 CI 状态与待验收范围见[当前状态](docs/current-state.md)。
 
 现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/鸿蒙/小程序按用户决定延后；历史交付包不会随当前源码自动更新。
 
@@ -15,7 +15,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [独立源码与R8复验](docs/independent-source-build.md)：新目录实际重编译、361项核心/两种App单测、长路径修复及当前release本地设备边界。
 - [依赖版本与文件完整性](docs/dependency-integrity.md)：双变体严格锁、SHA256/POM校验、既有运行依赖复核及真实拒绝探针。
 - [源码交付与独立目录构建](docs/source-handoff.md)：带逐文件哈希的源码包及复现边界。
-- [发布构建与验证](docs/release-validation.md)：R8、实际 APK 门禁、临时测试签名和独立 UID 设备驱动；[当前证据](evidence/release-build-2026-11-03/README.md)区分构建、功能与性能范围。
+- [发布构建与验证](docs/release-validation.md)：R8、实际 APK 门禁、临时测试签名和独立 UID 设备驱动；当前证据（本机存档：`evidence/release-build-2026-11-03/README.md`）区分构建、功能与性能范围。
 - [配置 R8 账号验证入口](docs/release-account-cli.md)：真实生产分发/SMTP、默认 TLS 信任环境、独立 UID UI 驱动及自有资源收尾；基础注册切片与可选恢复矩阵，本机实跑与远端 CI 分开记账。
 - [R8独立云解密与空安装恢复](docs/release-account-recovery.md)：生产JVM重启、旧/新独立会话核实际密文，以及密码/邮箱加密码或恢复密钥三种真实UI恢复；仅API30/AppLock OFF/defaultSync ON的限定矩阵。
 - [R8同包证书与真实响应控制](docs/release-account-tls.md)：实际产品wrong-SAN/未知issuer拒绝、同安装正常重试；精确标记的生产响应暂停/原字节释放为host集成，App取消/晚身份另验。
@@ -27,7 +27,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [损坏选择修复强杀](docs/android-selector-recovery-cut.md)：旧库可解密时仍拒绝回退，实际修复前/后中断与完整字节保留。
 - [缺失选择修复强杀](docs/android-missing-selector-cut.md)：已有代际却丢失记录时拒绝猜测回退，三种状态六项中断矩阵与标准回归。
 - [云账号恢复强杀](docs/android-cloud-recovery-cut.md)：令牌/账号/完整基线的切换、同步偏好及真实请求入口静默验证。
-- [Android 设备测试](docs/android-testing.md)：本地/系统认证/真实后端用例与执行边界；[API 30 回归证据](evidence/android-api30-2026-11-02/README.md)记录 15 项本地测试及独立的 2 项高级参数恢复测试。
+- [Android 设备测试](docs/android-testing.md)：本地/系统认证/真实后端用例与执行边界；API 30 回归证据（本机存档：`evidence/android-api30-2026-11-02/README.md`）记录 15 项本地测试及独立的 2 项高级参数恢复测试。
 - [应用锁与系统认证](docs/android-authentication.md)：实现边界、PIN 设备用例与独立测试脚本。
 - [已登录账号的应用锁与同步](docs/android-lock-sync.md)：真实PIN、暂缓实际后端响应、锁定后零同步/密文不变及解锁自动合并的设备验收。
 - [设备密钥失效恢复](docs/android-key-recovery.md)：独立备份入口、新Keystore包装和原子目录切换；当前debug通过API30无锁屏/恢复专项及恢复后真实账号登录、合并、云端编辑和冷进程继续上传。完整本地回归属于前一候选；仅使用云端材料直接恢复失效库、release等另行验收。
@@ -40,7 +40,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [删除暂存与提交后的强杀](docs/android-delete-commit-cut.md)：新对象/临时索引、即时见证、实际结束进程、Activity前指纹及正常写入/GC。
 - [取码与复制周期边界](docs/token-copy.md)：按点击时刻重新计算、拒绝已删除条目和真实剪贴板验证。
 - [文本剪贴板寿命](docs/text-clipboard-lifetime.md)：保留原截止、前台补清理、跨进程边界、QR发布线程及平台限制。
-- [关于应用、联系与社区](docs/about-app.md)：真实版本、邮箱复制/邮件路由、商店和社区配置、公开社区二维码保存；[设备证据](evidence/about-app-2026-11-02/README.md)逐次记录验收范围。
+- [关于应用、联系与社区](docs/about-app.md)：真实版本、邮箱复制/邮件路由、商店和社区配置、公开社区二维码保存；设备证据（本机存档：`evidence/about-app-2026-11-02/README.md`）逐次记录验收范围。
 - [隐私与许可页面](docs/legal-pages.md)：描述当前数据行为，离线查看实际运行依赖许可；[第三方清单](third-party/README.md)包含原始声明、构建门禁和对应源码。
 - [账号密钥协议](docs/account-key-protocol.md)：密码认证与解密用途隔离、独立恢复钥、跨实现测试向量。
 - [账号后端与运维](docs/server-account.md)：真实 HTTP/SQLite/SMTP、登录会话、密钥包原子更新、分发包与备份恢复命令。
@@ -65,7 +65,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 - [核心格式与输入限额](docs/formats.md)
 - [实施记录](docs/progress.md)
 
-当前模块：`core/model`、`core/otp`、`core/import`、`core/crypto`、`core/vault`、`core/backup`、`core/account`、`core/account-client`、`core/sync`、`protocol`、`server`（Kotlin/JVM）和 `app`（原生 Compose）。原生账号、自动同步、冲突处理和云端副本均已接通；本轮API30/API37的本地、同步、布局、系统锁、恢复强杀和R8受保护流程按哈希分别验证。高版本之外的真机/生物识别/物理相机、官方Google导出和正式发布仍待外部验收。HTML原型继续作为视觉参考，详见[验收矩阵](docs/acceptance.md)。
+16 个模块的职责和直接依赖见[工程架构](docs/architecture.md)。原生账号、自动同步、冲突处理和云端副本均已接通；本轮API30/API37的本地、同步、布局、系统锁、恢复强杀和R8受保护流程按哈希分别验证。高版本之外的真机/生物识别/物理相机、官方Google导出和正式发布仍待外部验收。HTML原型继续作为视觉参考，详见[验收矩阵](docs/acceptance.md)。
 
 使用 JDK 17 和 Python 3.11+ 执行（根 `check` 包含编译测试签名检查，防止JUnit静默漏执行；可用 `-PpythonExecutable=绝对路径` 指定Python）：
 

@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check tracked Markdown file links
+        run: python3 scripts/check-doc-links.py
+      - name: Test workflow prerequisites and trigger policy
+        run: python3 -m unittest discover -s scripts/tests -p 'test_workflow*.py' -v
       - name: Validate every workflow with checksum-pinned actionlint
         run: python3 scripts/check-workflows.py --output evidence/local/workflow-lint
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

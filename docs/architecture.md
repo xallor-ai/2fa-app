@@ -44,7 +44,7 @@
 
 | 组件 | 当前责任与所有权 |
 |---|---|
-| `MainActivity` / `AppRoute` | Activity拥有平台launcher与页面效果；AppRoute只表达有限导航状态、未知key回Home及返回规则，不持有密钥/Activity/认证。锁定使临时UI失效；账号内部表单步骤仍由账号控制器管理 |
+| `MainActivity` / `AppRoute` | Activity拥有平台launcher与页面效果；AppRoute 枚举用于内部跳转和穷尽页面分派，只表达有限导航状态、未知key回Home及返回规则，不持有密钥/Activity/认证。锁定使临时UI失效；账号内部表单步骤仍由账号控制器管理 |
 | `VaultViewModel` | 拥有解锁会话、本地文档/设备密钥、UI状态和认证接线；replaceVault负责选择提交与新会话激活，不把主钥和平台效果下放给材料协调器 |
 | `AccountController` | 前台账号操作、账号状态/本机加密记录、网络取消、Worker生命周期、共享operations Mutex、origin绑定、刷新及落盘；不再自行实现后台job/退避循环，只发布当前generation结果 |
 | `AutoSyncCoordinator` | owner dispatcher上的job/running/wake/退避/epoch；lazy job先登记再start，旧finally不能清理新job。eligible/capture是同步快照，不重入；不持有账号、根钥、文件或HTTP客户端 |

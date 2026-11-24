@@ -1,6 +1,16 @@
 # 当前工程状态
 
-## 当前治理检查点（2026-11-19）
+## 工程治理（2026-11-24）
+
+基线为 GitHub 默认分支的 `f7e8479`。[Verify](https://github.com/xallor-ai/2fa-app/actions/runs/44472971197) 展开了 45 个作业，共执行 0 个步骤；[Workflow lint](https://github.com/xallor-ai/2fa-app/actions/runs/44472971283) 也未启动运行器。GitHub 给出的原因是账户付款或支出限额。需要组织管理员恢复 Actions 额度，再验远端结果；本地通过不能替代它。
+
+本次维护处理 SQLite 连接初始化失败的释放、Android 内部路由的类型检查，以及 CI 测试依赖与触发策略。PR 和普通分支 push 运行核心模块、双配置 Android 编译/单测/lint；默认分支 push、标签和手动 Verify 另运行设备矩阵。公开 GitHub 资料测试仍需单独手动开启。源码模块职责见[架构](architecture.md)，多端实现与单卡授权仍按[SDK 契约](client-sdk-contract.md)延期。
+
+本轮使用原锁重新运行 lint，Debug/Release 各 8 条版本提示（Compose BOM 两处、Lifecycle 三处、CameraX 三处）。11-19 的零警告仅属于当时的报告。BOM 2026.11.01 将 UI 升至 1.13.0，其 AAR 要求 compile SDK 37.1；当前是 37.0。三组升级留作独立的依赖、许可和设备兼容验证，不屏蔽提示。
+
+本地复验：14 个 JVM 模块合计 393 项、App Debug/Release 各 105 项通过；Gradle 使用了构建缓存，服务端新增 6 项连接测试实际执行。Python 355 项中 354 项通过、1 项跳过。R8 构建、APK 清单检查、三个工作流的 actionlint、仓内文档链接检查通过。API 30 专用模拟器以独立 UID 操作临时测试签名的 R8 包，核对 OTP、URI/PNG 剪贴板和冷启动，系统健康与清理通过。API 37 本次在 APK 安装前因 SystemUI 启动 ANR 被拒绝，保留原始结果；此前 API 37 的通过记录只属于原候选。
+
+## 上一冻结候选（2026-11-19）
 
 维护升级（2026-11-19）：原先保留的14条依赖/target提示已实际升级，Debug/Release lint均0错误0警告；源码语义例外仍仅限必须观察commit结果的剪贴板函数。JUnit6统一、两套依赖锁/校验/许可、target37网络配置及APK准入已更新，详细变更和新包验证范围见[升级记录](dependency-target-upgrade-2026-11-18.md)。API30离线本地、API37完整本地/平台策略/自动同步、原期限系统锁及恢复强杀已有分阶段通过；R8在API37的独立UID本地、应用锁、受保护备份及API30旧凭据界面分支已通过；不能继承旧包全部历史矩阵或称正式发布完成。本次源码归档属于维护增量，不冒称新的独立解压重建。架构总览按当前16模块、后台协调与密钥/测试资源所有权维护。旧ed8685f及e6196fc归档不改写。
 

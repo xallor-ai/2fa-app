@@ -1,6 +1,8 @@
 # Lint逐项评审与当前处置（2026-11-19）
 
-## 当前结论
+11-24 对原依赖锁的重新检测结果见[当前工程状态](current-state.md)。
+
+## 11-19 冻结结论
 
 前轮18条记录和下方处置表是历史基线，不代表当前处置。随后已实际升级剩余14条提示：Compose BOM、Activity、Lifecycle、CameraX、ZXing、UIAutomator、JUnit6和target SDK37，并修复了Compose测试工厂弃用及Android17 Espresso输入注入兼容性。当前Debug/Release lint均为0错误、0警告；严格锁、校验摘要、许可、R8清单和API30/API37定向回归见[依赖与目标平台升级](dependency-target-upgrade-2026-11-18.md)。
 
@@ -31,7 +33,7 @@
 | 17 | `UseKtx` `app/src/main/java/com/xallor/app/ImportScreens.kt:67` | 源码修复 | 此处Uri.parse改String.toUri，复用已锁定的core-ktx；不改URI、Intent动作或异常处理。 |
 | 18 | `UseKtx` `app/src/main/java/com/xallor/app/clipboard/SensitiveClipboard.kt:23` | 局部有依据例外 | ClipboardLifetime.establish必须观察commit()的Boolean，KTX edit(commit=true)返回Unit。仅owner函数SuppressLint(UseKtx)并说明原因；保留失败commit即拒绝发布的现有UT，不隐藏其他UseKtx。 |
 
-## 历史本轮边界（已由后续维护 supersede）
+## 11-18 原始评审范围
 
 13条版本提示和1条target提示是前轮固定基线的明确接受决定；后续维护已按本文件顶部的当前结论完成升级。历史决定不覆盖当前结果，也不构成漏洞审计。
 

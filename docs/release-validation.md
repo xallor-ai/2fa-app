@@ -43,7 +43,7 @@ Windows 的 aapt2 路径以 `.exe` 结尾。低内存宿主使用 `--max-workers
 ```text
 ./gradlew --stop
 python scripts/prepare-release-test.py --output evidence/local/release-signing
-python scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/release-device
+python scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite release --show-ime-with-hardware-keyboard --app-apk evidence/local/release-signing/app-release-local-test.apk --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/release-device
 ```
 
 使用预先创建的专用 `xallor_` AVD。签名脚本只处理独立副本，生成短期测试证书并删除临时私钥，逐条核对原始 APK 的所有 ZIP 内容未改变，再验证签名。它不获取任何正式签名材料。

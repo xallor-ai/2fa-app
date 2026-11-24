@@ -35,6 +35,6 @@ python scripts/android-account-http-tests.py --serial emulator-5554
 
 设备结果不是 Compose 登录页面、加密持久会话、锁定时网络取消 UI、同步或双设备 E2E。执行状态与 APK 哈希以 `evidence/`、`docs/progress.md` 为准。
 
-原生 UI、安全会话/根钥持久化、任务代次、串行刷新、注册恢复码保存及邮箱登录后解密分流现已接入，见 [原生账号与加密会话](android-account.md)。新增 `--ui --reset-test-data` 设备入口覆盖实际 UI 和换进程恢复；普通网络测试的历史证据范围不变。云同步状态机与账号锁定组合矩阵仍待完成。
+原生 UI、安全会话/根钥持久化、任务代次、串行刷新、注册恢复码保存及邮箱登录后解密分流现已接入，见 [原生账号与加密会话](android-account.md)。新增 `--ui --reset-test-data` 设备入口覆盖实际 UI 和换进程恢复；普通网络测试的历史证据范围不变。同步状态机已接入；已验证的锁定与取消组合见[同步与应用锁](android-lock-sync.md)。
 
 `AccountSyncRemote` 现将正式网络方法接到 `SyncRunner`，逐次通过宿主提供的 access 回调获得凭据，并允许宿主执行器管理当前可取消 call。它不持有根钥或刷新会话；完整责任、错误分类和 `--runner` 设备入口见 [同步执行器](sync-runner.md)。

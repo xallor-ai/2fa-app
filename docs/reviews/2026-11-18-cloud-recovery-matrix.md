@@ -9,30 +9,30 @@
 
 | 恢复方式 | 同步 | 切点 | selector | 执行窗口 | 秒 | 原始 receipt |
 |---|---|---|---|---|---:|---|
-| password | 关闭 | before | legacy | 独立 | 188.12 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-legacy-before/receipt.json) |
-| password | 关闭 | before | damaged | 独立 | 230.58 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-damaged-before/receipt.json) |
-| password | 关闭 | before | missing | 独立 | 173.19 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-missing-before/receipt.json) |
-| password | 关闭 | after | legacy | 独立 | 250.36 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-legacy-after/receipt.json) |
-| password | 关闭 | after | damaged | 独立 | 159.83 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-damaged-after/receipt.json) |
-| password | 关闭 | after | missing | 独立 | 155.74 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-missing-after/receipt.json) |
-| password | 开启 | before | legacy | 主窗口（已独立复核） | 324.81 | [通过](../../evidence/local/governance-cloud-before-legacy-password-on-retry-2026-11-18/receipt.json) |
-| password | 开启 | before | damaged | 主窗口（已独立复核） | 339.64 | [通过](../../evidence/local/governance-cloud-before-damaged-password-on-retry-2026-11-18/receipt.json) |
-| password | 开启 | before | missing | 主窗口（已独立复核） | 319.61 | [通过](../../evidence/local/governance-cloud-before-missing-password-on-retry-2026-11-18/receipt.json) |
-| password | 开启 | after | legacy | 主窗口（已独立复核） | 111.17 | [通过](../../evidence/local/governance-cloud-after-legacy-password-on-2026-11-18/receipt.json) |
-| password | 开启 | after | damaged | 主窗口（已独立复核） | 99.5 | [通过](../../evidence/local/governance-cloud-after-damaged-password-on-2026-11-18/receipt.json) |
-| password | 开启 | after | missing | 主窗口（已独立复核） | 111.92 | [通过](../../evidence/local/governance-cloud-after-missing-password-on-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | before | legacy | 主窗口（已独立复核） | 145.17 | [通过](../../evidence/local/governance-cloud-before-legacy-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | before | damaged | 主窗口（已独立复核） | 133.7 | [通过](../../evidence/local/governance-cloud-before-damaged-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | before | missing | 主窗口（已独立复核） | 158.0 | [通过](../../evidence/local/governance-cloud-before-missing-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | after | legacy | 主窗口（已独立复核） | 139.5 | [通过](../../evidence/local/governance-cloud-after-legacy-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | after | damaged | 主窗口（已独立复核） | 153.7 | [通过](../../evidence/local/governance-cloud-after-damaged-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 关闭 | after | missing | 主窗口（已独立复核） | 141.64 | [通过](../../evidence/local/governance-cloud-after-missing-email-off-2026-11-18/receipt.json) |
-| email-recovery-key | 开启 | before | legacy | 独立 | 174.08 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-legacy-before/receipt.json) |
-| email-recovery-key | 开启 | before | damaged | 独立 | 184.5 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-damaged-before/receipt.json) |
-| email-recovery-key | 开启 | before | missing | 独立 | 197.83 | [通过](../../evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-missing-before/receipt.json) |
-| email-recovery-key | 开启 | after | legacy | 主窗口（已独立复核） | 112.11 | [通过](../../evidence/local/governance-cloud-after-legacy-email-on-2026-11-18/receipt.json) |
-| email-recovery-key | 开启 | after | damaged | 主窗口（已独立复核） | 156.03 | [通过](../../evidence/local/governance-cloud-after-damaged-email-on-2026-11-18/receipt.json) |
-| email-recovery-key | 开启 | after | missing | 主窗口（已独立复核） | 167.75 | [通过](../../evidence/local/governance-cloud-after-missing-email-on-2026-11-18/receipt.json) |
+| password | 关闭 | before | legacy | 独立 | 188.12 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-legacy-before/receipt.json`） |
+| password | 关闭 | before | damaged | 独立 | 230.58 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-damaged-before/receipt.json`） |
+| password | 关闭 | before | missing | 独立 | 173.19 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-missing-before/receipt.json`） |
+| password | 关闭 | after | legacy | 独立 | 250.36 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-legacy-after/receipt.json`） |
+| password | 关闭 | after | damaged | 独立 | 159.83 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-damaged-after/receipt.json`） |
+| password | 关闭 | after | missing | 独立 | 155.74 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/password-disabled-missing-after/receipt.json`） |
+| password | 开启 | before | legacy | 主窗口（已独立复核） | 324.81 | 通过（本机存档：`evidence/local/governance-cloud-before-legacy-password-on-retry-2026-11-18/receipt.json`） |
+| password | 开启 | before | damaged | 主窗口（已独立复核） | 339.64 | 通过（本机存档：`evidence/local/governance-cloud-before-damaged-password-on-retry-2026-11-18/receipt.json`） |
+| password | 开启 | before | missing | 主窗口（已独立复核） | 319.61 | 通过（本机存档：`evidence/local/governance-cloud-before-missing-password-on-retry-2026-11-18/receipt.json`） |
+| password | 开启 | after | legacy | 主窗口（已独立复核） | 111.17 | 通过（本机存档：`evidence/local/governance-cloud-after-legacy-password-on-2026-11-18/receipt.json`） |
+| password | 开启 | after | damaged | 主窗口（已独立复核） | 99.5 | 通过（本机存档：`evidence/local/governance-cloud-after-damaged-password-on-2026-11-18/receipt.json`） |
+| password | 开启 | after | missing | 主窗口（已独立复核） | 111.92 | 通过（本机存档：`evidence/local/governance-cloud-after-missing-password-on-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | before | legacy | 主窗口（已独立复核） | 145.17 | 通过（本机存档：`evidence/local/governance-cloud-before-legacy-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | before | damaged | 主窗口（已独立复核） | 133.7 | 通过（本机存档：`evidence/local/governance-cloud-before-damaged-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | before | missing | 主窗口（已独立复核） | 158.0 | 通过（本机存档：`evidence/local/governance-cloud-before-missing-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | after | legacy | 主窗口（已独立复核） | 139.5 | 通过（本机存档：`evidence/local/governance-cloud-after-legacy-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | after | damaged | 主窗口（已独立复核） | 153.7 | 通过（本机存档：`evidence/local/governance-cloud-after-damaged-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 关闭 | after | missing | 主窗口（已独立复核） | 141.64 | 通过（本机存档：`evidence/local/governance-cloud-after-missing-email-off-2026-11-18/receipt.json`） |
+| email-recovery-key | 开启 | before | legacy | 独立 | 174.08 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-legacy-before/receipt.json`） |
+| email-recovery-key | 开启 | before | damaged | 独立 | 184.5 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-damaged-before/receipt.json`） |
+| email-recovery-key | 开启 | before | missing | 独立 | 197.83 | 通过（本机存档：`evidence/local/independent-cloud-matrix-2026-11-18/email-recovery-key-enabled-missing-before/receipt.json`） |
+| email-recovery-key | 开启 | after | legacy | 主窗口（已独立复核） | 112.11 | 通过（本机存档：`evidence/local/governance-cloud-after-legacy-email-on-2026-11-18/receipt.json`） |
+| email-recovery-key | 开启 | after | damaged | 主窗口（已独立复核） | 156.03 | 通过（本机存档：`evidence/local/governance-cloud-after-damaged-email-on-2026-11-18/receipt.json`） |
+| email-recovery-key | 开启 | after | missing | 主窗口（已独立复核） | 167.75 | 通过（本机存档：`evidence/local/governance-cloud-after-missing-email-on-2026-11-18/receipt.json`） |
 
 24/24 个唯一组合均有对应成功产物；完整覆盖仅限上述固定 APK 和 API30 本地测试条件。任何失败目录都不能被后续成功覆盖。
 

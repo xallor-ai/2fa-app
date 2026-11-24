@@ -55,13 +55,7 @@ class AccountStore(path: Path, private val secrets: ServerSecrets) : Closeable {
 
     private fun connection(): Connection {
         check(!closed.get()) { "Store is closed" }
-        return DriverManager.getConnection("jdbc:sqlite:$file").apply {
-            createStatement().use {
-                it.execute("PRAGMA foreign_keys=ON")
-                it.execute("PRAGMA busy_timeout=5000")
-                it.execute("PRAGMA synchronous=FULL")
-            }
-        }
+        return configureAccountConnection(DriverManager.getConnection("jdbc:sqlite:$file"))
     }
     private fun <T> transaction(block: (Connection) -> T): T = connection().use { db ->
         db.update("BEGIN IMMEDIATE")
@@ -260,6 +254,22 @@ class AccountStore(path: Path, private val secrets: ServerSecrets) : Closeable {
         const val ACCESS_TTL = 15*60_000L
         const val DAY = 86_400_000L
         const val FAMILY_TTL = 30*DAY
+    }
+}
+
+/** Transfers the connection to the caller only after all SQLite settings succeed. */
+internal fun configureAccountConnection(db: Connection): Connection {
+    try {
+        db.createStatement().use {
+            it.execute("PRAGMA foreign_keys=ON")
+            it.execute("PRAGMA busy_timeout=5000")
+            it.execute("PRAGMA synchronous=FULL")
+        }
+        return db
+    } catch (failure: Throwable) {
+        try { db.close() }
+        catch (closeFailure: Throwable) { if (closeFailure !== failure) failure.addSuppressed(closeFailure) }
+        throw failure
     }
 }
 

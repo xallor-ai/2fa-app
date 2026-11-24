@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
         }
         BackHandler(ui.recoveringKey) { model.leaveKeyRecovery() }
 
-        fun open(target: String) { model.unlock(this@MainActivity) { val route=AppRoute.fromKey(target); if (route == AppRoute.Groups) groupsFrom = page; page = route } }
+        fun open(target: AppRoute) { model.unlock(this@MainActivity) { if (target == AppRoute.Groups) groupsFrom = page; page = target } }
         fun delete(id: String) {
             model.delete(id) { page = AppRoute.Home }
         }
@@ -266,8 +266,8 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick = model::beginKeyRecovery, enabled = !ui.busy) { Text("从备份恢复") }
                         }
                     }
-                } else when (page.key) {
-                    "home" -> Column(Modifier.fillMaxSize()) {
+                } else when (page) {
+                    AppRoute.Home -> Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(painterResource(R.drawable.ic_xallor), null, Modifier.size(30.dp))
                             Spacer(Modifier.width(9.dp)); Text("Xallor", fontSize = 24.sp, fontWeight = FontWeight.Medium)
@@ -278,8 +278,8 @@ class MainActivity : ComponentActivity() {
                                     DropdownMenuItem(text = { Text("扫码") }, leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null) }, onClick = {
                                         addMenu = false; model.unlock(this@MainActivity) { model.beginImport(false); page = AppRoute.Scan }
                                     })
-                                    DropdownMenuItem(text = { Text("手动输入") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { addMenu = false; open("add") })
-                                    DropdownMenuItem(text = { Text("粘贴 URI") }, leadingIcon = { Icon(Icons.Outlined.Link, null) }, onClick = { addMenu = false; open("uri") })
+                                    DropdownMenuItem(text = { Text("手动输入") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { addMenu = false; open(AppRoute.Add) })
+                                    DropdownMenuItem(text = { Text("粘贴 URI") }, leadingIcon = { Icon(Icons.Outlined.Link, null) }, onClick = { addMenu = false; open(AppRoute.Uri) })
                                 }
                             }
                         }
@@ -293,7 +293,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            IconButton(onClick = { open("groups") }) { Icon(Icons.Outlined.Tune, "管理分组") }
+                            IconButton(onClick = { open(AppRoute.Groups) }) { Icon(Icons.Outlined.Tune, "管理分组") }
                         }
                         // Search metadata changes with a vault revision, not each countdown tick.
                         val ranked = remember(query, group, ui.revision) {
@@ -325,7 +325,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    "add", "uri" -> Column(Modifier.fillMaxSize()) {
+                    AppRoute.Add, AppRoute.Uri -> Column(Modifier.fillMaxSize()) {
                         PageHeader("添加令牌", back = { page = AppRoute.Home })
                         AddTokenForm(page == AppRoute.Uri,ui.busy,
                             saveUri={uri->model.add(uri) {page = AppRoute.Home}},
@@ -333,7 +333,7 @@ class MainActivity : ComponentActivity() {
                                 model.addManual(issuer,account,secret,algorithm,digits,period,iconId) {page = AppRoute.Home}
                             })
                     }
-                    "detail" -> {
+                    AppRoute.Detail -> {
                         val token = model.token(detailId)
                         if (token == null) {
                             PageHeader("账号已不存在", back = { page = AppRoute.Home })
@@ -341,16 +341,16 @@ class MainActivity : ComponentActivity() {
                         } else Detail(token, model.displayAccount(detailId) ?: token.displayAccount, ui.groups, ui.busy, { page = AppRoute.Home }, { transfer = model.uri(detailId) },
                             { issuer, alias, groupId, iconId -> model.edit(detailId, issuer, alias, groupId, iconId) { page = AppRoute.Home } }, { delete(detailId) })
                     }
-                    "settings" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 100.dp)) {
+                    AppRoute.Settings -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 100.dp)) {
                         PageHeader("设置")
-                        AccountEntry(accountUi) { open("account") }
+                        AccountEntry(accountUi) { open(AppRoute.Account) }
                         Section("令牌管理") {
-                            SettingRow("分组管理", { open("groups") })
-                            SettingRow("从 Google Authenticator 迁入", { open("migrate") })
+                            SettingRow("分组管理", { open(AppRoute.Groups) })
+                            SettingRow("从 Google Authenticator 迁入", { open(AppRoute.Migrate) })
                         }
                         Section("备份") {
-                            SettingRow("导出加密备份", { open("backup") })
-                            SettingRow("从备份恢复", { open("restore") })
+                            SettingRow("导出加密备份", { open(AppRoute.Backup) })
+                            SettingRow("从备份恢复", { open(AppRoute.Restore) })
                         }
                         Section("安全") {
                             Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -360,19 +360,19 @@ class MainActivity : ComponentActivity() {
                         }
                         Section("关于应用") { SettingRow("Xallor 2FA", { page = AppRoute.About }) }
                     }
-                    "account" -> AccountScreen(model.accounts,accountUi,{ model.accounts.leaveScreen(); page = AppRoute.Settings },::copyText)
-                    "migrate" -> MigrationIntro(back = { model.cancelImport(); page = AppRoute.Settings }, start = { model.beginImport(true); page = AppRoute.Scan })
-                    "scan" -> ScanScreen(ui.importGoogle, ui.importReceived, ui.importExpected, ui.busy || ui.error != null, ::requestCameraPermission,
+                    AppRoute.Account -> AccountScreen(model.accounts,accountUi,{ model.accounts.leaveScreen(); page = AppRoute.Settings },::copyText)
+                    AppRoute.Migrate -> MigrationIntro(back = { model.cancelImport(); page = AppRoute.Settings }, start = { model.beginImport(true); page = AppRoute.Scan })
+                    AppRoute.Scan -> ScanScreen(ui.importGoogle, ui.importReceived, ui.importExpected, ui.busy || ui.error != null, ::requestCameraPermission,
                         back = { model.cancelImport(); page = if (ui.importGoogle) AppRoute.Migrate else AppRoute.Home },
                         manual = { model.cancelImport(); page = AppRoute.Add }, scanned = { model.acceptScan(it, ui.importGeneration) })
-                    "importReview" -> ImportReviewScreen(ui.importRows.orEmpty(), ui.importSkipReasons, ui.busy,
+                    AppRoute.ImportReview -> ImportReviewScreen(ui.importRows.orEmpty(), ui.importSkipReasons, ui.busy,
                         back = { model.cancelImport(); page = if (ui.importGoogle) AppRoute.Migrate else AppRoute.Home },
                         confirm = { model.confirmImport(it) { page = AppRoute.Home } })
-                    "groups" -> GroupListScreen(ui.groups, ui.tokens.groupingBy { it.groupId }.eachCount(), ui.busy,
+                    AppRoute.Groups -> GroupListScreen(ui.groups, ui.tokens.groupingBy { it.groupId }.eachCount(), ui.busy,
                         back = { page = groupsFrom }, create = { editGroupId = null; page = AppRoute.GroupEdit }, edit = { editGroupId = it; page = AppRoute.GroupEdit })
-                    "groupEdit" -> GroupEditorScreen(ui.groups.find { it.id == editGroupId }, ui.groups, ui.busy,
+                    AppRoute.GroupEdit -> GroupEditorScreen(ui.groups.find { it.id == editGroupId }, ui.groups, ui.busy,
                         back = { page = AppRoute.Groups }, save = { name -> model.saveGroup(editGroupId, name) { page = AppRoute.Groups } }, delete = { page = AppRoute.GroupDelete })
-                    "groupDelete" -> {
+                    AppRoute.GroupDelete -> {
                         val selected = ui.groups.find { it.id == editGroupId }
                         if (selected == null) {
                             PageHeader("分组已不存在", back = { page = AppRoute.Groups })
@@ -380,20 +380,20 @@ class MainActivity : ComponentActivity() {
                         } else GroupDeleteScreen(selected, ui.tokens.count { it.groupId == selected.id }, ui.busy,
                             back = { page = AppRoute.GroupEdit }, delete = { model.deleteGroup(selected.id) { editGroupId = null; page = AppRoute.Groups } })
                     }
-                    "backup" -> BackupExportScreen(ui.busy, { page = AppRoute.Settings }) { password ->
+                    AppRoute.Backup -> BackupExportScreen(ui.busy, { page = AppRoute.Settings }) { password ->
                         model.prepareBackup(this@MainActivity, password) {
                             runCatching { createBackup.launch("Xallor-${java.time.LocalDate.now()}-${UUID.randomUUID().toString().take(8)}.xallor") }
                                 .onFailure { model.finishBackup(null); model.error("无法打开系统文件选择器") }
                         }
                     }
-                    "restore" -> BackupRestoreScreen(ui.restoreFileSelected, ui.restoreRows, ui.busy,
+                    AppRoute.Restore -> BackupRestoreScreen(ui.restoreFileSelected, ui.restoreRows, ui.busy,
                         back = { model.cancelRestore(); page = AppRoute.Settings },
                         choose = { runCatching { chooseBackup.launch(arrayOf("application/octet-stream", "application/*")) }.onFailure { model.error("无法打开系统文件选择器") } },
                         decrypt = model::decryptRestore,
                         restore = { selected -> model.confirmRestore(selected) { page = AppRoute.Home } })
-                    "about" -> com.xallor.app.about.AboutScreen(this@MainActivity) { page = AppRoute.Settings }
+                    AppRoute.About -> com.xallor.app.about.AboutScreen(this@MainActivity) { page = AppRoute.Settings }
                 }
-                if (!ui.locked && page.key in listOf(AppRoute.Home.key, AppRoute.Settings.key)) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), shape = RoundedCornerShape(40.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                if (!ui.locked && page in listOf(AppRoute.Home, AppRoute.Settings)) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), shape = RoundedCornerShape(40.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
                         NavButton("令牌", Icons.Outlined.Key, page == AppRoute.Home) { page = AppRoute.Home }
                         NavButton("设置", Icons.Outlined.Settings, page == AppRoute.Settings) { page = AppRoute.Settings }

@@ -10,8 +10,23 @@ class AppRouteTest {
         assertEquals(AppRoute.Home, AppRoute.fromKey("future-route"))
     }
     @Test fun `route keys are the only serialized navigation representation`() {
-        assertEquals("groups", AppRoute.Groups.key)
-        assertEquals("importReview", AppRoute.ImportReview.key)
+        val compatibleKeys = mapOf(
+            AppRoute.Home to "home", AppRoute.Settings to "settings", AppRoute.Detail to "detail",
+            AppRoute.Groups to "groups", AppRoute.GroupEdit to "groupEdit", AppRoute.GroupDelete to "groupDelete",
+            AppRoute.Account to "account", AppRoute.Migrate to "migrate", AppRoute.Scan to "scan",
+            AppRoute.ImportReview to "importReview", AppRoute.Add to "add", AppRoute.Uri to "uri",
+            AppRoute.Backup to "backup", AppRoute.Restore to "restore", AppRoute.About to "about",
+        )
+        assertEquals(AppRoute.entries.toSet(), compatibleKeys.keys)
+        compatibleKeys.forEach { (route, key) ->
+            assertEquals(key, route.key)
+            assertEquals(route, AppRoute.fromKey(key))
+        }
+    }
+    @Test fun `external keys are case sensitive and never treated as enum names`() {
+        listOf("", "Home", "Settings", "ImportReview", " home", "home ", "HOME", "future-route").forEach {
+            assertEquals(AppRoute.Home, AppRoute.fromKey(it), "Unknown key: $it")
+        }
     }
     @Test fun `every route round trips through the explicit boundary`() {
         assertEquals(AppRoute.entries.size, AppRoute.entries.map { it.key }.distinct().size)
@@ -29,7 +44,7 @@ class AppRouteTest {
         listOf(AppRoute.About, AppRoute.Backup, AppRoute.Restore, AppRoute.Migrate, AppRoute.Account).forEach {
             assertEquals(AppRoute.Settings, it.back(AppRoute.Home, false))
         }
-        listOf(AppRoute.Home, AppRoute.Detail, AppRoute.Add, AppRoute.Uri).forEach {
+        listOf(AppRoute.Home, AppRoute.Settings, AppRoute.Detail, AppRoute.Add, AppRoute.Uri).forEach {
             assertEquals(AppRoute.Home, it.back(AppRoute.Home, false))
         }
     }
