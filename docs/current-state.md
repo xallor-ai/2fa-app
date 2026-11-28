@@ -6,7 +6,9 @@
 
 源码交付、冻结提交与独立解压构建结果：11-18冻结包从[11-18交付入口](source-handoff-2026-11-18.md)读取，当前维护源码归档从[2026-11-19升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/MANIFEST.json` 读取；下面11-16及更早内容均为对应日期的历史候选，不表示当前未完成项。
 
-治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/鸿蒙/小程序和完整多端 UI/SDK 按用户决定延后。
+治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/鸿蒙/小程序和完整多端 UI/SDK 按用户决定仍为 **deferred（实现未启动）**。
+
+跨平台**仓库定位与治理准备**（仅文档：原则、模块层次、依赖审查表、Golden Vectors 清单；不搬迁目录、不引入 KMP、不创建空 Harmony 工程）见 [cross-platform-architecture](architecture/cross-platform-architecture.md)、[platform-dependency-matrix](architecture/platform-dependency-matrix.md)、[golden-vectors-inventory](architecture/golden-vectors-inventory.md)。该准备不改变「多端客户端尚未实现」的事实，也不把 Android 工程伪装成已支持多平台。
 
 测试资源修复与有限闭合清单见[11-18 资源审查](reviews/2026-11-18-resource-governance-closure.md)：普通 Device harness 已从并发 CLI 提取，sync/recovery 普通导入；通用 AVD runner 复用 OwnedEmulator；debug 与独立 release driver 共用 ReverseLease。后端异常清理、false tree 回执传播、root 身份前置、拒绝非空 runtime 后保留他人输入，以及 release 三处有界异常升级均有负向 UT。资源候选 `9901419` 已通过独立全量302项与 sync-crash（88.64s）/双AVD cloud-reset（343.06s）。最终 `67148a5` 仅移除重复日志句柄，再次独立全量302项（301通过/1主机symlink权限skip）及 sync-crash（96.41s）退出0；共享资源与 cloud-reset 源码未变。原始业务/清理回执核验通过，本次有限测试资源治理清单已闭合。
 

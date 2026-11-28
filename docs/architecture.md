@@ -1,6 +1,16 @@
 # 工程架构与所有权契约
 
-更新：2026-11-19。本文依据当前源码说明分层、依赖和资源契约；产品交互以 `outputs/当前产品与UI规范.md` 为准。[当前状态](current-state.md)说明实施范围，[验收矩阵](acceptance.md)及专项保存冻结候选、原始失败与外部限制。本文不是新构建或设备验收；当前维护构建与源码归档见[升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/`。
+更新：2026-11-28（跨平台定位链接）；模块图与 Android/JVM 事实仍以 2026-11-19 源码为准。本文依据当前源码说明分层、依赖和资源契约；产品交互以 `outputs/当前产品与UI规范.md` 为准。[当前状态](current-state.md)说明实施范围，[验收矩阵](acceptance.md)及专项保存冻结候选、原始失败与外部限制。本文不是新构建或设备验收；当前维护构建与源码归档见[升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/`。
+
+## 产品仓库定位
+
+本仓库长期定位为 **跨平台 Authenticator 产品仓**：统一维护产品契约、领域核心、安全与同步协议、服务端，以及（未来）多平台客户端。Android（`app`）是**第一个平台客户端**，不是架构中心；`server` 经 `protocol` 与客户端协作，不并入客户端共享核心。
+
+跨平台原则、平台能力语义、禁止事项与阶段划分见 **[architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)**。  
+模块可移植性审查表（结论待证据）：**[architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)**。  
+Golden Vectors 落点与缺口：**[architecture/golden-vectors-inventory.md](architecture/golden-vectors-inventory.md)**。
+
+架构定位可以先调整；**不得**在文档中宣称尚未实现的 Harmony/Web 客户端或跨语言共享源码已经存在。
 
 ## 实施范围
 
@@ -9,30 +19,30 @@
 - 后端为Kotlin/Ktor与单实例SQLite事务存储，部署使用持久卷；多实例须另行迁移数据库并验证并发，不支持多个实例共享网络SQLite文件。
 - OTP、URI/QR解析、保险库和备份加解密全部在客户端完成。服务器不提供明文OTP服务、不持有保险库根钥；相机只本地解析，可选GitHub查询具有独立网络边界。
 - target37发布包使用精确NSC显式禁止localhost与其他目标的明文网络，保留系统信任根/CT/ECH默认值；debug仅保留127.0.0.1模拟器例外。实际APK检查与账号测试准入共用资源ID绑定和策略检查，不能以源码XML或manifest文本检查替代。迁移及新包验收见[升级记录](dependency-target-upgrade-2026-11-18.md)。
-- Web、macOS、鸿蒙、小程序及完整跨平台UI/SDK按用户决定延期。现有JVM reader不代表上述客户端、浏览器部署或单卡授权已实现。
+- Web、macOS、鸿蒙、小程序及完整跨平台UI/SDK按用户决定仍为 **deferred**（实现未启动）。现有JVM reader与 Kotlin `core:*` 不代表上述客户端已实现，也不代表已完成 KMP / 跨语言源码共享。跨平台准备仅限架构文档与后续专项 Issue。
 
 ## 模块与直接生产依赖
 
-下表对应settings注册的16个模块及各自build文件中的直接生产 `project(...)` 依赖，与 `scripts/check-repository.py` 的 `EDGES` 逐项一致。传递依赖不重复列出，测试夹具依赖不计入生产图。
+下表对应settings注册的16个模块及各自build文件中的直接生产 `project(...)` 依赖，与 `scripts/check-repository.py` 的 `EDGES` 逐项一致。传递依赖不重复列出，测试夹具依赖不计入生产图。跨平台层次归类见 [cross-platform-architecture](architecture/cross-platform-architecture.md)；可移植性结论见 [platform-dependency-matrix](architecture/platform-dependency-matrix.md)。
 
-| 模块 | 直接生产依赖 | 责任与边界 |
-|---|---|---|
-| `core:model` | 无 | 稳定令牌ID、参数、显示元数据与可关闭密钥容器；无Android/网络 |
-| `core:otp` | `core:model` | Base32、RFC6238与按传入时间计算OTP；无UI/持久化/系统时钟 |
-| `core:import` | `core:model`、`core:otp` | otpauth、Google迁移Protobuf、批次与去重预览；不联网或直接写库 |
-| `core:crypto` | 无 | 版本化信封、AEAD、密码派生；不静默降级格式 |
-| `core:vault` | `core:crypto`、`core:model`、`core:otp` | 文档/分组、加密文件事务、原子替换和文件锁；失败不重建空库覆盖旧密文 |
-| `core:backup` | `core:model`、`core:otp`、`core:crypto`、`core:vault`、`core:import` | 独立密码备份、恢复预览、去重和分组映射；不绕过预览覆盖本地库 |
-| `core:account` | `protocol`、`core:model`、`core:crypto` | 账号密码用途隔离、根钥包装、恢复材料、同步快照加密与本机会话编码；无HTTP |
-| `core:sync` | `core:vault`、`core:account`、`core:crypto` | journal、三方合并、CAS/幂等队列、tombstone、目录选择和原子恢复；不依赖HTTP实现/UI |
-| `core:account-client` | `protocol`、`core:sync` | HTTPS协议适配、可取消请求、AccountSyncRemote、恢复客户端与只读reader；不负责磁盘会话/平台认证 |
-| `protocol` | 无 | HTTP DTO、限额、格式/版本和JS安全整数边界；无服务器可读的种子结构 |
-| `extension:profile` | 无 | 脱敏查询契约、可取消调度和受限资料补丁；无core/Android/HTTP |
-| `extension:profile-storage` | `extension:profile`、`core:sync` | 宿主生命周期、加密TTL、原子资料补丁；不向适配器暴露密钥 |
-| `provider:github` | `extension:profile` | 固定公开API、ID校验、限流和响应限额；无任意主机/OAuth/直接写库 |
-| `server` | `protocol` | 身份、SMTP、会话、配额、密文CAS/清云和SQLite；生产图不加载客户端明文模型 |
-| `app` | `core:model`、`core:otp`、`core:import`、`core:crypto`、`core:vault`、`core:backup`、`core:account`、`core:account-client`、`core:sync`；可选 `extension:profile-storage`、`provider:github` | Android UI、Keystore/认证、相机、SAF、剪贴板及宿主协调；不拼装密码原语 |
-| `device-tests` | 无 `project(...)` 生产依赖 | 独立UID设备驱动；`targetProjectPath = ":app"` 是测试目标关联，不是生产依赖 |
+| 模块 | 直接生产依赖 | 责任与边界 | 跨平台层次（目标） |
+|---|---|---|---|
+| `core:model` | 无 | 稳定令牌ID、参数、显示元数据与可关闭密钥容器；无Android/网络 | Domain Core |
+| `core:otp` | `core:model` | Base32、RFC6238与按传入时间计算OTP；无UI/持久化/系统时钟 | Domain Core |
+| `core:import` | `core:model`、`core:otp` | otpauth、Google迁移Protobuf、批次与去重预览；不联网或直接写库 | Import Core |
+| `core:crypto` | 无 | 版本化信封、AEAD、密码派生；不静默降级格式 | Security Core |
+| `core:vault` | `core:crypto`、`core:model`、`core:otp` | 文档/分组、加密文件事务、原子替换和文件锁；失败不重建空库覆盖旧密文 | Storage Boundary（Domain vs Storage 待审查） |
+| `core:backup` | `core:model`、`core:otp`、`core:crypto`、`core:vault`、`core:import` | 独立密码备份、恢复预览、去重和分组映射；不绕过预览覆盖本地库 | Storage Boundary |
+| `core:account` | `protocol`、`core:model`、`core:crypto` | 账号密码用途隔离、根钥包装、恢复材料、同步快照加密与本机会话编码；无HTTP | Security Core |
+| `core:sync` | `core:vault`、`core:account`、`core:crypto` | journal、三方合并、CAS/幂等队列、tombstone、目录选择和原子恢复；不依赖HTTP实现/UI | Sync Core |
+| `core:account-client` | `protocol`、`core:sync` | HTTPS协议适配、可取消请求、AccountSyncRemote、恢复客户端与只读reader；不负责磁盘会话/平台认证 | Client Infrastructure |
+| `protocol` | 无 | HTTP DTO、限额、格式/版本和JS安全整数边界；无服务器可读的种子结构 | Product Contract |
+| `extension:profile` | 无 | 脱敏查询契约、可取消调度和受限资料补丁；无core/Android/HTTP | Extension |
+| `extension:profile-storage` | `extension:profile`、`core:sync` | 宿主生命周期、加密TTL、原子资料补丁；不向适配器暴露密钥 | Extension |
+| `provider:github` | `extension:profile` | 固定公开API、ID校验、限流和响应限额；无任意主机/OAuth/直接写库 | Extension |
+| `server` | `protocol` | 身份、SMTP、会话、配额、密文CAS/清云和SQLite；生产图不加载客户端明文模型 | Server boundary |
+| `app` | `core:model`、`core:otp`、`core:import`、`core:crypto`、`core:vault`、`core:backup`、`core:account`、`core:account-client`、`core:sync`；可选 `extension:profile-storage`、`provider:github` | Android UI、Keystore/认证、相机、SAF、剪贴板及宿主协调；不拼装密码原语 | Platform（首个客户端） |
+| `device-tests` | 无 `project(...)` 生产依赖 | 独立UID设备驱动；`targetProjectPath = ":app"` 是测试目标关联，不是生产依赖 | Platform tests |
 
 `profileExtensions=false` 移除app两条可选依赖，使用空适配器与替代宿主，核心功能不应依赖资料扩展。`-PcoreOnly` 排除两个Android模块。server对客户端模块的依赖只用于测试。允许网络的模块限于app、device-tests、core:account-client、provider:github、server；URI/IDN解析不等于网络访问。
 
@@ -109,4 +119,4 @@ UT保护协议、状态机和所有权；集成层使用真实临时文件、HTT
 | release账号/管理及平台边界 | [完整账号矩阵](release-account-full.md)、[管理专项](superpowers/plans/2026-11-16-r8-cloud-management.md)、[验收矩阵](acceptance.md)；早期失败、API35/36系统拒绝和公共GitHub403保留 |
 | 源码/制品/独立目录交付 | [11-18冻结交付](source-handoff-2026-11-18.md)及其外部MANIFEST；绑定原提交，不自动吸收后续文档/lint变更，不将新APK继承旧设备结果 |
 
-旧候选计数和过程不在本文重复，历史细节由专项与[进度记录](progress.md)保留。已接受的Debug/API30/公开fixture范围不扩大为全部锁组合、高OS、真机/生物识别/物理相机、公网SMTP/TLS、性能、远端CI或正式签名/商店发布。完整跨平台SDK/UI、受限session和单卡投影仍按用户决定延期。
+旧候选计数和过程不在本文重复，历史细节由专项与[进度记录](progress.md)保留。已接受的Debug/API30/公开fixture范围不扩大为全部锁组合、高OS、真机/生物识别/物理相机、公网SMTP/TLS、性能、远端CI或正式签名/商店发布。完整跨平台SDK/UI、受限session和单卡投影仍按用户决定延期；跨平台**文档与可移植性准备**见 [cross-platform-architecture](architecture/cross-platform-architecture.md)，不等于客户端已交付。

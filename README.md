@@ -2,7 +2,7 @@
 
 Android 16 前台认证修复与新 R8 设备回归见[专项记录](docs/android-api36-entry-auth.md)。各候选结果单独记账，代码治理已闭合，完整发布验收保留独立边界。
 
-现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/鸿蒙/小程序按用户决定延后；历史交付包不会随当前源码自动更新。
+现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/鸿蒙/小程序按用户决定延后（实现未启动）；跨平台仓库定位与准备见[跨平台架构原则](docs/architecture/cross-platform-architecture.md)。历史交付包不会随当前源码自动更新。
 
 Android 优先的独立验证器项目。原生应用、本地加密保险库和真实账号/加密同步后端已实现主体功能，本轮提供有边界的内测候选。真机、生物识别、物理相机、TalkBack、公网SMTP、远端CI和正式发布仍是外部验收项；它们不会被模拟器结果替代。当前R8与debug结果均按APK/driver哈希分别记账，不应当作正式发布包或已完成全平台交付。
 

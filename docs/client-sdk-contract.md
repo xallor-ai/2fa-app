@@ -1,6 +1,6 @@
 # Xallor 多端客户端契约（v1 reader）
 
-状态：契约与 JVM 参考实现已加入，macOS 原生、鸿蒙、小程序和浏览器 UI 尚未实现或验收。此契约保留端到端加密：服务端只保存 `sync.snapshot` 密文，客户端用密码/恢复密钥得到的 `AccountVaultKey` 解密并本地生成 OTP。
+状态：契约与 JVM 参考实现已加入，macOS 原生、鸿蒙、小程序和浏览器 UI 尚未实现或验收。此契约保留端到端加密：服务端只保存 `sync.snapshot` 密文，客户端用密码/恢复密钥得到的 `AccountVaultKey` 解密并本地生成 OTP。仓库级跨平台定位与平台能力语义见 [architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)；模块可移植性审查见 [architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)。
 
 ## 能力边界
 
