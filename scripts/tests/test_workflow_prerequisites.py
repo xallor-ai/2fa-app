@@ -94,7 +94,7 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
         self.assertTrue(consumers, 'R8 packaged notice verification must remain enabled')
         for consumer in consumers:
             self.assertTrue(any(required(step) and any(
-                re.match(r'bash ./gradlew\s', cmd)
+                re.match(r'bash (?:./gradlew|scripts/ci-gradle-retry\.sh)\s', cmd)
                 and 'thirdPartyInventory' in shlex.split(cmd) for cmd in commands(step))
                 for step in steps[:consumer]),
                 'R8 notice verifier needs an unconditional prior thirdPartyInventory task in its own job')

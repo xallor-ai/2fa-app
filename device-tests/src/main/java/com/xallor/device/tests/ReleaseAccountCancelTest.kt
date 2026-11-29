@@ -114,6 +114,9 @@ class ReleaseAccountCancelTest:ReleaseAccountCredentialDriver() {
                     report.put("newIdentityDataAndOtpBeforeRelease",true)
                     report.put("newIdentityCommittedBeforeRelease",true)
                 } else if(mode=="logout-off") {
+                    // Busy Back cancels the held cloud call and reloads session asynchronously;
+                    // wait for the settings nickname before opening account details to log out.
+                    find(By.pkg(app).text("Release account"),60000)
                     button("Release account");button("退出登录");signedOut()
                 } else signedOut()
             }
