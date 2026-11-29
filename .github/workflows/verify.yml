@@ -30,6 +30,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
         with:
           cache-read-only: false
+          # on-success cleanup runs a dummy build that purges the modules we just
+          # resolved before the cache is saved (~5MB empty home vs full plugin set).
+          cache-cleanup: never
       - name: Resolve Gradle plugins once
         run: bash scripts/ci-gradle-retry.sh --dependency-verification strict help --console=plain
 
