@@ -1,6 +1,6 @@
 # Xallor 多端客户端契约（v1 reader）
 
-状态：契约与 JVM 参考实现已加入，macOS 原生、鸿蒙、小程序和浏览器 UI 尚未实现或验收。此契约保留端到端加密：服务端只保存 `sync.snapshot` 密文，客户端用密码/恢复密钥得到的 `AccountVaultKey` 解密并本地生成 OTP。
+状态：契约与 JVM 参考实现已加入，macOS 原生、鸿蒙、小程序和浏览器 UI 尚未实现或验收。此契约保留端到端加密：服务端只保存 `sync.snapshot` 密文，客户端用密码/恢复密钥得到的 `AccountVaultKey` 解密并本地生成 OTP。仓库级跨平台定位与平台能力语义见 [architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)；模块可移植性审查见 [architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)。
 
 ## 能力边界
 
@@ -34,7 +34,9 @@ Clock                -> period、过期、撤销窗口和 boot/monotonic 时间
 OtpReader            -> 本地解密后按算法、digits、period 生成 code
 ```
 
-现有 `docs/account-key-protocol.md`、`scripts/account-key-vectors.py` 和 `core/account/src/test/resources/account-key-v1.json` 是互操作基线。新增 SDK 必须补齐严格 UTF-8、Unicode 密码长度、Base64URL、AAD、数值边界、错误拒绝和清云/冲突向量；不能静默降级 Argon2id 或改用服务端明文 OTP。
+`OtpReader` 是 OTP **生成**边界，不是二维码扫描。扫码/导入、BackupStorage、Lifecycle、Clipboard 等扩展语义见 [architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)；同名端口必须与该文一致，扩展项不要求本表增列接口。
+
+现有 `docs/account-key-protocol.md`、`scripts/account-key-vectors.py`（`cryptography==49.0.0`；默认复算校验，`--write` 仅再生夹具）和 `core/account/src/test/resources/account-key-v1.json` 是互操作基线。新增 SDK 必须补齐严格 UTF-8、Unicode 密码长度、Base64URL、AAD、数值边界、错误拒绝和清云/冲突向量；不能静默降级 Argon2id 或改用服务端明文 OTP。
 
 ## 不在本阶段声明的能力
 
