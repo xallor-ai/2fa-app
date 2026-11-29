@@ -3,8 +3,7 @@ from pathlib import Path
 import hashlib,json,os,re,socket,subprocess,time
 from android_boot import wait_for_boot
 from android_release_tls import system_ca_path
-from owned_process_tree import OwnedProcessTree
-from android_test_resources import OwnedHostProcess
+from android_test_resources import OwnedHostProcess, bind_owned_emulator_tree
 from android_account_audit import exit_observation
 
 def digest(path):
@@ -51,7 +50,7 @@ class AccountEnvironment:
         self.process=subprocess.Popen([str(self.emulator),'-avd',self.avd,'-port','5554','-no-window','-no-audio',
             '-no-boot-anim','-no-snapshot','-gpu','swiftshader','-memory','2048','-cores','4'],
             stdout=self.stream,stderr=subprocess.STDOUT,creationflags=self.device.flags)
-        self.tree=OwnedProcessTree(self.process,require_descendant=True)
+        self.tree=bind_owned_emulator_tree(self.process)
         wait_for_boot(self.tree,lambda timeout:self.device.call('shell','getprop','sys.boot_completed',timeout=timeout,check=False))
         if self.avd not in self.device.call('emu','avd','name').splitlines():raise RuntimeError('Wrong AVD')
         if self.device.call('shell','getprop','ro.build.version.sdk').strip()!='30':raise RuntimeError('Wrong Android API')

@@ -339,5 +339,6 @@ def main(argv=None):
     except BaseException as error:run.report.update(passed=False,failureType=type(error).__name__,failurePhase=run.phase)
     finally:run.close()
     code=finish_report(run.report,output)
-    print(json.dumps(dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False)))
+    print(json.dumps(dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False,
+                          failurePhase=run.report.get('failurePhase'),failureType=run.report.get('failureType'))))
     return code

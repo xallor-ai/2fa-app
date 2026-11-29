@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from android_test_resources import Device, OwnedEmulator, OwnedHostProcess
+from android_test_resources import Device, OwnedEmulator, OwnedHostProcess, bind_owned_emulator_tree, clear_debug_application
 
 
 class DeviceTest(unittest.TestCase):
@@ -77,6 +77,57 @@ class DeviceTest(unittest.TestCase):
         device.ensure_reverse(5000,6000)
         with self.assertRaises(RuntimeError):device.remove_reverse()
         self.assertNotIn(('reverse','--remove','tcp:5000'),[call.args for call in device.text.call_args_list])
+
+
+class BindOwnedEmulatorTreeTest(unittest.TestCase):
+    def test_single_process_emulator_owns_the_surviving_root(self):
+        process=Mock();process.pid=4242;process.poll.return_value=None
+        root=Mock();root.pid=4242;root.create_time.return_value=10.0;root.is_running.return_value=True
+        root.status.return_value='running';root.children.return_value=[]
+        with patch('owned_process_tree.psutil.Process',return_value=root):
+            tree=bind_owned_emulator_tree(process,wait=0)
+        self.assertFalse(tree.require_descendant)
+        self.assertEqual(4242,tree.root.pid)
+
+    def test_launcher_with_qemu_child_keeps_descendant_requirement(self):
+        process=Mock();process.pid=100;process.poll.return_value=None
+        parent=Mock();parent.pid=100;parent.create_time.return_value=1.0;parent.is_running.return_value=True
+        parent.status.return_value='running'
+        child=Mock();child.pid=101;child.create_time.return_value=1.1;child.is_running.return_value=True
+        child.ppid.return_value=100;child.status.return_value='running';child.children.return_value=[]
+        parent.children.return_value=[child]
+        with patch('owned_process_tree.psutil.Process',side_effect=lambda pid: parent if pid==100 else child):
+            tree=bind_owned_emulator_tree(process,wait=0)
+        self.assertTrue(tree.require_descendant)
+        self.assertIn(101,tree.identities)
+
+
+class ClearDebugApplicationTest(unittest.TestCase):
+    def test_force_stop_then_clear_and_wait_until_vault_files_are_gone(self):
+        calls=[]
+        def fake_run(argv,**kwargs):
+            calls.append(tuple(argv[3:]))
+            if list(argv[4:6])==['pm','clear']:
+                return subprocess.CompletedProcess(argv,0,'Success\n','')
+            if argv[-1]=='no_backup':
+                leftover='vault.bin\nvault-state\n' if len([c for c in calls if c[-1]=='no_backup'])<2 else ''
+                return subprocess.CompletedProcess(argv,0,leftover,'')
+            return subprocess.CompletedProcess(argv,0,'','')
+        with patch('android_test_resources.subprocess.run',side_effect=fake_run), \
+             patch('android_test_resources.time.sleep',lambda *_: None):
+            clear_debug_application('adb','emulator-5554','com.xallor.app.debug')
+        self.assertEqual(('shell','am','force-stop','com.xallor.app.debug'),calls[0])
+        self.assertEqual(('shell','pm','clear','com.xallor.app.debug'),calls[1])
+        self.assertGreaterEqual(sum(1 for c in calls if c[-1]=='no_backup'),2)
+
+    def test_pm_clear_without_success_fails_before_waiting(self):
+        def fake_run(argv,**kwargs):
+            if list(argv[4:6])==['pm','clear']:
+                return subprocess.CompletedProcess(argv,1,'','failed')
+            return subprocess.CompletedProcess(argv,0,'','')
+        with patch('android_test_resources.subprocess.run',side_effect=fake_run):
+            with self.assertRaisesRegex(RuntimeError,'pm clear failed'):
+                clear_debug_application('adb','emulator-5554','com.xallor.app.debug')
 
 
 class OwnedEmulatorTest(unittest.TestCase):

@@ -39,7 +39,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build production modules and lifecycle tests
-        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :core:account-client:test :provider:github:test :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
+        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :core:account-client:test :provider:github:test :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
       - name: Prepare one dedicated emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop

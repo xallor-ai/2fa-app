@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import time
-from android_test_resources import Device, OwnedHostProcess
+from android_test_resources import Device, OwnedHostProcess, clear_debug_application
 from android_backend_fixture import BackendFixture
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +88,7 @@ def main():
     for apk in apks:
         assert 'Success' in run('install', '-r', str(apk)), 'APK installation failed'
     if args.ui or args.auto or args.conflicts or args.cloud or args.cloud_recovery or args.profile or args.lock_sync or secure_recovery:
-        assert 'Success' in run('shell', 'pm', 'clear', PACKAGE), 'Dedicated debug data reset failed'
+        clear_debug_application(adb, args.serial, PACKAGE)
     port = None
     created_reverse = []
     remote = f'{fixture_root}/account-http-input.json'

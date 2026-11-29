@@ -203,7 +203,11 @@ def run_suite(args, adb, emulator, output, flags):
                 result = subprocess.run([sys.executable, str(ROOT/child[0]), *child[1:],
                     '--serial', serial, '--reset-test-data', '--output', str(output/'flow')],
                     stdout=log, stderr=subprocess.STDOUT, creationflags=flags, cwd=ROOT)
-            assert result.returncode==0, 'Device harness failed; inspect harness.log'
+            if result.returncode!=0:
+                log_path=output/'harness.log'
+                try:print(log_path.read_text(encoding='utf-8',errors='replace')[-4000:],flush=True)
+                except OSError:pass
+                raise AssertionError('Device harness failed; inspect harness.log')
             if offline is not None:
                 offline.check('afterTests')
                 receipt['offlineCheckpointsPassed'] = True
