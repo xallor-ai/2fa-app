@@ -234,7 +234,9 @@ def main():
         privacy=run('shell','am','instrument','-w','-r','-e','class','com.xallor.app.PermissionDiagnosticPrivacyTest',
                     f'{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner',timeout=90)
         (output/'permission-privacy-instrumentation.log').write_text(privacy,encoding='utf-8')
-        assert re.search(r'OK \(1 test\)',privacy) and 'FAILURES' not in privacy and 'INSTRUMENTATION_FAILED' not in privacy
+        if not (re.search(r'OK \(1 test\)',privacy) and 'FAILURES' not in privacy and 'INSTRUMENTATION_FAILED' not in privacy):
+            print(privacy[-4000:], flush=True)
+            raise AssertionError('PermissionDiagnosticPrivacyTest failed; inspect permission-privacy-instrumentation.log')
         collect_fixture('permission-redaction.json');collect_fixture('permission-redaction.xml')
         assert json.loads((output/'permission-redaction.json').read_text(encoding='utf-8'))['passed']
         privacy_tests=1

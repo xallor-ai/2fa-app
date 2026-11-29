@@ -119,6 +119,10 @@ class LocalVaultFlowTest {
         rule.waitForIdle()
         rule.onNodeWithText("GitHub").performClick()
         rule.onNodeWithContentDescription("迁移此账号").performClick()
+        // QR bitmap is encoded off the UI thread; wait for the ready semantics node.
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithContentDescription("账号迁移二维码").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithContentDescription("账号迁移二维码").assertExists()
         rule.onNodeWithText("复制", useUnmergedTree = true).performClick()
         rule.onNodeWithText("已复制", useUnmergedTree = true).assertExists()

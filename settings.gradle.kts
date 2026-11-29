@@ -1,9 +1,12 @@
 pluginManagement {
-    // Prefer Maven Central for Kotlin plugin modules under parallel Android matrix load.
-    repositories { mavenCentral(); google(); gradlePluginPortal() }
+    // Resolve known plugins as Maven modules. Under parallel Android matrix load the
+    // plugin portal markers flake; google()/mavenCentral host the real artifacts.
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {
+                "com.android.application", "com.android.test" ->
+                    useModule("com.android.tools.build:gradle:${requested.version}")
                 "org.jetbrains.kotlin.jvm" ->
                     useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
                 "org.jetbrains.kotlin.plugin.serialization" ->
