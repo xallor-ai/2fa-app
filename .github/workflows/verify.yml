@@ -408,12 +408,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
       - name: Verify and collect coverage
         shell: bash
-        # Gradle 9 rejects resolving :server:runtimeClasspath from thirdPartyInventory
-        # while other projects compile in parallel ("without an exclusive lock").
-        run: >-
-          bash ./gradlew --dependency-verification strict --no-parallel --max-workers=1
-          -PcoreOnly thirdPartyInventory check jacocoTestReport :server:installDist :server:distZip
-          --console=plain
+        # Serialize Gradle project work (--no-parallel) so thirdPartyInventory does not race
+        # configuration resolution. Run check/dist first to warm the cache, then inventory.
+        # Retry a few times: concurrent Verify matrix jobs can hit Maven Central HTTP 429.
+        run: |
+          set -euo pipefail
+          args=(--dependency-verification strict --no-parallel --max-workers=1 -PcoreOnly --console=plain)
+          attempt=1
+          until bash ./gradlew "${args[@]}" check jacocoTestReport :server:installDist :server:distZip; do
+            if [ "$attempt" -ge 3 ]; then
+              exit 1
+            fi
+            echo "core Gradle attempt ${attempt} failed; retrying after backoff"
+            attempt=$((attempt + 1))
+            sleep $((attempt * 30))
+          done
+          bash ./gradlew "${args[@]}" thirdPartyInventory
       - name: Check dependency lock and checksum policy against runtime inventory
         run: python scripts/check-dependencies.py --inventory build/reports/third-party/inventory.json --output evidence/local/dependency-policy.json
       - name: Reject actual artifact tampering and version drift in isolated Gradle probes
