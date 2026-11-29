@@ -108,7 +108,8 @@ def run_suite(args, adb, emulator, output, flags):
         if check and result.returncode: raise RuntimeError(f'Command failed: {items[:3]}')
         return result.stdout
 
-    assert args.avd in command(emulator, '-list-avds').splitlines()
+    listed = command(emulator, '-list-avds').splitlines()
+    assert args.avd in listed, f'AVD {args.avd!r} missing from emulator -list-avds: {listed!r}'
     assert 'emulator-5554' not in command(adb, 'devices'), 'Port is already occupied'
     serial = 'emulator-5554'
     def device(*items, **kwargs): return command(adb, '-s', serial, *items, **kwargs)

@@ -11,6 +11,8 @@ env:
   # ubuntu-latest may be 26.x without a preinstalled SDK; keep CI self-contained.
   ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk
   ANDROID_SDK_ROOT: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_USER_HOME: ${{ github.workspace }}/.tools/android-user
+  ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd
 jobs:
   android-target-api:
     runs-on: ubuntu-24.04
@@ -45,7 +47,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_target37 --package 'system-images;android-37.0;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_target37 'system-images;android-37.0;default;x86_64' pixel_2
       - name: Verify installed Android HTTP framework integration
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_target37 --suite network --reset-test-data --output evidence/local/target37-network
       - name: Verify local token lifecycle on target SDK
@@ -98,7 +100,7 @@ jobs:
       - name: Prepare dedicated disposable trust-bootstrap AVD
         run: |
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_tls_ci_api30 --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_tls_ci_api30 'system-images;android-30;default;x86_64' pixel_2
       - name: Real production SMTP and configured release UI slice
         shell: bash
         run: |
@@ -174,7 +176,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_api30 --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_api30 'system-images;android-30;default;x86_64' pixel_2
       - name: Installed Android HTTP platform honors system network policy
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite network --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-network
       - name: Sign separate release copy with a temporary local-test key
@@ -303,7 +305,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_without_profile --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_without_profile 'system-images;android-30;default;x86_64' pixel_2
       - name: Full local suite and cold recovery with radios disabled
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_without_profile --suite local --show-ime-with-hardware-keyboard --offline --reset-test-data --output evidence/local/without-profile-offline
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -350,7 +352,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_layout --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_layout 'system-images;android-30;default;x86_64' pixel_2
       - name: Actual UI width theme and font matrix
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_layout --suite layout --layout-height ${{ matrix.height }} --reset-test-data --output evidence/local/android-layout
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -389,7 +391,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_large --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_large 'system-images;android-30;default;x86_64' pixel_2
       - name: Encrypted thousand-token interaction and timing characterization
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_large --suite large-vault --reset-test-data --output evidence/local/android-large-vault
       - name: Failed encrypted reload discards presentation and owned secrets
@@ -508,8 +510,8 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_online_a --package 'system-images;android-30;default;x86_64' --device pixel_2
-          echo no | avdmanager create avd --name xallor_ci_online_b --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_online_a 'system-images;android-30;default;x86_64' pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_online_b 'system-images;android-30;default;x86_64' pixel_2
       - name: Simultaneously online edits and offline edit versus deletion
         run: python3 scripts/android-concurrent-tests.py --avd-a xallor_ci_online_a --avd-b xallor_ci_online_b --scenario '${{ matrix.scenario }}' --memory 1536 --reset-test-data --output evidence/local/concurrent
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -550,7 +552,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_sync_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_sync_death 'system-images;android-30;default;x86_64' pixel_2
       - name: Kill after committed upload before acknowledgement and verify exact replay
         run: python3 scripts/android-sync-crash-tests.py --avd xallor_ci_sync_death --gpu swiftshader --reset-test-data --output evidence/local/sync-process-death
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -597,7 +599,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_recovery_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_recovery_death 'system-images;android-30;default;x86_64' pixel_2
       - name: Kill immediately before or after real atomic recovery selection
         run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_recovery_death --cut '${{ matrix.cut }}' --selector-state '${{ matrix.selector_state }}' --gpu swiftshader --reset-test-data --output evidence/local/recovery-process-death
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -645,7 +647,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_cloud_cut --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_cloud_cut 'system-images;android-30;default;x86_64' pixel_2
       - name: Cloud account and baseline atomic recovery interruption
         run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_cloud_cut --recovery-source cloud --selector-state '${{ matrix.selector }}' --cloud-method '${{ matrix.method }}' --cloud-sync '${{ matrix.sync }}' --cut '${{ matrix.cut }}' --gpu swiftshader --reset-test-data --output evidence/local/cloud-recovery-cut
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -697,8 +699,8 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_a --package '${{ matrix.image }}' --device '${{ matrix.device }}'
-          echo no | avdmanager create avd --name xallor_ci_b --package '${{ matrix.image }}' --device '${{ matrix.device }}'
+          bash scripts/ci-create-avd.sh xallor_ci_a '${{ matrix.image }}' '${{ matrix.device }}'
+          bash scripts/ci-create-avd.sh xallor_ci_b '${{ matrix.image }}' '${{ matrix.device }}'
       - name: Real two-device recovery and cold-start convergence
         run: python3 scripts/android-two-device-tests.py --avd-a xallor_ci_a --avd-b xallor_ci_b --reset-test-data
       - name: Upload actual two-device evidence
@@ -753,7 +755,7 @@ jobs:
         shell: bash
         run: |
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci --package 'system-images;android-35;google_apis;x86_64'
+          bash scripts/ci-create-avd.sh xallor_ci 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -avd xallor_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 > emulator.log 2>&1 &
           booted=false
           for attempt in $(seq 1 90); do

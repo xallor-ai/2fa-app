@@ -12,6 +12,8 @@ permissions:
 env:
   ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk
   ANDROID_SDK_ROOT: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_USER_HOME: ${{ github.workspace }}/.tools/android-user
+  ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd
 jobs:
   public-profile-lock:
     if: ${{ inputs.allow_public_github }}
@@ -42,7 +44,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_public_profile --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_public_profile 'system-images;android-30;default;x86_64' pixel_2
       - name: Real public TLS pool close on Main
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_public_profile --suite http-close --allow-public-github --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/public-http-close
       - name: Real public profile reply and storage versus system PIN lock

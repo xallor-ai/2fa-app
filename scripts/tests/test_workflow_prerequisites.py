@@ -132,7 +132,9 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
         path = ROOT / '.github/workflows/verify.yml'
         text = path.read_text(encoding='utf-8')
         self.assertIn('ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk', text)
+        self.assertIn('ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd', text)
         self.assertTrue((ROOT / 'scripts/ci-android-path.sh').is_file())
+        self.assertTrue((ROOT / 'scripts/ci-create-avd.sh').is_file())
         for job, steps in jobs(path):
             if not job.startswith('android'):
                 continue
@@ -145,6 +147,12 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
                 self.assertTrue(any('. scripts/ci-android-path.sh' in cmd
                                     for step in installs for cmd in commands(step)),
                                 'SDK install must export pinned cmdline-tools for later avdmanager steps')
+        creates = [cmd for _, steps in jobs(path) for step in steps for cmd in commands(step)
+                   if 'avdmanager create' in cmd or 'ci-create-avd.sh' in cmd]
+        self.assertTrue(creates, 'Expected AVD create steps')
+        self.assertTrue(all('ci-create-avd.sh' in cmd for cmd in creates),
+                        'AVD create must go through scripts/ci-create-avd.sh')
+        self.assertFalse(any('echo no | avdmanager create' in cmd for cmd in creates))
 
 
 if __name__ == '__main__':
