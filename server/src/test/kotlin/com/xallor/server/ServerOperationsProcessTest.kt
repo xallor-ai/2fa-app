@@ -29,8 +29,13 @@ class ServerOperationsProcessTest {
         try {
             assertTrue(process.waitFor(120, TimeUnit.SECONDS), "Owned operator command timed out")
             reader.join(5000); assertFalse(reader.isAlive)
-            assertEquals(expectedExit, process.exitValue(), "Unexpected operator command status (output intentionally omitted)")
-            return bytes.toString(Charsets.UTF_8)
+            val text = bytes.toString(Charsets.UTF_8)
+            val errorClass = runCatching {
+                Json.parseToJsonElement(text.trim()).jsonObject["error"]?.jsonPrimitive?.content
+            }.getOrNull()
+            assertEquals(expectedExit, process.exitValue(),
+                "Unexpected operator command status (error=${errorClass ?: "unparsed"}; raw output omitted)")
+            return text
         } finally {
             val descendants = process.toHandle().descendants().use { it.toList() }
             descendants.asReversed().forEach { it.destroyForcibly() }
@@ -39,18 +44,21 @@ class ServerOperationsProcessTest {
             assertFalse(process.isAlive); assertTrue(descendants.none { it.isAlive })
         }
     }
+    /** Operator script rejects junctioned ancestors; resolve before argv so Windows CI TempDir works. */
     private fun ops(operation: String, set: Path, database: Path?=null, secret: Path?=null, keep: Int?=null, success: Boolean=true): JsonObject {
         val args = mutableListOf(if (windows()) "python" else "python3", distribution.resolve("ops/server-backup.py").toString(),
-            operation, "--directory", set.toString())
-        database?.let { args += listOf("--database", it.toString()) }
-        secret?.let { args += listOf("--secret-file", it.toString(), "--distribution", distribution.toString(), "--java-home", System.getProperty("java.home")) }
+            operation, "--directory", set.toRealPath().toString())
+        database?.let { args += listOf("--database", it.toRealPath().toString()) }
+        secret?.let { args += listOf("--secret-file", it.toRealPath().toString(),
+            "--distribution", distribution.toRealPath().toString(),
+            "--java-home", Path.of(System.getProperty("java.home")).toRealPath().toString()) }
         keep?.let { args += listOf("--keep", it.toString()) }
         return Json.parseToJsonElement(command(*args.toTypedArray(), expectedExit=if(success) 0 else 1).trim()).jsonObject
             .also { assertEquals(success,it.getValue("passed").jsonPrimitive.boolean) }
     }
     private fun restore(source: Path, target: Path, secret: Path) {
         command(java, "-Xmx256m", "-cp", runtimeClasspath, "com.xallor.server.ServerMainKt",
-            "--restore", source.toString(), target.toString(), secret.toString())
+            "--restore", source.toRealPath().toString(), target.toString(), secret.toRealPath().toString())
     }
     private fun proof(user: TestAccount) = user.enrollment.vaultKey.managementProof().use { it.useBytes(WireBytes::encode) }
     private fun write(user: TestAccount, head: SyncHead, text: String) = SyncWrite(head.version,UUID.randomUUID().toString(),
