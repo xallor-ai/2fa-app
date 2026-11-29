@@ -1,23 +1,9 @@
 pluginManagement {
-    // Resolve known plugins as Maven modules from google()/mavenCentral only.
-    // Under parallel Android matrix load the plugin portal flakes and can monopolize
-    // resolve (jobs sit ~15–20m then fail with "searched Gradle Central Plugin Repository").
-    repositories {
-        google()
-        mavenCentral()
-        exclusiveContent {
-            forRepository { gradlePluginPortal() }
-            filter {
-                excludeGroup("org.jetbrains.kotlin")
-                excludeGroup("org.jetbrains.kotlin.jvm")
-                excludeGroup("org.jetbrains.kotlin.plugin.serialization")
-                excludeGroup("org.jetbrains.kotlin.plugin.compose")
-                excludeGroup("com.android.application")
-                excludeGroup("com.android.test")
-                excludeGroup("com.android.tools.build")
-            }
-        }
-    }
+    // Resolve known plugins as Maven modules. Under parallel Android matrix load the
+    // plugin portal markers flake; google()/mavenCentral host the real artifacts.
+    // Keep portal last as a fallback for unmapped plugins — do not use exclusiveContent
+    // excludeGroup here (unsupported in pluginManagement repository filters).
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {
