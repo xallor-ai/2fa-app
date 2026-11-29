@@ -122,7 +122,7 @@ Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protoc
 下列阶段是**提案**；Phase 2+、平台选型、新 CI 门禁、向量搬迁与客户端实现须另开独立 Issue，本 PR 不授权启动。
 
 1. **Phase 1（本文）**：架构定位、原则、矩阵占位、向量清单。  
-2. **Phase 2**：`otp`/`model`/`crypto` 可移植性评估与最小验证。  
+2. **Phase 2**：`otp`/`model`/`crypto` 可移植性评估 — 见 [phase2-portability-otp-model-crypto](phase2-portability-otp-model-crypto.md)（Issue #3）。  
 3. **Phase 3**：向量提升为跨平台工程基础设施 + CI 入口。  
 4. **Phase 4**：最小 Harmony spike（安全存储 / OTP / 生命周期）。  
 5. **Phase 5**：正式 Harmony 客户端功能。
@@ -132,5 +132,6 @@ Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protoc
 - [architecture.md](../architecture.md) — 当前模块图与 Android/JVM 所有权（事实源）
 - [client-sdk-contract.md](../client-sdk-contract.md) — 多端客户端能力与端口
 - [platform-dependency-matrix.md](platform-dependency-matrix.md) — 模块依赖审查表
+- [phase2-portability-otp-model-crypto.md](phase2-portability-otp-model-crypto.md) — Phase 2 三模块证据
 - [golden-vectors-inventory.md](golden-vectors-inventory.md) — 向量现状
 - [current-state.md](../current-state.md) — 实施范围与 deferred
