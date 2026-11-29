@@ -127,6 +127,25 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
                         'Pinned Python 3.12 setup must precede dependency installation')
         self.assertTrue(callers, 'Expected workflow callers of the emulator runner')
 
+    def test_android_sdk_install_exports_cli_path_for_avdmanager(self):
+        """Issue #6: ubuntu-latest may omit ANDROID_HOME/avdmanager; CI must self-contain."""
+        path = ROOT / '.github/workflows/verify.yml'
+        text = path.read_text(encoding='utf-8')
+        self.assertIn('ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk', text)
+        self.assertTrue((ROOT / 'scripts/ci-android-path.sh').is_file())
+        for job, steps in jobs(path):
+            if not job.startswith('android'):
+                continue
+            installs = [step for step in steps if any(
+                'android-cli-23/cmdline-tools/bin/android' in cmd and 'sdk install' in cmd
+                for cmd in commands(step))]
+            if not installs:
+                continue
+            with self.subTest(job=job):
+                self.assertTrue(any('. scripts/ci-android-path.sh' in cmd
+                                    for step in installs for cmd in commands(step)),
+                                'SDK install must export pinned cmdline-tools for later avdmanager steps')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -93,14 +93,20 @@ class TokenRowProjectionTest {
     @Test fun invalidationAlsoRejectsCompletedResultQueuedForOwnerThread() = runBlocking {
         val executor = Executors.newSingleThreadExecutor()
         executor.asCoroutineDispatcher().use { worker ->
-            val renderer = TokenRowProjection(worker, { 59 })
+            val calculationFinished = CountDownLatch(1)
+            val renderer = TokenRowProjection(worker, { 59 }) {
+                TokenRowCache { token, time ->
+                    Totp.generate(token.secret, token.parameters, time).also { calculationFinished.countDown() }
+                }
+            }
             document().use { doc ->
                 val pending = async(start = CoroutineStart.UNDISPATCHED) { renderer.render(doc) }
-                // This task runs after calculation/resume dispatch; the owner is
-                // intentionally held until the completion has actually queued.
-                val calculationFinished = CountDownLatch(1)
-                executor.execute { calculationFinished.countDown() }
                 calculationFinished.awaitChecked()
+                // Drain the worker so withContext has fully released and the
+                // completion is queued on this blocked owner thread (cannot run yet).
+                val drained = CountDownLatch(1)
+                executor.execute { drained.countDown() }
+                drained.awaitChecked()
                 renderer.clear(); doc.close()
                 assertNull(pending.await())
             }
