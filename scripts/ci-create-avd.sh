@@ -52,7 +52,6 @@ sed -i \
   -e "s|^disk.dataPartition.size=.*|disk.dataPartition.size=2G|" \
   -e "s|^avd.name=.*|avd.name=${name}|" \
   -e "s|^avd.id=.*|avd.id=${name}|" \
-  -e "s|^hw.keyboard=.*|hw.keyboard=yes|" \
   "$config"
 echo "---- config.ini ----"
 cat "$config"
