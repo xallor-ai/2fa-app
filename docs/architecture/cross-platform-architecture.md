@@ -21,32 +21,30 @@
 
 单仓解决协作与「一份真相」；**共享核心**解决协议实现、业务规则、加密语义与跨端一致性。二者不可混为一谈。
 
-## 三层结构
+## 概念分层
+
+Product Contracts（协议文档 / formats / Golden Vectors；JVM 落点 `protocol/`）**横向约束**各层与 Server，不是 Domain Core 的运行时下层依赖。下图不是 Gradle 图；生产边仍以 [architecture.md](../architecture.md) / `scripts/check-repository.py` 的 `EDGES` 为准。
 
 ```text
-Platform Clients     Android（现有 app）· Harmony / Web（deferred）
-        ↓
-Platform Adapters    KeyProtection · VaultStorage · Transport · Lifecycle · …
-        ↓
-Shared Domain Core   OTP · Model · Import · Crypto · Account · Sync（语义）
-        ↓
-Product Contracts    协议文档 / formats / Golden Vectors（语言无关）
-                     + 现有 Kotlin/JVM `protocol` 库（契约的 JVM 落点）
-
-Server ──(via Product Contracts)── 客户端
+                 Product Contracts
+            (docs + vectors；JVM: protocol/)
+           ↙         ↓          ↘
+Platform Clients → Platform Adapters → Shared Domain Core
+  Android now；                         (语义；非每个 core:* 整体可移植)
+  others deferred
+                ↘
+                 Server
 ```
-
-上图依赖箭头是**概念分层**，不是替换现有生产 Gradle 图。生产模块图仍以 [architecture.md](../architecture.md) 与 `scripts/check-repository.py` 的 `EDGES` 为准。
 
 | 层 | 现有落点 | 跨平台要求 |
 |----|----------|------------|
-| Product Contract | `docs/*-protocol.md`、`docs/formats.md`、向量脚本与夹具；JVM 落点 `protocol/` | 所有平台共同遵守语义；单点维护文档/向量。其他运行时按契约自行实现，不默认依赖 JVM 库 |
-| Domain Core（语义） | `core:model`、`otp`、`import`、`crypto`、`account`、以及 sync/vault 中的规则切片 | 尽可能共享**实现**；不能共享时共享**语义 + 向量**。不要求每个 Gradle 模块整体可移植 |
-| Storage / Client infra | `core:vault`、`backup`、`account-client`、`core:sync` 中的 I/O/协调 | 规则共享；文件/HTTP/Keystore 实现平台化 |
-| Platform | `app`；未来 `clients/harmony` 等 | UI、系统能力、生命周期独立实现 |
+| Product Contract | `docs/*-protocol.md`、`formats.md`、向量；JVM `protocol/` | 各端共守语义；他运行时按契约自实现，不默认吃 JVM 库 |
+| Domain Core（语义） | `model`/`otp`/`import`/`crypto`/`account` 及 sync/vault 规则切片 | 能共享实现则共享；否则语义 + 向量 |
+| Storage / Client infra | `vault`/`backup`/`account-client`、sync 中的 I/O·协调 | 规则共享；文件/HTTP/Keystore 平台化 |
+| Platform | `app`；未来 `clients/<platform>` | UI / 系统能力独立 |
 | Server | `server/` | 不并入客户端 core |
 
-原则：**共享实现优先；无法共享时通过协议与 Golden Vectors 保持一致。** 不允许为跨平台引入**没有实际消费者**的抽象接口或空 SDK。共享领域代码不得依赖具体平台适配器；适配器实现所需边界。
+原则：共享实现优先；否则协议 + Golden Vectors。禁止无消费者的空 SDK/ports。领域代码不依赖具体平台适配器。
 
 ## 平台能力边界（语义契约）
 

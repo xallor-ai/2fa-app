@@ -7,40 +7,16 @@
 
 本表**不**改写生产依赖图。实际 `project(...)` 边以 [architecture.md](../architecture.md) 与 `scripts/check-repository.py` 的 `EDGES` 为准。表中「层次 / 目标共享方式」是**意图分类**，不是已验证的可移植性结论，也不是新的 Gradle 约束。
 
-## 三列证据含义（填写时分开写）
+## 填写规则
 
-| 列含义 | 写什么 | 不写什么 |
-|--------|--------|----------|
-| 观察到的依赖 | 已在 build 文件 / 源码 import / 副作用中看到的事实 | 希望将来怎样 |
-| 目标共享方式 | 架构意图（本表枚举） | 「已经可移植」 |
-| 已验证可移植性 | Phase 2+ 跑过的证据链接；未知则保持 **待审查** | 用意图冒充结论 |
+- **Android / JVM 专属依赖**：观察事实（build / import / 副作用）；未知写 **待审查**。
+- **目标共享方式**：意图，不是「已可移植」。
+- **已验证可移植性**：仅 Phase 2+ 证据；否则 **待审查**。勿用意图冒充结论。
+- Phase 1 可记已知 build 事实；本表不是完整可移植性审计。
 
-Phase 1 可引用现有 build/源码事实作备注，但**不**把本脚手架做成完整可移植性审计。
+Phase 2 优先核：`core:otp`、`core:model`、account-key 相关 `core:crypto` 切片；暂不改 `account`/`sync` 生产实现。检查项：Gradle 生产依赖、源码 import、FS/线程/时钟/网络副作用、JVM-only 测试假定、非 JVM 等价库。
 
-## 审查方法（后续 Phase 2）
-
-对每个模块实际检查：
-
-1. Gradle 生产依赖（含传递意图：密码学、序列化、协程、OkHttp 等）
-2. 源码 `import`（`java.*` / `javax.*` / `android.*` / 第三方）
-3. 文件系统、线程、时钟、网络副作用
-4. 测试是否绑定 JVM-only 假定
-5. 第三方库是否具备 KMP / 非 JVM 等价实现
-
-最小验证优先：`core:otp`、`core:model`、与 account-key 向量直接相关的 `core:crypto` 切片。  
-**暂不**为评估去改 `core:account` / `core:sync` 生产实现。
-
-## 目标共享方式（枚举）
-
-| 标签 | 含义 |
-|------|------|
-| 共享源码（待证） | 希望进入可移植公共源码（如 KMP commonMain）；需证据 |
-| 优先共享源码 | 解析/纯函数倾向；仍需审查 |
-| 先审查再决定 | 可能混合领域语义与平台 I/O |
-| KMP 或跨语言一致性 | 密码学尤其需要向量兜底 |
-| 平台客户端 | UI / 系统能力，不作为跨语言 core |
-| 产品契约（语义）+ JVM 落点 | 语言无关产品/wire 契约；仓库内 `protocol` 模块是当前 JVM 实现，其他运行时不默认消费该库 |
-| 服务端边界 | 不并入客户端共享核心 |
+目标共享方式枚举：共享源码（待证）· 优先共享源码 · 先审查再决定 · KMP 或跨语言一致性 · 平台客户端 · 产品契约（语义）+ JVM 落点 · 服务端边界。
 
 ## 矩阵
 
@@ -55,7 +31,7 @@ Phase 1 可引用现有 build/源码事实作备注，但**不**把本脚手架�
 | `core:vault` | Storage 边界（Domain vs Storage） | 待审查 | 待审查 | 先审查再决定 | 待审查 | 含持久化职责；文件锁/nio 待核 |
 | `core:backup` | Storage 边界 | 待审查 | 待审查 | 先审查再决定 | 待审查 | 依赖 vault；预览门禁属领域 |
 | `core:account-client` | Client infrastructure | 待审查 | 待审查 | 先审查再决定 | 待审查 | **含 HTTP**；Transport 与平台网络；含 CloudVaultReader |
-| `protocol` | 产品契约的 JVM 落点 | 待审查 | 待审查（`java-library` + Kotlin JVM） | 产品契约（语义）+ JVM 落点 | 待审查 | DTO/限额/JS 安全整数；**非**语言无关源码包 |
+| `protocol` | 产品契约的 JVM 落点 | 无 | Kotlin/JVM（`java-library`，见 `protocol/build.gradle.kts`） | 产品契约（语义）+ JVM 落点 | 待审查 | DTO/限额/JS 安全整数；当前非语言无关源码包；他运行时复用方式另评 |
 | `extension:profile` | Extension | 待审查 | 待审查 | 先审查再决定 | 待审查 | 非首版跨平台阻塞项 |
 | `extension:profile-storage` | Extension | 待审查 | 待审查 | 先审查再决定 | 待审查 | 含宿主生命周期 |
 | `provider:github` | Extension | 待审查 | 待审查 | 先审查再决定 | 待审查 | 网络边界固定 |
