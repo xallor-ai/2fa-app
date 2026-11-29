@@ -46,6 +46,14 @@ if grep -q "^${image_key}=" "$config"; then
       ;;
   esac
 fi
+# New device profiles default to a 10G data partition; GH runners often cannot
+# allocate that. Cap at 2G (matches prior CI evidence) and repair placeholder ids.
+sed -i \
+  -e "s|^disk.dataPartition.size=.*|disk.dataPartition.size=2G|" \
+  -e "s|^avd.name=.*|avd.name=${name}|" \
+  -e "s|^avd.id=.*|avd.id=${name}|" \
+  -e "s|^hw.keyboard=.*|hw.keyboard=yes|" \
+  "$config"
 echo "---- config.ini ----"
 cat "$config"
 listed="$("$emu" -list-avds 2>&1 | tr -d '\r')"

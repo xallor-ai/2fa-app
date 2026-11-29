@@ -8,6 +8,7 @@ import hashlib
 import os
 import re
 import subprocess
+import time
 import uuid
 from owned_process_tree import OwnedProcessTree
 from android_reverse import ReverseLease
@@ -99,6 +100,18 @@ class OwnedEmulator:
         self.process=subprocess.Popen(list(map(str,command)),stdout=stream,stderr=subprocess.STDOUT,creationflags=flags)
         # Keep the original handle even if tracker initialization throws.
         self.tree=OwnedProcessTree(self.process,require_descendant=True)
+        # Recent emulator packages often keep a single long-lived process instead of
+        # a launcher+qemu tree. If the root stays up with no child, own the root.
+        deadline=time.monotonic()+1.5
+        while time.monotonic()<deadline:
+            if self.process.poll() is not None:break
+            self.tree.capture()
+            if any(pid!=self.process.pid for pid in self.tree.identities):
+                break
+            time.sleep(.05)
+        else:
+            if self.process.poll() is None and self.tree.root is not None:
+                self.tree.require_descendant=False
         return self.tree
 
     def close(self):
