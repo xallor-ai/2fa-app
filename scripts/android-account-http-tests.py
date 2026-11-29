@@ -152,7 +152,10 @@ def main():
             except RuntimeError:
                 pass  # The failing assertion may precede any diagnostic file; preserve the original result.
         expected_result = r'OK \(4 tests\)' if args.auto else r'OK \(1 test\)'
-        assert re.search(expected_result, result) and 'FAILURES' not in result and 'INSTRUMENTATION_FAILED' not in result
+        if not (re.search(expected_result, result) and 'FAILURES' not in result and 'INSTRUMENTATION_FAILED' not in result):
+            # Keep the raw runner transcript in the step log; CI artifact may be too large to fetch quickly.
+            print(result[-4000:], flush=True)
+            raise AssertionError(f'instrumentation did not pass; expected {expected_result!r}')
         result_name = 'cloud-copies.json' if args.cloud else ('account-ui.json' if args.ui else ('auto-sync.json' if args.auto else ('sync-runner.json' if args.runner else ('sync-http.json' if args.sync else 'account-http.json'))))
         if args.conflicts: result_name = 'conflict-ui.json'
         if args.cloud_recovery: result_name = 'cloud-recovery.json'

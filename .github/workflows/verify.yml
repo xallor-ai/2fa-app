@@ -37,7 +37,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-37.0/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build strict target SDK candidate
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease --console=plain
       - name: Verify actual release manifest policy and notices
         run: |
           python3 scripts/audit-release-apk.py --apk app/build/outputs/apk/release/app-release-unsigned.apk --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2" --output evidence/local/target37-apk.json
@@ -89,7 +89,7 @@ jobs:
           . scripts/ci-android-path.sh
       - name: Build configured R8 release and production service
         run: >-
-          bash ./gradlew --dependency-verification strict --no-daemon --no-parallel --max-workers=1
+          bash scripts/ci-gradle.sh --dependency-verification strict --no-daemon --no-parallel --max-workers=1
           '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' '-Pkotlin.compiler.execution.strategy=in-process'
           '-PaccountOrigin=https://127.0.0.1:18443'
           thirdPartyInventory :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease :device-tests:assembleDebug :server:distZip --console=plain
@@ -163,7 +163,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build application and instrumentation APKs
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :server:deviceHarnessClasspath --console=plain
       - name: Verify generated QR provider and debug-only fixture boundaries
         run: python3 scripts/audit-qr-manifests.py --output evidence/local/api30-qr-manifests.json
       - name: Verify notices in the actual APK
@@ -296,7 +296,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build without optional profile dependencies
-        run: bash ./gradlew --dependency-verification strict -PprofileExtensions=false --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict -PprofileExtensions=false --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --console=plain
       - name: Verify optional modules are absent from APK
         run: python3 scripts/audit-profile-artifact.py --mode disabled app/build/outputs/apk/debug/app-debug.apk > profile-packaging.json
       - name: Verify notices match the extension-free runtime graph
@@ -347,7 +347,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build actual application and instrumentation
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Create dedicated layout emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -386,7 +386,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build application and instrumentation
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Prepare dedicated emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -505,7 +505,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build real apps and backend harness
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
       - name: Prepare two independent Android installations
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -547,7 +547,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build app and real backend response barrier
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:test --tests com.xallor.server.HeldHeadProxyTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:test --tests com.xallor.server.HeldHeadProxyTest :server:deviceHarnessClasspath --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -594,7 +594,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build app and test-only recovery gates
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -642,7 +642,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
           . scripts/ci-android-path.sh
       - name: Build real app and backend fixture
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -694,7 +694,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' "${image//;/\/}"
           . scripts/ci-android-path.sh
       - name: Build application and actual device tests
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
       - name: Create independent device data disks
         run: |
           bash ./gradlew --dependency-verification strict --stop
@@ -746,7 +746,7 @@ jobs:
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-35/google_apis/x86_64'
           . scripts/ci-android-path.sh
       - name: Build real APKs and lint
-        run: bash ./gradlew --dependency-verification strict :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:lintDebug :app:testDebugUnitTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle.sh --dependency-verification strict :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:lintDebug :app:testDebugUnitTest :server:deviceHarnessClasspath --console=plain
       - name: Verify enabled optional modules are packaged
         run: python3 scripts/audit-profile-artifact.py --mode enabled app/build/outputs/apk/debug/app-debug.apk
       - name: Release build daemon memory before device tests

@@ -1,5 +1,6 @@
 pluginManagement {
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    // Prefer Maven Central for Kotlin plugin modules under parallel Android matrix load.
+    repositories { mavenCentral(); google(); gradlePluginPortal() }
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {
