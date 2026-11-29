@@ -5,7 +5,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.ref }}
+  # Unify push + pull_request on the same branch so we do not burn two full
+  # Android matrices (and starve runners) for one commit.
+  group: verify-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 env:
   # ubuntu-latest may be 26.x without a preinstalled SDK; keep CI self-contained.
@@ -482,7 +484,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         scenario: [edit-delete, cloud-reset]
     steps:
@@ -570,7 +572,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         cut: [before, after]
         selector_state: [legacy, damaged, missing]
@@ -616,7 +618,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
-      fail-fast: false
+      # 24 cells: one resolve flake must cancel siblings or we keep burning
+      # runners (and worsen Maven 429) for 20+ minutes after the first red.
+      fail-fast: true
       matrix:
         cut: [before, after]
         sync: [enabled, disabled]
@@ -664,7 +668,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - api: 30
