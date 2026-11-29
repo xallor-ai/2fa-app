@@ -3,7 +3,9 @@ pluginManagement {
     // plugin portal markers flake; google()/mavenCentral host the real artifacts.
     // Keep portal last as a fallback for unmapped plugins — do not use exclusiveContent
     // excludeGroup here (unsupported in pluginManagement repository filters).
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    // Maven Central first: Kotlin plugin jars live there. Google first under a
+    // thundering-herd matrix makes resolve fail before Central is usefully tried.
+    repositories { mavenCentral(); google(); gradlePluginPortal() }
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {

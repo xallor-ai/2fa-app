@@ -4,10 +4,10 @@
 set -euo pipefail
 attempt=1
 until bash ./gradlew "$@"; do
-  if [ "$attempt" -ge 3 ]; then
+  if [ "$attempt" -ge 5 ]; then
     exit 1
   fi
   echo "Gradle attempt ${attempt} failed; retrying after backoff" >&2
   attempt=$((attempt + 1))
-  sleep $((attempt * 20))
+  sleep $((attempt * 25))
 done
