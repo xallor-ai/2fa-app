@@ -7,7 +7,7 @@
 本仓库长期定位为 **跨平台 Authenticator 产品仓**：统一维护产品契约、领域核心、安全与同步协议、服务端，以及（未来）多平台客户端。Android（`app`）是**第一个平台客户端**，不是架构中心；`server` 经产品契约与客户端协作，不并入客户端共享核心。仓库内 `protocol` 模块是契约的 Kotlin/JVM 落点，不等于其他运行时可直接复用该库。
 
 跨平台原则、平台能力语义、禁止事项与阶段划分见 **[architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)**。  
-模块可移植性审查表（结论待证据）：**[architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)**。  
+模块可移植性审查表：**[architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)**（`model`/`otp`/`crypto` 已有 Phase 2 证据：[phase2-portability-otp-model-crypto](architecture/phase2-portability-otp-model-crypto.md)；其余模块结论仍待审查）。  
 Golden Vectors 落点与缺口：**[architecture/golden-vectors-inventory.md](architecture/golden-vectors-inventory.md)**。
 
 架构定位可以先调整；**不得**在文档中宣称尚未实现的 Harmony/Web 客户端或跨语言共享源码已经存在。下表「跨平台层次」是意图分类，不是已验证可移植性，也不替换本文件的生产依赖图。
