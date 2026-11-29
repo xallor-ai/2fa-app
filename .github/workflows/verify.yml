@@ -429,7 +429,7 @@ jobs:
       - name: Reject actual artifact tampering and version drift in isolated Gradle probes
         run: python scripts/test-dependency-guards.py --output evidence/local/dependency-guards
       - name: Verify notices and corresponding source in the server ZIP
-        run: python scripts/verify-packaged-notices.py --server server/build/distributions/server-0.1.0-dev.zip --output packaged-server-notices.json
+        run: python scripts/verify-packaged-notices.py --server server/build/distributions/server-0.1.0-dev.zip --output evidence/local/packaged-server-notices.json
       - name: Test emulator observation policy
         run: python -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Check module and source handoff boundaries
@@ -443,7 +443,7 @@ jobs:
           name: core-reports-${{ matrix.os }}
           path: |
             junit-discovery.json
-            packaged-server-notices.json
+            evidence/local/packaged-server-notices.json
             evidence/local/repository-policy.json
             evidence/local/dependency-policy.json
             evidence/local/dependency-guards/
