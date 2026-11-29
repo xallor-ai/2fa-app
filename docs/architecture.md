@@ -1,16 +1,16 @@
 # 工程架构与所有权契约
 
-更新：2026-11-28（跨平台定位链接）；模块图与 Android/JVM 事实仍以 2026-11-19 源码为准。本文依据当前源码说明分层、依赖和资源契约；产品交互以 `outputs/当前产品与UI规范.md` 为准。[当前状态](current-state.md)说明实施范围，[验收矩阵](acceptance.md)及专项保存冻结候选、原始失败与外部限制。本文不是新构建或设备验收；当前维护构建与源码归档见[升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/`。
+更新：2026-11-29（跨平台定位链接收紧）；模块图与 Android/JVM 事实仍以 2026-11-19 源码为准。本文依据当前源码说明分层、依赖和资源契约；产品交互以 `outputs/当前产品与UI规范.md` 为准。[当前状态](current-state.md)说明实施范围，[验收矩阵](acceptance.md)及专项保存冻结候选、原始失败与外部限制。本文不是新构建或设备验收；当前维护构建与源码归档见[升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/`。
 
 ## 产品仓库定位
 
-本仓库长期定位为 **跨平台 Authenticator 产品仓**：统一维护产品契约、领域核心、安全与同步协议、服务端，以及（未来）多平台客户端。Android（`app`）是**第一个平台客户端**，不是架构中心；`server` 经 `protocol` 与客户端协作，不并入客户端共享核心。
+本仓库长期定位为 **跨平台 Authenticator 产品仓**：统一维护产品契约、领域核心、安全与同步协议、服务端，以及（未来）多平台客户端。Android（`app`）是**第一个平台客户端**，不是架构中心；`server` 经产品契约与客户端协作，不并入客户端共享核心。仓库内 `protocol` 模块是契约的 Kotlin/JVM 落点，不等于其他运行时可直接复用该库。
 
 跨平台原则、平台能力语义、禁止事项与阶段划分见 **[architecture/cross-platform-architecture.md](architecture/cross-platform-architecture.md)**。  
 模块可移植性审查表（结论待证据）：**[architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)**。  
 Golden Vectors 落点与缺口：**[architecture/golden-vectors-inventory.md](architecture/golden-vectors-inventory.md)**。
 
-架构定位可以先调整；**不得**在文档中宣称尚未实现的 Harmony/Web 客户端或跨语言共享源码已经存在。
+架构定位可以先调整；**不得**在文档中宣称尚未实现的 Harmony/Web 客户端或跨语言共享源码已经存在。下表「跨平台层次」是意图分类，不是已验证可移植性，也不替换本文件的生产依赖图。
 
 ## 实施范围
 

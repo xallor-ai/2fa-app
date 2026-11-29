@@ -1,6 +1,6 @@
 # 跨平台架构原则（产品仓库定位）
 
-更新：2026-11-28。  
+更新：2026-11-29。  
 状态：**架构定位与治理约束**；不表示 Harmony / Web / macOS / 小程序客户端或跨语言共享源码已实现。实现仍按 [current-state](../current-state.md) **deferred**，除非后续 Issue 明确启动。
 
 本文回答：如何把本仓从「Android App + Server」治理成「多平台可自然加入、核心语义不分叉」的产品仓库——**不是**先伪装成已支持多平台的 Monorepo。
@@ -14,8 +14,8 @@
 直接影响：
 
 1. **Android 是第一个平台客户端**，不是整个产品架构的中心。
-2. **`core:*` 应逐步成为平台无关的领域核心**（当前实现仍以 Android/JVM 为主；跨语言复用需证据，见 [platform-dependency-matrix](platform-dependency-matrix.md)）。
-3. **`protocol`、加密格式、同步语义、Golden Vectors** 是所有平台必须遵守的共同契约。
+2. **可移植的是领域语义与产品/wire 契约**，不是默认每个 `core:*` Gradle 模块都必须变成平台无关源码。当前 `core:*` 仍是 Android/JVM 实现基础；`core:account-client` 含 HTTP 基础设施，`core:vault` / `core:sync` 含持久化或协调职责。跨语言复用需证据，见 [platform-dependency-matrix](platform-dependency-matrix.md)。
+3. **产品契约（协议文档、密文格式、同步语义、Golden Vectors）** 是所有平台必须遵守的共同真相。仓库内 `protocol/` 模块是这些契约的 **Kotlin/JVM 实现**（见 `protocol/build.gradle.kts`），不能假设其他运行时可直接消费该库。
 4. Harmony / Web 等可有独立 UI 与系统适配，**不得**各自定义业务规则或密文语义。
 5. **`server` 是独立服务端边界**，通过产品契约与客户端协作，不是客户端共享核心的一部分。
 
@@ -30,39 +30,52 @@ Platform Adapters    KeyProtection · VaultStorage · Transport · Lifecycle · 
         ↓
 Shared Domain Core   OTP · Model · Import · Crypto · Account · Sync（语义）
         ↓
-Product Contracts    protocol · formats · account-key / sync 协议 · Golden Vectors
+Product Contracts    协议文档 / formats / Golden Vectors（语言无关）
+                     + 现有 Kotlin/JVM `protocol` 库（契约的 JVM 落点）
 
 Server ──(via Product Contracts)── 客户端
 ```
 
+上图依赖箭头是**概念分层**，不是替换现有生产 Gradle 图。生产模块图仍以 [architecture.md](../architecture.md) 与 `scripts/check-repository.py` 的 `EDGES` 为准。
+
 | 层 | 现有落点 | 跨平台要求 |
 |----|----------|------------|
-| Product Contract | `protocol/`、`docs/*-protocol.md`、`docs/formats.md`、向量脚本与夹具 | 所有平台共同遵守；单点维护 |
-| Domain Core | `core:model`、`otp`、`import`、`crypto`、`account`、`sync` 等 | 尽可能共享**实现**；不能共享时共享**语义 + 向量** |
-| Storage / Client infra 边界 | `core:vault`、`backup`、`account-client` | 规则共享；文件/HTTP/Keystore 实现平台化 |
+| Product Contract | `docs/*-protocol.md`、`docs/formats.md`、向量脚本与夹具；JVM 落点 `protocol/` | 所有平台共同遵守语义；单点维护文档/向量。其他运行时按契约自行实现，不默认依赖 JVM 库 |
+| Domain Core（语义） | `core:model`、`otp`、`import`、`crypto`、`account`、以及 sync/vault 中的规则切片 | 尽可能共享**实现**；不能共享时共享**语义 + 向量**。不要求每个 Gradle 模块整体可移植 |
+| Storage / Client infra | `core:vault`、`backup`、`account-client`、`core:sync` 中的 I/O/协调 | 规则共享；文件/HTTP/Keystore 实现平台化 |
 | Platform | `app`；未来 `clients/harmony` 等 | UI、系统能力、生命周期独立实现 |
 | Server | `server/` | 不并入客户端 core |
 
-原则：**共享实现优先；无法共享时通过协议与 Golden Vectors 保持一致。** 不允许为跨平台引入**没有实际消费者**的抽象接口或空 SDK。
+原则：**共享实现优先；无法共享时通过协议与 Golden Vectors 保持一致。** 不允许为跨平台引入**没有实际消费者**的抽象接口或空 SDK。共享领域代码不得依赖具体平台适配器；适配器实现所需边界。
 
 ## 平台能力边界（语义契约）
 
 下列能力是架构边界，**不要求**本阶段立刻落成一套 Kotlin `interface` 文件。语义必须先于方法签名。
 
+与 [client-sdk-contract](../client-sdk-contract.md) **端口表同名项必须同义**；本文另列 BackupStorage / Lifecycle / Clipboard / QrScan 等扩展语义边界，**不宣称两表完全相同**，也不要求立刻新增接口。
+
+### 与 client-sdk-contract 对齐的端口
+
 | 能力 | 主要职责 | 语义要点（示例） |
 |------|----------|------------------|
+| Transport | HTTPS、响应限额、取消、刷新单飞 | 重试与幂等边界；取消后不得发布结果 |
+| CryptoEngine | Argon2id / HKDF / XALE / AES-GCM | 与 `account-key-v1` 向量一致；不得静默降级算法或参数 |
 | KeyProtection | 设备密钥保护、解锁与用户认证 | 密钥能否导出；何时需用户认证；锁定后如何拒绝使用 |
 | VaultStorage | 本地 Vault 持久化、事务、查询 | 原子性、并发、删除与迁移；失败不得空库覆盖 |
-| BackupStorage | 备份读写与导入导出 | 预览/去重门禁；与主库替换边界 |
-| Transport | HTTPS、取消、超时、响应处理 | 重试与幂等边界；取消后不得发布结果 |
 | SessionStore | 会话材料安全保存 | 不把 root key 当普通会话字段 |
 | Clock | 当前时间与精度 | OTP period、撤销窗口、boot/monotonic |
-| OtpReader | 二维码扫描与内容识别 | 只产出 URI/载荷；OTP 仍本地计算 |
+| OtpReader | **本地解密后**按算法、digits、period **生成 OTP code** | 不是二维码扫描；输入为已解密种子与参数，输出为 code |
+
+### 额外语义边界（本文件补充）
+
+| 能力 | 主要职责 | 语义要点（示例） |
+|------|----------|------------------|
+| BackupStorage | 备份读写与导入导出 | 预览/去重门禁；与主库替换边界 |
 | Lifecycle | 前后台、锁定、进程终止 | 切后台/锁屏时 Vault 如何保护 |
 | Clipboard | 复制 OTP 与敏感清理 | 寿命与锁定后清理 |
+| QrScan / ImportCapture | 相机扫码或文件导入，产出 URI/载荷 | 只产出可解析输入；OTP 仍由 OtpReader / 领域 OTP 计算 |
 
-最重要：`KeyProtection`、`VaultStorage`、`Transport`、`Lifecycle`。  
-与 [client-sdk-contract](../client-sdk-contract.md) 中的端口表一致；本文强调**语义**，契约文强调调用边界。
+最重要：`KeyProtection`、`VaultStorage`、`Transport`、`Lifecycle`，以及加密路径上的 `CryptoEngine`。
 
 ### Vault 的两个概念
 
@@ -80,7 +93,7 @@ Server ──(via Product Contracts)── 客户端
 | 跨语言共享协议 | Kotlin 与 ArkTS/TS 各自实现，靠契约 + Golden Vectors | **必须具备的兜底** |
 | TypeScript 作为唯一核心 | Android/Harmony 再接入 | **不作为默认选择** |
 
-Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块可被直接引用。后续单独 Issue 做最小可移植性评估（优先 `otp` / `model` / `crypto` 相关切片）；**暂不**改 `account`/`sync` 生产实现。
+Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protocol`）可被直接引用。后续单独 Issue 做最小可移植性评估（优先 `otp` / `model` / `crypto` 相关切片）；**暂不**改 `account`/`sync` 生产实现。
 
 ## Golden Vectors
 
@@ -107,6 +120,8 @@ Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块可被直接�
 - 在文档中宣称多端客户端或共享 KMP 核心「已经完成」。
 
 ## 建议阶段（后续 Issue，非本文交付）
+
+下列阶段是**提案**；Phase 2+、平台选型、新 CI 门禁、向量搬迁与客户端实现须另开独立 Issue，本 PR 不授权启动。
 
 1. **Phase 1（本文）**：架构定位、原则、矩阵占位、向量清单。  
 2. **Phase 2**：`otp`/`model`/`crypto` 可移植性评估与最小验证。  
