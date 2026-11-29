@@ -1,11 +1,24 @@
 pluginManagement {
     // Resolve known plugins as Maven modules. Under parallel Android matrix load the
     // plugin portal markers flake; google()/mavenCentral host the real artifacts.
-    // Keep portal last as a fallback for unmapped plugins — do not use exclusiveContent
-    // excludeGroup here (unsupported in pluginManagement repository filters).
-    // Maven Central first: Kotlin plugin jars live there. Google first under a
-    // thundering-herd matrix makes resolve fail before Central is usefully tried.
-    repositories { mavenCentral(); google(); gradlePluginPortal() }
+    // Content filters (not exclusiveContent excludeGroup) keep each module off the
+    // wrong host so Kotlin does not thrash Google and AGP does not thrash Central.
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx\\..*")
+            }
+        }
+        mavenCentral {
+            content {
+                includeGroup("org.jetbrains.kotlin")
+                includeGroupByRegex("org\\.jetbrains\\..*")
+            }
+        }
+        gradlePluginPortal()
+    }
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {
