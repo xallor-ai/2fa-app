@@ -40,7 +40,7 @@ class ReleaseAccountUiTest:ReleaseAccountDriver() {
             dismissKeyboard();scrollTo("保存令牌").click();text("release-network-user");assertCurrentCode()
             phase="registration";text("设置").click();button("登录/注册");button("创建账号")
             fill("昵称",nickname);fill("邮箱",email);dismissKeyboard()
-            val code=receiveCode(caseId,email);fill("验证码",code);fill("密码",password);dismissKeyboard()
+            val code=receiveCode(caseId,email);fill("验证码",code);dismissKeyboard();fill("密码",password);dismissKeyboard()
             assertTrue(syncChecked());button("创建账号")
             find(By.pkg(app).text("复制恢复密钥"),60000)
             if(config.optBoolean("captureRecovery",false)) {

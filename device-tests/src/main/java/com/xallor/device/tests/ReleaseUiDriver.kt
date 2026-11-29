@@ -139,18 +139,21 @@ abstract class ReleaseUiDriver {
         return text(value)
     }
     protected fun fill(label: String, value: String) {
-        // Registration scrolls under the IME; Compose recomposition after SMTP can also
-        // invalidate UiObject2 mid-walk. Re-find and bring the labeled editor on-screen.
+        // Off-screen Compose editors are absent from the UiAutomator tree until scrolled.
+        // SMTP/code delivery also recomposes and can invalidate UiObject2 mid-walk.
         repeat(4) { attempt ->
             try {
-                var node: UiObject2? = null
-                repeat(6) {
-                    node = device.findObject(By.desc(label))
-                    if (node != null) return@repeat
-                    device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
-                        device.displayWidth / 2, device.displayHeight / 3, 15)
+                if (device.findObject(By.desc(label)) == null) {
+                    runCatching {
+                        UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().description(label))
+                    }
+                    repeat(4) {
+                        if (device.findObject(By.desc(label)) != null) return@repeat
+                        device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
+                            device.displayWidth / 2, device.displayHeight / 3, 15)
+                    }
                 }
-                node = node ?: find(By.desc(label))
+                var node: UiObject2? = find(By.desc(label))
                 while (node != null) {
                     val edits = if (node.className == "android.widget.EditText") listOf(node)
                         else node.findObjects(By.clazz("android.widget.EditText"))
