@@ -89,15 +89,6 @@ internal class PhysicalClickReadiness(
                 if (!windowReady) {
                     previousViewport = null; previousGeometry = null; viewportStableMillis = 0; geometryStableMillis = 0
                     false
-                } else if (scrollOnce && scrollToCalls == 0) {
-                    if (current != previousViewport) { previousViewport = current; viewportSince = now }
-                    viewportStableMillis = now - viewportSince
-                    if (viewportStableMillis >= 250) {
-                        scrollToCalls++
-                        node.performScrollTo()
-                        previousGeometry = null; geometryStableMillis = 0
-                    }
-                    false
                 } else {
                     val target = node.fetchSemanticsNode()
                     var ancestor: androidx.compose.ui.semantics.SemanticsNode? = target
@@ -115,7 +106,17 @@ internal class PhysicalClickReadiness(
                         centerX >= current.frameLeft && centerX < current.frameRight &&
                         centerY >= current.frameTop && centerY < current.safeBottom
                     receipt.put("targetEnabled", enabled).put("clippedCenterSafe", centerSafe)
-                    if (!enabled || !centerSafe) {
+                    // Keep scrolling while IME covers the clipped center; one pass is not enough on short emulators.
+                    if (scrollOnce && !centerSafe && scrollToCalls < 4) {
+                        if (current != previousViewport) { previousViewport = current; viewportSince = now }
+                        viewportStableMillis = now - viewportSince
+                        if (viewportStableMillis >= 250) {
+                            scrollToCalls++
+                            node.performScrollTo()
+                            previousGeometry = null; geometryStableMillis = 0
+                        }
+                        false
+                    } else if (!enabled || !centerSafe) {
                         previousGeometry = null; geometryStableMillis = 0
                         false
                     } else {
