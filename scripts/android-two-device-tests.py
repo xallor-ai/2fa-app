@@ -197,6 +197,7 @@ def run_suite(args, adb, emulator, flags, output):
                             (f'two-device-{phase}-failure.png', 'failure.png')):
                             try: transfer('pull', 'files/test-evidence/'+remote_name, phase_dir/local_name)
                             except Exception as error: (phase_dir/(local_name+'.collection-error')).write_text(type(error).__name__, encoding='utf-8')
+                        print(result[-4000:], flush=True)
                         raise AssertionError(f'{phase} failed; see instrumentation.log')
                     assert not re.search(r'\bam_(anr|crash)\s*:', events), f'{phase}: Android crash/ANR; see system-events.log'
                     for suffix in ('json', 'png'):

@@ -173,6 +173,7 @@ def main():
             for name in ("brand-assets-light.png", "brand-assets-dark.png", "brand-assets.json", "brand-detail.png", "brand-home.png", "brand-flow.json"):
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
+        print(log[-4000:], flush=True)
         raise RuntimeError(f"Device tests did not pass; inspect {output / 'instrumentation.log'}")
     if args.suite == "architecture":
         summary=dict(passed=True,tests=3,failures=0,suite="architecture",apkSha256=hashes,
