@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +38,8 @@ import com.xallor.app.backup.RestoreRow
 }
 
 @Composable internal fun BackupExportScreen(busy: Boolean, back: () -> Unit, export: (CharArray) -> Unit) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
@@ -44,7 +48,14 @@ import com.xallor.app.backup.RestoreRow
             PasswordField("备份密码", password) { password = it }
             PasswordField("确认密码", confirmation) { confirmation = it }
             Text("至少 12 个字符，恢复时需要此密码。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            Button(onClick = { val chars = password.toCharArray(); password = ""; confirmation = ""; export(chars) },
+            Button(onClick = {
+                val chars = password.toCharArray(); password = ""; confirmation = ""
+                // Editing has ended before launching system authentication/SAF.
+                // Do not restore a password input session when the picker returns.
+                focus.clearFocus()
+                keyboard?.hide()
+                export(chars)
+            },
                 enabled = !busy && password.length >= 12 && password == confirmation,
                 modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(13.dp)) { Text("选择保存位置") }
         }
@@ -55,6 +66,9 @@ import com.xallor.app.backup.RestoreRow
     back: () -> Unit, choose: () -> Unit, decrypt: (CharArray) -> Unit, restore: (Set<String>) -> Unit,
     replacingUnavailableVault: Boolean = false,
     needsScreenLock: Boolean = false, configureScreenLock: () -> Unit = {}) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun endEditing() { focus.clearFocus(); keyboard?.hide() }
     var password by remember(fileSelected) { mutableStateOf("") }
     var selected by remember(rows) { mutableStateOf(rows.orEmpty().filterNot { it.duplicate }.map { it.id }.toSet()) }
     Column(Modifier.fillMaxSize()) {
@@ -79,7 +93,7 @@ import com.xallor.app.backup.RestoreRow
             }
             if (fileSelected) {
                 PasswordField("备份密码", password) { password = it }
-                Button({ val chars = password.toCharArray(); password = ""; decrypt(chars) }, enabled = password.isNotEmpty() && !busy,
+                Button({ val chars = password.toCharArray(); password = ""; endEditing(); decrypt(chars) }, enabled = password.isNotEmpty() && !busy,
                     modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(13.dp)) { Text("查看备份") }
             }
         } else {
@@ -98,7 +112,7 @@ import com.xallor.app.backup.RestoreRow
                     }
                 }
             }
-            Button({ restore(selected) }, enabled = !busy && selected.isNotEmpty(),
+            Button({ endEditing(); restore(selected) }, enabled = !busy && selected.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().padding(24.dp).height(52.dp), shape = RoundedCornerShape(13.dp)) { Text("恢复所选令牌") }
         }
     }
