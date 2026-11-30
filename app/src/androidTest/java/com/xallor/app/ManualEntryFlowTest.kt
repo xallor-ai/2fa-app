@@ -140,8 +140,14 @@ class ManualEntryFlowTest {
                     // The explicit field tap is the user action under test. Some
                     // API 30 images keep the IME hidden after a dropdown closes;
                     // do not turn that platform quirk into a false business failure.
+                    // Once popup semantics are gone and the selected value is
+                    // committed, a transient auxiliary window can remain in
+                    // WindowInspector on API 30/35. It is not an input blocker;
+                    // retain the observation for diagnostics but gate on the
+                    // product window and target geometry only.
                     val ready = current.width > 0 && current.height > 0 && current.mainFocused
                     readiness.put("imeVisibleAfterReactivation", current.imeVisible)
+                        .put("transientOtherFocusableWindow", current.otherFocusableWindow)
                     if (!ready) {
                         previous = null; stableMillis = 0L
                         false
