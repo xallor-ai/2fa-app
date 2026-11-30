@@ -102,7 +102,12 @@ class AccountAutoSyncFlowTest {
                     home()
                     waitFor { rule.onAllNodesWithText("peer-auto-alias").fetchSemanticsNodes().isNotEmpty() }
                     assertEquals(2,model.state.value.tokens.size)
-                    account(); tap("退出登录")
+                    account()
+                    // Account details scroll independently of Home. On short
+                    // displays logout is below the viewport; performClick alone
+                    // does not scroll or prove that a real user can reach it.
+                    rule.onNode(hasText("退出登录") and hasClickAction())
+                        .performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
                     waitFor { model.accounts.state.value.ready && model.accounts.state.value.info==null }
                     assertEquals(2,model.state.value.tokens.size)
                     peer.logout(session.accessToken).execute()
