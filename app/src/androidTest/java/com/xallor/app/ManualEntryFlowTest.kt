@@ -112,6 +112,16 @@ class ManualEntryFlowTest {
             rule.waitUntil(5000) { rule.onAllNodes(option).fetchSemanticsNodes().size == 1 }
             rule.onNode(option).assertIsDisplayed().performClick()
             stage = "selection-ready"
+            rule.waitUntil(5000) { rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty() }
+            // Resume editing through an actual user tap after using the menu.
+            // This is explicit reactivation, not evidence
+            // of automatic IME restoration, and never a direct window/IME override.
+            val reactivate = requireImeRestore
+            readiness.put("imeReactivationClicks", if (reactivate) 1 else 0)
+            readiness.put("automaticImeRestorationClaimed", false)
+            if (reactivate) {
+                rule.onNode(isFocused() and hasSetTextAction()).performScrollTo().assertIsDisplayed().performClick()
+            }
             var previous: ChoiceViewport? = null
             var stableSince = 0L
             val started = SystemClock.elapsedRealtime()

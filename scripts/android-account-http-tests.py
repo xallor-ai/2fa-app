@@ -151,10 +151,10 @@ def main():
                 run('pull', f'{fixture_root}/test-evidence/account-ui-failure.json', str(output/'ui-failure.json'))
             except RuntimeError:
                 pass  # The failing assertion may precede any diagnostic file; preserve the original result.
-        if args.auto:
+        if args.auto or args.ui:
+            click_receipt = 'physical-click-auto-sync-login.json' if args.auto else 'physical-click-account-ui.json'
             try:
-                run('pull', f'{fixture_root}/test-evidence/physical-click-auto-sync-login.json',
-                    str(output/'physical-click-auto-sync-login.json'))
+                run('pull', f'{fixture_root}/test-evidence/{click_receipt}', str(output/click_receipt))
             except RuntimeError:
                 pass  # Preserve the original instrumentation failure if setup failed first.
         expected_result = r'OK \(4 tests\)' if args.auto else r'OK \(1 test\)'

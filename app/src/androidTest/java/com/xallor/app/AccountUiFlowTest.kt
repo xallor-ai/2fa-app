@@ -36,6 +36,7 @@ class AccountUiFlowTest {
         }
     }
     private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
+    private val clicks by lazy { PhysicalClickReadiness(rule, "physical-click-account-ui.json") }
     private fun visible(text: String) {
         try { rule.waitUntil(30_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() } }
         catch(failure: Throwable) {
@@ -50,17 +51,9 @@ class AccountUiFlowTest {
         }
     }
     private fun tap(text: String) {
-        val node=rule.onNode(hasText(text) and hasClickAction()).performScrollTo().assertIsEnabled()
-        // IME inset/scroll animations can move a real touch target after Compose is otherwise idle.
-        var previous: androidx.compose.ui.geometry.Rect?=null
-        var stableSince=android.os.SystemClock.elapsedRealtime()
-        rule.waitUntil(10_000) {
-            val next=node.fetchSemanticsNode().boundsInWindow
-            val now=android.os.SystemClock.elapsedRealtime()
-            if(previous!=next) { previous=next;stableSince=now }
-            now-stableSince>=350
-        }
-        node.assertIsDisplayed().performClick()
+        val editing = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        clicks.click(rule.onNode(hasText(text) and hasClickAction()), scrollOnce = true,
+            imePhase = if (editing) PhysicalClickReadiness.ImePhase.EDITING else PhysicalClickReadiness.ImePhase.HIDDEN)
     }
     private fun field(label: String,value: String)=rule.onNodeWithContentDescription(label).performScrollTo().performTextReplacement(value)
     private fun settings()=rule.onNodeWithText("设置",useUnmergedTree=true).performClick()

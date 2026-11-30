@@ -33,8 +33,12 @@ jobs:
           # on-success cleanup runs a dummy build that purges the modules we just
           # resolved before the cache is saved (~5MB empty home vs full plugin set).
           cache-cleanup: never
-      - name: Resolve Gradle plugins once
-        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict help --console=plain
+      - name: Compile shared JVM dependencies once
+        # help resolves plugins only; every Android job would still independently
+        # fetch the same locked Kotlinx POMs and can exhaust Central's rate limit.
+        # Compile through normal task ownership, with strict locks and checksums,
+        # so a failed dependency resolve cannot be hidden in a dependency report.
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict -PcoreOnly --max-workers=2 --no-parallel :server:compileTestKotlin --console=plain
 
   android-target-api:
     needs: [gradle-plugins]

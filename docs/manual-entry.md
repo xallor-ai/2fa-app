@@ -12,6 +12,8 @@
 - `ManualPersistenceTest`：六种算法/位数组合经真实加密文件提交、关闭重开、参数/ID 保留与 URI 导出。属于 JVM 文件集成，不是 Android Keystore 或 UI 验收。
 - `ManualEntryFlowTest`：正式 Compose 表单选择、折叠/重置/非法周期、加密提交、Activity 重建与 URI 核对。须在设备实际运行后才计验收；仅编译不能替代。
 
+菜单选择后的编辑准备通过一次真实点击重新激活仍有焦点的输入框，再观察键盘与窗口稳定；不直接调用系统 IME 显示接口。回执记录 `imeReactivationClicks`，此路径不声明菜单关闭后键盘会自动恢复。参数选择、保存及加密重开断言保持独立。
+
 ```powershell
 . ./scripts/dev.ps1
 ./gradlew.bat --max-workers=2 --no-parallel :core:import:check :core:import:jacocoTestReport :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
