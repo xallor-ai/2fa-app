@@ -131,8 +131,8 @@ class ManualEntryFlowTest {
             rule.waitUntil(5000) {
                 val node = anchor.fetchSemanticsNode()
                 val selectedState = node.config[SemanticsProperties.StateDescription] == value
-                val selectedText = node.config.getOrNull(SemanticsProperties.Text)
-                    ?.any { it.text == value } == true
+                val selectedText = runCatching { node.config[SemanticsProperties.Text] }
+                    .getOrNull()?.any { it.text == value } == true
                 val selected = selectedState || selectedText
                 val popupGone = rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty()
                 readiness.put("selectedValue", selected).put("selectedState", selectedState)
