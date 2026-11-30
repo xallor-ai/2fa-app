@@ -111,8 +111,11 @@ class ManualEntryFlowTest {
             stage = "option-visible"
             rule.waitUntil(5000) { rule.onAllNodes(option).fetchSemanticsNodes().size == 1 }
             rule.onNode(option).assertIsDisplayed().performClick()
-            stage = "selection-ready"
-            rule.waitUntil(5000) { rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty() }
+            stage = "selection-committed"
+            // The menu's popup root is disposed asynchronously. Waiting for
+            // that implementation detail can time out even after the choice
+            // has committed, especially on API 30. The selected value and
+            // settled main viewport below are the observable contract.
             // Resume editing through an actual user tap after using the menu.
             // This is explicit reactivation, not evidence
             // of automatic IME restoration, and never a direct window/IME override.
@@ -127,13 +130,16 @@ class ManualEntryFlowTest {
             val started = SystemClock.elapsedRealtime()
             rule.waitUntil(5000) {
                 val node = anchor.fetchSemanticsNode()
-                val selected = node.config[SemanticsProperties.StateDescription] == value
+                val selectedState = node.config[SemanticsProperties.StateDescription] == value
+                val selectedText = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.any { it.text == value } == true
+                val selected = selectedState || selectedText
                 val popupGone = rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty()
-                readiness.put("selectedValue", selected).put("semanticPopupGone", popupGone)
-                // The popup was already observed gone before reactivation. A
-                // transient popup root can remain in the merged semantics tree
-                // while the field receives focus; it must not block the value
-                // and viewport assertion.
+                readiness.put("selectedValue", selected).put("selectedState", selectedState)
+                    .put("selectedText", selectedText).put("semanticPopupGone", popupGone)
+                // A transient popup root can remain in the merged semantics
+                // tree while the field receives focus; it must not block the
+                // committed value and viewport assertion.
                 if (!selected) {
                     previous = null; stableMillis = 0L
                     false

@@ -57,7 +57,7 @@ class ReleaseAccountUiTest:ReleaseAccountDriver() {
             val secondPid=device.executeShellCommand("pidof $app").trim();assertNotEquals(firstPid,secondPid)
             text("release-network-user");assertCurrentCode();text("设置").click();find(By.pkg(app).text(nickname),60000).click()
             find(By.pkg(app).text("已同步"),60000);report.put("coldAccountAndOtpPersisted",true).put("firstPid",firstPid).put("secondPid",secondPid)
-            phase="password-login";button("退出登录");button("登录/注册")
+            phase="password-login";button("退出登录");text("未登录");button("登录/注册")
             fill("邮箱",email);fill("密码",password);dismissKeyboard();button("登录")
             find(By.pkg(app).text(nickname),60000);find(By.pkg(app).text("已同步"),60000)
             report.put("passwordLoginAndSyncVerified",true).put("appLock",false).put("passed",true)
