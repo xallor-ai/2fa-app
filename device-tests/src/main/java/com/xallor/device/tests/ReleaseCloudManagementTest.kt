@@ -122,7 +122,9 @@ class ReleaseCloudManagementTest:ReleaseAccountDriver() {
             button("云端副本");text("1 个令牌");text("release-extra-user");checked("pre-clear");report.put("realPasswordReauthenticationVerified",true)
             phase("clear");button("清空云端副本");text("暂无云端副本");checked("cleared");report.put("cloudClearWithLocalPreservation",true)
             find(By.pkg(app).desc("返回")).click();homeFromAccount();localTokens();account();assertFalse(syncChecked())
-            phase("reset-login");button("退出登录");button("登录/注册");fill("邮箱",email);fill("密码",password);dismissKeyboard();button("登录")
+            // Logout persists asynchronously, as in the earlier reauthentication path.
+            // Observe the signed-out screen before the one login-entry click.
+            phase("reset-login");button("退出登录");text("未登录");button("登录/注册");fill("邮箱",email);fill("密码",password);dismissKeyboard();button("登录")
             find(By.pkg(app).text("Release account"),60000);assertFalse(syncChecked());button("云端副本");text("暂无云端副本");checked("reset-login")
             report.put("reloginDidNotRecreateCloud",true);find(By.pkg(app).desc("返回")).click();homeFromAccount();localTokens()
             phase("cold");val first=device.executeShellCommand("pidof $app").trim();device.executeShellCommand("am force-stop $app")
