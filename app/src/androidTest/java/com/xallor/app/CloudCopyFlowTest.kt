@@ -45,7 +45,9 @@ class CloudCopyFlowTest {
     private fun tap(text:String) {
         val matcher=hasText(text) and hasClickAction()
         waitFor { rule.onAllNodes(matcher).fetchSemanticsNodes().size==1 }
-        rule.onNode(matcher).let {if(text=="保存令牌") it.performScrollTo() else it}.performClick()
+        rule.onNode(matcher).let {
+            if (text == "保存令牌" || text == "登录") it.performScrollTo() else it
+        }.assertIsDisplayed().assertIsEnabled().performClick()
     }
     private fun field(name:String,value:String)=rule.onNodeWithContentDescription(name).performScrollTo().performTextReplacement(value)
     private fun add(name:String,secret:String) { rule.onNodeWithContentDescription("添加令牌").performClick();tap("手动输入");field("服务名称","GitHub");field("账号名称",name);field("密钥",secret);tap("保存令牌");waitFor { model.state.value.tokens.any { it.account==name } && rule.onAllNodesWithContentDescription("添加令牌").fetchSemanticsNodes().isNotEmpty() } }
