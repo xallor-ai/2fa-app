@@ -7,7 +7,12 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-BASH = shutil.which('bash') if os.name != 'nt' else str(Path(os.environ['LOCALAPPDATA']) / 'Programs/Git/bin/bash.exe')
+BASH = shutil.which('bash')
+if os.name == 'nt':
+    # Prefer Git Bash to the WindowsApps WSL launcher, on developer and CI hosts.
+    git = shutil.which('git')
+    candidates = (Path(git).parent.parent / 'bin/bash.exe', Path(git).parent / 'bash.exe') if git else ()
+    BASH = next((str(path) for path in candidates if path.is_file()), None)
 
 
 @unittest.skipUnless(BASH and Path(BASH).is_file(), 'Bash required')
