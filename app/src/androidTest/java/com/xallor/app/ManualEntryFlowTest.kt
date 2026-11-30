@@ -140,7 +140,7 @@ class ManualEntryFlowTest {
                     // The explicit field tap is the user action under test. Some
                     // API 30 images keep the IME hidden after a dropdown closes;
                     // do not turn that platform quirk into a false business failure.
-                    val ready = current.mainFocused && !current.otherFocusableWindow
+                    val ready = current.width > 0 && current.height > 0 && current.mainFocused
                     readiness.put("imeVisibleAfterReactivation", current.imeVisible)
                     if (!ready) {
                         previous = null; stableMillis = 0L
