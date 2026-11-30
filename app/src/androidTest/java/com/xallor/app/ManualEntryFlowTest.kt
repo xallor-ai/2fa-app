@@ -112,14 +112,6 @@ class ManualEntryFlowTest {
             rule.waitUntil(5000) { rule.onAllNodes(option).fetchSemanticsNodes().size == 1 }
             rule.onNode(option).assertIsDisplayed().performClick()
             stage = "selection-ready"
-            // Dropdown dismissal can leave a focused editable without restoring the
-            // real IME viewport on current emulator builds. When the guest IME policy
-            // requires a visible IME, request it explicitly before settling.
-            if (requireImeRestore) {
-                rule.activityRule.scenario.onActivity {
-                    it.window.insetsController?.show(WindowInsets.Type.ime())
-                }
-            }
             var previous: ChoiceViewport? = null
             var stableSince = 0L
             val started = SystemClock.elapsedRealtime()

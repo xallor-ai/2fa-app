@@ -103,6 +103,23 @@ class BindOwnedEmulatorTreeTest(unittest.TestCase):
 
 
 class ClearDebugApplicationTest(unittest.TestCase):
+    def test_unreadable_private_storage_is_not_proof_of_empty_storage(self):
+        for message in ('error: device offline', 'run-as: package not debuggable', 'Permission denied'):
+            def fake_run(argv, **kwargs):
+                if 'clear' in argv:
+                    return subprocess.CompletedProcess(argv, 0, 'Success\n', '')
+                if 'run-as' in argv:
+                    return subprocess.CompletedProcess(argv, 1, '', message)
+                return subprocess.CompletedProcess(argv, 0, '', '')
+            with self.subTest(message=message), patch('android_test_resources.subprocess.run', side_effect=fake_run):
+                with self.assertRaisesRegex(RuntimeError, 'private storage'):
+                    clear_debug_application('adb', 'emulator-5554', 'com.xallor.app.debug')
+
+    def test_clear_nonzero_exit_cannot_pass_with_success_text(self):
+        with patch('android_test_resources.subprocess.run', return_value=subprocess.CompletedProcess([], 1, 'Success', '')):
+            with self.assertRaises(RuntimeError):
+                clear_debug_application('adb', 'emulator-5554', 'com.xallor.app.debug')
+
     def test_force_stop_then_clear_and_wait_until_vault_files_are_gone(self):
         calls=[]
         def fake_run(argv,**kwargs):

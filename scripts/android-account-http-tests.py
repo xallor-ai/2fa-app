@@ -151,6 +151,12 @@ def main():
                 run('pull', f'{fixture_root}/test-evidence/account-ui-failure.json', str(output/'ui-failure.json'))
             except RuntimeError:
                 pass  # The failing assertion may precede any diagnostic file; preserve the original result.
+        if args.auto:
+            try:
+                run('pull', f'{fixture_root}/test-evidence/physical-click-auto-sync-login.json',
+                    str(output/'physical-click-auto-sync-login.json'))
+            except RuntimeError:
+                pass  # Preserve the original instrumentation failure if setup failed first.
         expected_result = r'OK \(4 tests\)' if args.auto else r'OK \(1 test\)'
         if not (re.search(expected_result, result) and 'FAILURES' not in result and 'INSTRUMENTATION_FAILED' not in result):
             # Keep the raw runner transcript in the step log; CI artifact may be too large to fetch quickly.

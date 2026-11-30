@@ -8,6 +8,23 @@ from owned_process_tree import OwnedProcessTree,ProcessIdentity,checked_process
 FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
 
 class OwnedTreeTest(unittest.TestCase):
+    def test_child_spawned_during_grace_period_is_captured_before_kill(self):
+        launcher=Mock(pid=100); launcher.poll.return_value=None
+        parent=Mock(pid=100); parent.create_time.return_value=10
+        child=Mock(pid=101); child.create_time.return_value=11; child.ppid.return_value=100
+        parent.status.return_value=child.status.return_value='running'
+        parent.is_running.return_value=child.is_running.return_value=True
+        parent.children.return_value=[]; child.children.return_value=[]
+        parent.terminate.side_effect=lambda: setattr(parent.children,'return_value',[child])
+        parent.kill.side_effect=lambda: setattr(parent.is_running,'return_value',False)
+        child.kill.side_effect=lambda: setattr(child.is_running,'return_value',False)
+        with patch('owned_process_tree.psutil.Process',side_effect=lambda pid: parent if pid==100 else child):
+            tree=OwnedProcessTree(launcher)
+            report=tree.close(grace_seconds=.02,kill_seconds=.02)
+        child.kill.assert_called_once()
+        self.assertTrue(report['stopped'],report)
+        self.assertIn(101,[x['pid'] for x in report['tracked']])
+
     def test_root_only_requires_observed_identity_even_after_parent_exit(self):
         launcher=Mock(pid=12345);launcher.poll.return_value=0
         with patch('owned_process_tree.psutil.Process') as inspect:

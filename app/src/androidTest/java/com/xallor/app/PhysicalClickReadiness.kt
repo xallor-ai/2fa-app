@@ -27,7 +27,8 @@ internal class PhysicalClickReadiness(
     enum class ImePhase { EDITING, HIDDEN }
     private val calls = JSONArray()
     init {
-        require(receiptName in setOf("physical-click-local-first-save.json", "physical-click-backup-home.json"))
+        require(receiptName in setOf("physical-click-local-first-save.json", "physical-click-backup-home.json",
+            "physical-click-backup-restore.json", "physical-click-auto-sync-login.json"))
     }
     private data class Viewport(val focused: Boolean, val otherFocusable: Boolean, val ime: Boolean, val imeBottom: Int,
         val width: Int, val height: Int, val decorLeft: Int, val decorTop: Int,

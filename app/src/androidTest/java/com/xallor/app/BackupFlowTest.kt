@@ -198,7 +198,11 @@ class BackupFlowTest {
         rule.onNodeWithText("从备份恢复").performClick()
         selectFile(); decrypt(password)
         visible("可恢复 1 · 已存在 0")
-        rule.onNodeWithText("恢复所选令牌").performClick()
+        // The password editor has just left composition. Wait for its real IME
+        // viewport to settle before the single restore tap; keep the result deadline.
+        PhysicalClickReadiness(rule, "physical-click-backup-restore.json").click(
+            rule.onNodeWithText("恢复所选令牌"), scrollOnce = false,
+            imePhase = PhysicalClickReadiness.ImePhase.HIDDEN)
         visible("已恢复 1 个令牌")
         rule.onNodeWithText("完成").performClick()
         rule.onNodeWithText("backup-alias").assertExists()

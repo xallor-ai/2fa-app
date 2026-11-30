@@ -16,7 +16,7 @@ from diagnostic_artifacts import permission_artifact,decode_artifact,verify_imag
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.xallor.app.debug"
 CLICK_READINESS_ARTIFACTS = {
-    "local": ("physical-click-local-first-save.json", "physical-click-backup-home.json"),
+    "local": ("physical-click-local-first-save.json", "physical-click-backup-home.json", "physical-click-backup-restore.json"),
     "copy": ("physical-click-local-first-save.json",),
 }
 

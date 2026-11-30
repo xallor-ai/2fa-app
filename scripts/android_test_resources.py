@@ -126,17 +126,20 @@ def clear_debug_application(adb, serial, package, timeout=15):
                               creationflags=FLAGS)
     shell('am','force-stop',package)
     cleared=shell('pm','clear',package)
-    if 'Success' not in (cleared.stdout or '')+(cleared.stderr or ''):
+    if cleared.returncode != 0 or (cleared.stdout or '').strip() != 'Success':
         raise RuntimeError(f'pm clear failed for {package}: {((cleared.stdout or "")+(cleared.stderr or ""))[:400]}')
     deadline=time.monotonic()+timeout
     leftover=''
     while time.monotonic()<deadline:
         listing=shell('run-as',package,'ls','-A','no_backup')
         leftover=((listing.stdout or '')+(listing.stderr or '')).strip()
-        missing=listing.returncode!=0 or 'No such file' in leftover or leftover in ('','no_backup')
-        if missing or leftover=='.':
-            return
-        if not re.search(r'(vault\.bin|vault-state|account\.bin)\b', leftover):
+        # Only the precise missing-directory response is an empty-state result.
+        # Offline devices, run-as denial and permission failures are not evidence.
+        missing = listing.returncode != 0 and re.fullmatch(
+            r"ls: no_backup: No such file or directory", leftover) is not None
+        if listing.returncode != 0 and not missing:
+            raise RuntimeError(f'Cannot inspect private storage for {package}: {leftover[:400]}')
+        if missing or not leftover:
             return
         time.sleep(.2)
     raise RuntimeError(f'Dedicated reset left app files for {package}: {leftover[:400]}')

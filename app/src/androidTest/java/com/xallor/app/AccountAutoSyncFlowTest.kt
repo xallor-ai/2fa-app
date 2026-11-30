@@ -60,7 +60,10 @@ class AccountAutoSyncFlowTest {
         rule.onNodeWithText("设置",useUnmergedTree=true).performClick(); tap("登录/注册")
         waitFor { model.accounts.state.value.ready }
         field("邮箱",fixture.getValue("email").jsonPrimitive.content)
-        field("密码",fixture.getValue("password").jsonPrimitive.content); tap("登录")
+        field("密码",fixture.getValue("password").jsonPrimitive.content)
+        PhysicalClickReadiness(rule, "physical-click-auto-sync-login.json").click(
+            rule.onNode(hasText("登录") and hasClickAction()), scrollOnce = true,
+            imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         waitFor { model.accounts.state.value.unlocked && model.accounts.state.value.syncStatus=="current" }
         rule.onNodeWithText("已同步").assertExists()
         val password=fixture.getValue("password").jsonPrimitive.content.toCharArray()
