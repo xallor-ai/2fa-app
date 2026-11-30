@@ -25,7 +25,23 @@ class CloudCopyFlowTest {
         }
     }
     private lateinit var model: VaultViewModel
-    private fun waitFor(condition:()->Boolean)=rule.waitUntil(45000,condition)
+    private fun waitFor(condition:()->Boolean) {
+        try { rule.waitUntil(45000,condition) }
+        catch (failure: Throwable) {
+            runCatching {
+                val state=model.accounts.state.value
+                val report=buildJsonObject {
+                    put("route",state.route);put("ready",state.ready);put("busy",state.busy)
+                    put("hasIdentity",state.info!=null);put("unlocked",state.unlocked)
+                    put("syncEnabled",state.syncEnabled);put("syncStatus",state.syncStatus)
+                    put("errorPresent",state.error!=null)
+                }
+                InstrumentationRegistry.getInstrumentation().targetContext.testEvidenceDirectory()
+                    .resolve("cloud-copy-failure.json").writeText(report.toString())
+            }.exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
+        }
+    }
     private fun tap(text:String) {
         val matcher=hasText(text) and hasClickAction()
         waitFor { rule.onAllNodes(matcher).fetchSemanticsNodes().size==1 }

@@ -151,6 +151,11 @@ def main():
                 run('pull', f'{fixture_root}/test-evidence/account-ui-failure.json', str(output/'ui-failure.json'))
             except RuntimeError:
                 pass  # The failing assertion may precede any diagnostic file; preserve the original result.
+        if args.cloud and not re.search(r'OK \(1 test\)', result):
+            try:
+                run('pull', f'{fixture_root}/test-evidence/cloud-copy-failure.json', str(output/'cloud-copy-failure.json'))
+            except RuntimeError:
+                pass  # A failure before account initialization has no state receipt.
         if args.auto or args.ui:
             click_receipt = 'physical-click-auto-sync-login.json' if args.auto else 'physical-click-account-ui.json'
             try:
