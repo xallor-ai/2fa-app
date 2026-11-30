@@ -44,6 +44,7 @@ class UndoProcessTest {
             var delete: UiObject2? = deleteText
             while (delete != null && !delete.isClickable) delete = delete.parent
             checkNotNull(delete) { "Delete action has no clickable ancestor" }
+            timing.put("deleteBounds", delete.visibleBounds.toShortString()).put("deleteEnabled", delete.isEnabled)
             val beforeDelete = SystemClock.elapsedRealtime()
             timing.put("beforeDeleteElapsed", beforeDelete).put("previousAppPid", beforePid)
             device.waitForIdle()
@@ -71,6 +72,11 @@ class UndoProcessTest {
             assertEquals(driverPid, Process.myPid())
             timing.put("reopenedAppPid", afterPid).put("passed", true)
             device.dumpWindowHierarchy(File(evidence, "restored-ui.xml"))
+        } catch (failure: Throwable) {
+            timing.put("failureType", failure.javaClass.name)
+            runCatching { device.dumpWindowHierarchy(File(evidence, "failure-ui.xml")) }
+                .exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
         } finally {
             File(evidence, "driver.json").writeText(timing.toString())
             config.waitForIdleTimeout = oldIdle

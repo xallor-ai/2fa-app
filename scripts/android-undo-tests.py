@@ -61,7 +61,7 @@ def main():
                 raise RuntimeError(f'Undo {phase} failed; inspect {output}')
         summary.update(passed=True, tests=3, failures=0)
     finally:
-        for name in ('driver.json', 'restored-ui.xml'):
+        for name in ('driver.json', 'restored-ui.xml', 'failure-ui.xml'):
             try:
                 run('pull', f'/sdcard/Android/data/{DRIVER}/files/test-evidence/{name}', str(output / name))
             except RuntimeError:
