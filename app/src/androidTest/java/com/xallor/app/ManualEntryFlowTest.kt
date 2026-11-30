@@ -92,9 +92,14 @@ class ManualEntryFlowTest {
             return checkNotNull(result)
         }
         try {
-            // Semantic disposal alone does not settle the real IME viewport after
-            // a focusable popup returns focus to the still-focused editable field.
-            rule.waitUntil(5000) { rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty() }
+            // A dismissed menu can remain as a stale semantics root while its
+            // real window is already gone. Gate the next click on the product
+            // window and usable geometry instead of popup-tree disposal.
+            rule.waitUntil(5000) {
+                val current = viewport()
+                current.mainFocused && !current.otherFocusableWindow &&
+                    current.width > 0 && current.height > 0
+            }
             val before = viewport()
             readiness.put("beforeMainFocused", before.mainFocused).put("beforeOtherFocusableWindow", before.otherFocusableWindow)
             check(before.mainFocused && !before.otherFocusableWindow) { "Choice baseline requires the main window after popup disposal" }
