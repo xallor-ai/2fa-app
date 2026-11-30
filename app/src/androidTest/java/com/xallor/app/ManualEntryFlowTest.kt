@@ -130,7 +130,11 @@ class ManualEntryFlowTest {
                 val selected = node.config[SemanticsProperties.StateDescription] == value
                 val popupGone = rule.onAllNodes(popup).fetchSemanticsNodes().isEmpty()
                 readiness.put("selectedValue", selected).put("semanticPopupGone", popupGone)
-                if (!selected || !popupGone) {
+                // The popup was already observed gone before reactivation. A
+                // transient popup root can remain in the merged semantics tree
+                // while the field receives focus; it must not block the value
+                // and viewport assertion.
+                if (!selected) {
                     previous = null; stableMillis = 0L
                     false
                 } else {
