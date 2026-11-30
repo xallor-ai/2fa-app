@@ -38,11 +38,7 @@ internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActi
             // Preserve the original sequence as an independently runnable boundary.
             // No IME observation or extra wait before the original actions.
             field.performTextReplacement(value)
-            // Scroll the owning vertical container. Scrolling the text node
-            // itself can leave the action clipped while the IME resizes it.
-            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("保存更改"))
-            val save = onNodeWithText("保存更改")
-            save.assertIsDisplayed().performClick()
+            onNodeWithText("保存更改").performScrollTo().assertIsDisplayed().performClick()
             report.put("saveClicks",1).put("inputAndClickPerformed",true)
             return
         }

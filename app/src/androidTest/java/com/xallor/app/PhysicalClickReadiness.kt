@@ -75,7 +75,11 @@ internal class PhysicalClickReadiness(
             val focusedEditable = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val controlledShowIme = Settings.Secure.getInt(context.contentResolver, "show_ime_with_hard_keyboard", 0) == 1
-            val expectIme = imePhase == ImePhase.EDITING && focusedEditable && (before.ime || controlledShowIme)
+            // The hardware-keyboard setting only permits an IME; it does not
+            // prove that the IME is visible in this frame. Use the actual
+            // insets observation so a pending IME show cannot deadlock the
+            // bounded readiness gate.
+            val expectIme = imePhase == ImePhase.EDITING && focusedEditable && before.ime
             receipt.put("beforeImeVisible", before.ime).put("focusedEditable", focusedEditable)
                 .put("controlledShowIme", controlledShowIme).put("expectedImeVisible", expectIme)
             var previousViewport: Viewport? = null; var viewportSince = 0L
