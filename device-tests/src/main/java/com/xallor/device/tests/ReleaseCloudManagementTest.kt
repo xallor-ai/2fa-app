@@ -66,12 +66,29 @@ class ReleaseCloudManagementTest:ReleaseAccountDriver() {
         assertFalse(device.hasObject(By.pkg(app).text("Release Cloud")));assertFalse(device.hasObject(By.pkg(app).text("cloud-only-alias")))
         otp("local-offline-alias","12345678901234567890");otp("release-extra-user","12345678901234567890123456789012")
     }
-    private fun chooseGroup(issuer:String) {
-        val input=File(fixtureContext.filesDir,"test-evidence/release-cloud-management.json")
-        fun mark(step:String) { input.writeText(JSONObject().put("passed",false).put("chooseGroupStep",step).toString()) }
-        mark("issuer-row");find(By.pkg(app).text(issuer),30000).click()
-        mark("ungrouped-option");find(By.pkg(app).text("未分组"),30000).click()
-        mark("release-option");find(By.pkg(app).text("Release"),30000).click()
+    private fun chooseGroup(issuer:String, report:JSONObject) {
+        val output=File(fixtureContext.filesDir,"test-evidence/release-cloud-management.json")
+        fun mark(step:String) { report.put("chooseGroupStep",step);output.writeText(report.toString(2)) }
+        fun clickFresh(label:String) {
+            val deadline=SystemClock.elapsedRealtime()+30000
+            var staleReads=0
+            while(true) {
+                val remaining=deadline-SystemClock.elapsedRealtime()
+                check(remaining>0) { "Group navigation node did not become available" }
+                try { find(By.pkg(app).text(label),remaining).click();return }
+                catch(stale:StaleObjectException) {
+                    // UiObject2 fails refreshing accessibility before injecting
+                    // the click. Re-query that node; never repeat a returned tap.
+                    staleReads++
+                    report.put("groupStaleReads",report.optInt("groupStaleReads")+1)
+                    output.writeText(report.toString(2))
+                    if(staleReads>=3 || SystemClock.elapsedRealtime()>=deadline) throw stale
+                }
+            }
+        }
+        mark("issuer-row");clickFresh(issuer)
+        mark("ungrouped-option");clickFresh("未分组")
+        mark("release-option");clickFresh("Release")
         mark("save");button("保存更改")
         mark("saved-row");find(By.pkg(app).text(issuer),30000)
     }
@@ -104,9 +121,9 @@ class ReleaseCloudManagementTest:ReleaseAccountDriver() {
         try {
             phase("group");start(report,"initialLaunch");text("release-network-user");text("设置").click();assertFalse(appLockSwitch().isChecked)
             button("分组管理");button("新建分组");fill("分组名称","Release");dismissKeyboard();button("保存分组")
-            find(By.pkg(app).desc("编辑分组 Release"));find(By.pkg(app).desc("返回")).click();text("令牌").click();chooseGroup("Release Network")
+            find(By.pkg(app).desc("编辑分组 Release"));find(By.pkg(app).desc("返回")).click();text("令牌").click();chooseGroup("Release Network",report)
             find(By.desc("添加令牌")).click();text("手动输入").click();fill("服务名称","Release Extra");fill("账号名称","release-extra-user")
-            fill("密钥","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA");dismissKeyboard();button("保存令牌");text("release-extra-user");chooseGroup("Release Extra")
+            fill("密钥","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA");dismissKeyboard();button("保存令牌");text("release-extra-user");chooseGroup("Release Extra",report)
             account();setSync(true);checked("grouped");report.put("groupAndTwoCredentialsUploaded",true)
             phase("offline");setSync(false);checked("paused");homeFromAccount();text("Release Network").click();fill("账号名称","local-offline-alias");dismissKeyboard();button("保存更改")
             localTokens();account();assertFalse(syncChecked());checked("offline");report.put("syncOffLocalEditVerified",true)
