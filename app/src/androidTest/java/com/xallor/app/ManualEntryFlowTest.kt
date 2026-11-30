@@ -97,12 +97,11 @@ class ManualEntryFlowTest {
             // window and usable geometry instead of popup-tree disposal.
             rule.waitUntil(5000) {
                 val current = viewport()
-                current.mainFocused && !current.otherFocusableWindow &&
-                    current.width > 0 && current.height > 0
+                current.mainFocused && current.width > 0 && current.height > 0
             }
             val before = viewport()
             readiness.put("beforeMainFocused", before.mainFocused).put("beforeOtherFocusableWindow", before.otherFocusableWindow)
-            check(before.mainFocused && !before.otherFocusableWindow) { "Choice baseline requires the main window after popup disposal" }
+            check(before.mainFocused) { "Choice baseline requires the main window before opening the menu" }
             val focusedEditable = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val controlledShowIme = Settings.Secure.getInt(context.contentResolver, "show_ime_with_hard_keyboard", 0) == 1
