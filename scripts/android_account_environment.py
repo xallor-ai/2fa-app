@@ -60,12 +60,26 @@ class AccountEnvironment:
     def wait_uid(self,uid):
         deadline=time.monotonic()+20
         while time.monotonic()<deadline:
-            self.device.call('wait-for-device',timeout=10)
-            if self.device.uid()==str(uid):return
+            try:
+                self.device.call('wait-for-device',timeout=10)
+                if self.device.uid()==str(uid):return
+            except RuntimeError:
+                # adbd restarts during root/unroot. Keep observing the same
+                # owned emulator instead of treating the reconnect as a new
+                # device or failing before the requested UID is visible.
+                pass
             time.sleep(.2)
         raise RuntimeError('Expected ADB identity not observed')
     def unroot(self):
-        if self.device.uid()!='2000':self.device.call('unroot');self.wait_uid(2000)
+        for attempt in range(3):
+            try:
+                if self.device.uid()=='2000':break
+            except RuntimeError:
+                pass
+            self.device.call('unroot',check=False)
+            try:self.wait_uid(2000);break
+            except RuntimeError:
+                if attempt==2:raise
         if self.device.uid()!='2000':raise RuntimeError('Acceptance requires shell UID')
     def health(self,label):
         data=self.device.call('logcat','-b','events','-d')
