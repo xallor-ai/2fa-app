@@ -174,7 +174,8 @@ class ManualEntryFlowTest {
                     // WindowInspector on API 30/35. It is not an input blocker;
                     // retain the observation for diagnostics but gate on the
                     // product window and target geometry only.
-                    val ready = current.width > 0 && current.height > 0 && current.mainFocused
+                    val ready = current.width > 0 && current.height > 0 && current.mainFocused &&
+                        (!requireImeRestore || (current.imeVisible && current.imeBottom > 0))
                     readiness.put("imeVisibleAfterReactivation", current.imeVisible)
                         .put("transientOtherFocusableWindow", current.otherFocusableWindow)
                     if (!ready) {
