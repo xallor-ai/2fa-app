@@ -41,7 +41,11 @@ class LocalVaultFlowTest {
         rule.onNodeWithText("手动输入").performClick()
         rule.onNodeWithContentDescription("服务名称").performTextInput("GitHub")
         rule.onNodeWithContentDescription("账号名称").performTextInput("local-test-user")
-        rule.onNodeWithContentDescription("密钥").performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        val secretField = rule.onNodeWithContentDescription("密钥")
+        // Establish a real editing gesture before the physical-click gate;
+        // performTextInput alone can leave the field focused while the IME is
+        // still hidden on API 35 hardware-keyboard images.
+        secretField.performClick().performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
         PhysicalClickReadiness(rule, "physical-click-local-first-save.json").click(
             rule.onNodeWithText("保存令牌"), scrollOnce = true, imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         rule.awaitHomeToken("local-test-user")
