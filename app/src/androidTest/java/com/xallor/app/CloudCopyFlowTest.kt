@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CloudCopyFlowTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    private val clicks by lazy { PhysicalClickReadiness(rule, "physical-click-account-ui.json") }
     companion object { lateinit var fixture: JsonObject
         @JvmStatic @BeforeClass fun setup() { val c=InstrumentationRegistry.getInstrumentation().targetContext
             check(c.packageName=="com.xallor.app.debug" && !c.noBackupFilesDir.resolve("vault-state").exists())
@@ -74,7 +75,9 @@ class CloudCopyFlowTest {
         field("服务名称","GitHub Cloud");field("显示名称","cloud-edited")
         rule.onNodeWithContentDescription("图标").performScrollTo().performClick()
         rule.onNode(hasText("Google") and hasClickAction()).performScrollTo().performClick()
-        rule.onNode(hasText("保存更改") and hasClickAction()).performScrollTo().performClick()
+        val editing = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        clicks.click(rule.onNode(hasText("保存更改") and hasClickAction()), scrollOnce = true,
+            imePhase = if (editing) PhysicalClickReadiness.ImePhase.EDITING else PhysicalClickReadiness.ImePhase.HIDDEN)
         waitFor { !model.accounts.state.value.busy && model.accounts.state.value.cloud.any { it.issuer=="GitHub Cloud" } }
         assertEquals("google",model.accounts.state.value.cloud.single {it.issuer=="GitHub Cloud"}.icon)
         rule.onNodeWithContentDescription("返回").performClick();tap("云端副本")
