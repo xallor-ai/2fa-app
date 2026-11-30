@@ -39,7 +39,7 @@ internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActi
             // No IME observation or extra wait before the original actions.
             field.performTextReplacement(value)
             val save = onNodeWithText("保存更改")
-            repeat(4) { save.performScrollTo() }
+            save.performScrollTo()
             save.assertIsDisplayed().performClick()
             report.put("saveClicks",1).put("inputAndClickPerformed",true)
             return

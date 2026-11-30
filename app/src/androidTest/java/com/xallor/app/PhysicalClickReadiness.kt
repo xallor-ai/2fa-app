@@ -90,7 +90,7 @@ internal class PhysicalClickReadiness(
                 val current = viewport(); lastViewport = current
                 val now = SystemClock.elapsedRealtime()
                 val windowReady = current.focused && current.width > 0 && current.height > 0 &&
-                    if (imePhase == ImePhase.EDITING) true
+                    if (imePhase == ImePhase.EDITING) current.ime && current.imeBottom > 0
                     else !current.otherFocusable && !current.ime && current.imeBottom == 0
                 if (!windowReady) {
                     previousViewport = null; previousGeometry = null; viewportStableMillis = 0; geometryStableMillis = 0
