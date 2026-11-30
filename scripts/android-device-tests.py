@@ -21,6 +21,25 @@ CLICK_READINESS_ARTIFACTS = {
 }
 
 
+def read_health_events(adb, serial, output, name):
+    """Retry only the read-only log transport; retain every attempt and fail closed."""
+    for attempt in range(1, 4):
+        result = subprocess.run([adb, '-s', serial, 'logcat', '-b', 'events', '-d'],
+                                capture_output=True, text=True, encoding='utf-8',
+                                errors='replace', timeout=30)
+        (output / f'{name}.attempt-{attempt}.stdout').write_text(result.stdout, encoding='utf-8')
+        (output / f'{name}.attempt-{attempt}.stderr').write_text(result.stderr, encoding='utf-8')
+        (output / f'{name}.attempt-{attempt}.status').write_text(str(result.returncode), encoding='ascii')
+        # A partial failed read can already prove an unhealthy device.
+        assert not re.search(r'\bam_(anr|crash)\s*:', result.stdout), 'Android ANR/crash invalidates device acceptance'
+        if result.returncode == 0:
+            (output / name).write_text(result.stdout, encoding='utf-8')
+            return
+        if attempt < 3:
+            time.sleep(1)
+    raise RuntimeError('ADB events log remained unreadable after 3 attempts; device health is unverified')
+
+
 def verify_token_copy_proof(report):
     """Separate attached UI freshness from deleted-token App-entry denial."""
     if not isinstance(report,dict) or report.get('passed') is not True or type(report.get('copyProofVersion')) is not int or report['copyProofVersion']!=2:
@@ -98,9 +117,7 @@ def main():
     assert run("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Target is not an emulator"
     assert run("shell", "id", "-u").strip() == "2000", "Acceptance requires non-root adb"
     def health(name):
-        events=run("logcat", "-b", "events", "-d")
-        (output/name).write_text(events,encoding="utf-8")
-        assert not re.search(r"\bam_(anr|crash)\s*:",events), "Android ANR/crash invalidates device acceptance"
+        read_health_events(adb, args.serial, output, name)
     health("events-before.log")
     apks = [args.app_apk.resolve(),
             ROOT / "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"]
