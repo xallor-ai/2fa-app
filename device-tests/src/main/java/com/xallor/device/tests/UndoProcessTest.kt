@@ -40,7 +40,10 @@ class UndoProcessTest {
                 device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
                     device.displayWidth / 2, device.displayHeight / 3, 12)
             }
-            val delete = find("删除账号")
+            val deleteText = find("删除账号")
+            var delete: UiObject2? = deleteText
+            while (delete != null && !delete.isClickable) delete = delete.parent
+            checkNotNull(delete) { "Delete action has no clickable ancestor" }
             val beforeDelete = SystemClock.elapsedRealtime()
             timing.put("beforeDeleteElapsed", beforeDelete).put("previousAppPid", beforePid)
             device.waitForIdle()
