@@ -137,7 +137,9 @@ class BackupFlowTest {
         rule.onNodeWithContentDescription("服务名称").performTextInput("GitHub")
         rule.onNodeWithContentDescription("账号名称").performTextInput("backup-user")
         rule.onNodeWithContentDescription("密钥").performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
-        rule.onNodeWithText("保存令牌").performScrollTo().performClick()
+        homeClicks.click(
+            rule.onNodeWithText("保存令牌"), scrollOnce = true,
+            imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         rule.awaitHomeToken("backup-user")
         rule.onNodeWithContentDescription("管理分组").performClick()
         rule.onNodeWithContentDescription("新增分组").performClick()
