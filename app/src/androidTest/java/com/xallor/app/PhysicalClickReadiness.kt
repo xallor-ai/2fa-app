@@ -75,11 +75,7 @@ internal class PhysicalClickReadiness(
             val focusedEditable = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val controlledShowIme = Settings.Secure.getInt(context.contentResolver, "show_ime_with_hard_keyboard", 0) == 1
-            // The hardware-keyboard setting only permits an IME; it does not
-            // prove that the IME is visible in this frame. Use the actual
-            // insets observation so a pending IME show cannot deadlock the
-            // bounded readiness gate.
-            val expectIme = imePhase == ImePhase.EDITING && focusedEditable && before.ime
+            val expectIme = imePhase == ImePhase.EDITING && focusedEditable && (before.ime || controlledShowIme)
             receipt.put("beforeImeVisible", before.ime).put("focusedEditable", focusedEditable)
                 .put("controlledShowIme", controlledShowIme).put("expectedImeVisible", expectIme)
             var previousViewport: Viewport? = null; var viewportSince = 0L
@@ -89,9 +85,9 @@ internal class PhysicalClickReadiness(
             rule.waitUntil(remaining) {
                 val current = viewport(); lastViewport = current
                 val now = SystemClock.elapsedRealtime()
-                val windowReady = current.focused && current.width > 0 && current.height > 0 &&
-                    if (imePhase == ImePhase.EDITING) current.ime && current.imeBottom > 0
-                    else !current.otherFocusable && !current.ime && current.imeBottom == 0
+                val windowReady = current.focused && !current.otherFocusable && current.width > 0 && current.height > 0 &&
+                    if (expectIme) current.ime && current.imeBottom > 0
+                    else !current.ime && current.imeBottom == 0
                 if (!windowReady) {
                     previousViewport = null; previousGeometry = null; viewportStableMillis = 0; geometryStableMillis = 0
                     false
