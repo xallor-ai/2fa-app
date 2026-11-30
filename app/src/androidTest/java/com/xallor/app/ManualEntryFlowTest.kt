@@ -42,6 +42,21 @@ class ManualEntryFlowTest {
         val previous=if(expanded) "已收起" else "已展开"
         val node=rule.onNodeWithContentDescription("高级参数")
         node.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,previous))
+        fun imeVisibleNow(): Boolean {
+            var visible = false
+            rule.activityRule.scenario.onActivity {
+                visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            return visible
+        }
+        val imeVisible = imeVisibleNow()
+        if (imeVisible) {
+            // Finish the text-editing gesture with the same Back action a user
+            // would use before reaching the parameter toggle below the field.
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+            rule.waitUntil(5000) { !imeVisibleNow() }
+        }
         node.performScrollTo().assertIsDisplayed().performClick()
         try {
             // A second toggle must not race the first composition. One click only;
