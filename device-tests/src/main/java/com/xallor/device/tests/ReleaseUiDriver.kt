@@ -173,9 +173,17 @@ abstract class ReleaseUiDriver {
         }
     }
     protected fun appLockSwitch(): UiObject2 {
-        var node = find(By.desc("应用锁"))
-        while (!node.isCheckable) node = requireNotNull(node.parent) { "No checkable app-lock control" }
-        return node
+        var node: UiObject2? = null
+        repeat(6) {
+            node = device.findObject(By.pkg(app).desc("应用锁"))
+            if (node != null) return@repeat
+            device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
+                device.displayWidth / 2, device.displayHeight / 3, 15)
+            device.waitForIdle(); SystemClock.sleep(150)
+        }
+        var checked = requireNotNull(node) { "Missing release UI: application lock" }
+        while (!checked.isCheckable) checked = requireNotNull(checked.parent) { "No checkable app-lock control" }
+        return checked
     }
     protected fun dismissKeyboard() {
         val ime = device.executeShellCommand("settings get secure default_input_method").trim().substringBefore('/')
