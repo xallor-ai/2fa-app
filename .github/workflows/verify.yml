@@ -5,11 +5,48 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.ref }}
+  # Unify push + pull_request on the same branch so we do not burn two full
+  # Android matrices (and starve runners) for one commit.
+  group: verify-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
+env:
+  # ubuntu-latest may be 26.x without a preinstalled SDK; keep CI self-contained.
+  ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_SDK_ROOT: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_USER_HOME: ${{ github.workspace }}/.tools/android-user
+  ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd
 jobs:
+  # One writable resolve so PR matrix jobs restore plugins from cache instead of
+  # thundering-herding Maven Central / Google for kotlin-gradle-plugin + AGP.
+  gradle-plugins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
+        with:
+          cache-read-only: false
+          # on-success cleanup runs a dummy build that purges the modules we just
+          # resolved before the cache is saved (~5MB empty home vs full plugin set).
+          cache-cleanup: never
+      - name: Install Android components for dependency prewarm
+        run: |
+          mkdir -p "$ANDROID_HOME"
+          python3 scripts/bootstrap-tools.py --android-cli-only
+          .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools'
+          . scripts/ci-android-path.sh
+      - name: Compile shared Android and JVM dependencies once
+        # Warm the same app/Compose graphs used by both Android modes. A JVM-only
+        # task leaves dozens of Android artifacts to hit Central concurrently.
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :server:compileTestKotlin --console=plain
+
   android-target-api:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -26,10 +63,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install target Android AOSP image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-37.0/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build strict target SDK candidate
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease --console=plain
       - name: Verify actual release manifest policy and notices
         run: |
           python3 scripts/audit-release-apk.py --apk app/build/outputs/apk/release/app-release-unsigned.apk --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2" --output evidence/local/target37-apk.json
@@ -39,7 +78,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_target37 --package 'system-images;android-37.0;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_target37 'system-images;android-37.0;default;x86_64' pixel_2
       - name: Verify installed Android HTTP framework integration
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_target37 --suite network --reset-test-data --output evidence/local/target37-network
       - name: Verify local token lifecycle on target SDK
@@ -58,7 +97,8 @@ jobs:
             app/build/test-results/
           if-no-files-found: error
   android-r8-account-network:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -75,11 +115,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install dedicated AOSP30 image and packaging tools
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build configured R8 release and production service
         run: >-
-          bash ./gradlew --dependency-verification strict --no-daemon --no-parallel --max-workers=1
+          bash scripts/ci-gradle-retry.sh --dependency-verification strict --no-daemon --no-parallel --max-workers=1
           '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' '-Pkotlin.compiler.execution.strategy=in-process'
           '-PaccountOrigin=https://127.0.0.1:18443'
           thirdPartyInventory :app:testReleaseUnitTest :app:assembleRelease :app:lintRelease :device-tests:assembleDebug :server:distZip --console=plain
@@ -90,7 +132,7 @@ jobs:
       - name: Prepare dedicated disposable trust-bootstrap AVD
         run: |
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_tls_ci_api30 --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_tls_ci_api30 'system-images;android-30;default;x86_64' pixel_2
       - name: Real production SMTP and configured release UI slice
         shell: bash
         run: |
@@ -131,7 +173,8 @@ jobs:
             app/build/test-results/testReleaseUnitTest/
           if-no-files-found: error
   android-min-api:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -148,10 +191,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install minimum-supported Android AOSP image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build application and instrumentation APKs
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :server:deviceHarnessClasspath --console=plain
       - name: Verify generated QR provider and debug-only fixture boundaries
         run: python3 scripts/audit-qr-manifests.py --output evidence/local/api30-qr-manifests.json
       - name: Verify notices in the actual APK
@@ -164,7 +209,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_api30 --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_api30 'system-images;android-30;default;x86_64' pixel_2
       - name: Installed Android HTTP platform honors system network policy
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_api30 --suite network --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/api30-network
       - name: Sign separate release copy with a temporary local-test key
@@ -262,7 +307,8 @@ jobs:
             app/build/reports/tests/testReleaseUnitTest/
           if-no-files-found: error
   android-without-profile:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -279,10 +325,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install Android image for extension-free verification
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build without optional profile dependencies
-        run: bash ./gradlew --dependency-verification strict -PprofileExtensions=false --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict -PprofileExtensions=false --max-workers=2 --no-parallel thirdPartyInventory :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --console=plain
       - name: Verify optional modules are absent from APK
         run: python3 scripts/audit-profile-artifact.py --mode disabled app/build/outputs/apk/debug/app-debug.apk > profile-packaging.json
       - name: Verify notices match the extension-free runtime graph
@@ -291,7 +339,7 @@ jobs:
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_without_profile --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_without_profile 'system-images;android-30;default;x86_64' pixel_2
       - name: Full local suite and cold recovery with radios disabled
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_without_profile --suite local --show-ime-with-hardware-keyboard --offline --reset-test-data --output evidence/local/without-profile-offline
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -308,10 +356,11 @@ jobs:
             app/build/outputs/apk/
             evidence/local/without-profile-offline/
   android-layout:
+    needs: [gradle-plugins]
     strategy:
       matrix:
         height: [480, 800]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -328,15 +377,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install Android layout test image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build actual application and instrumentation
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Create dedicated layout emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_layout --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_layout 'system-images;android-30;default;x86_64' pixel_2
       - name: Actual UI width theme and font matrix
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_layout --suite layout --layout-height ${{ matrix.height }} --reset-test-data --output evidence/local/android-layout
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -348,7 +399,8 @@ jobs:
             app/build/outputs/apk/
           if-no-files-found: error
   android-large-vault:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -365,15 +417,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install Android large-vault test image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build application and instrumentation
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Prepare dedicated emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_large --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_large 'system-images;android-30;default;x86_64' pixel_2
       - name: Encrypted thousand-token interaction and timing characterization
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_large --suite large-vault --reset-test-data --output evidence/local/android-large-vault
       - name: Failed encrypted reload discards presentation and owned secrets
@@ -388,6 +442,7 @@ jobs:
             app/build/outputs/apk/
           if-no-files-found: error
   core:
+    needs: [gradle-plugins]
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -423,7 +478,7 @@ jobs:
             attempt=$((attempt + 1))
             sleep $((attempt * 30))
           done
-          bash ./gradlew "${args[@]}" thirdPartyInventory
+          bash scripts/ci-gradle-retry.sh "${args[@]}" thirdPartyInventory
       - name: Check dependency lock and checksum policy against runtime inventory
         run: python scripts/check-dependencies.py --inventory build/reports/third-party/inventory.json --output evidence/local/dependency-policy.json
       - name: Reject actual artifact tampering and version drift in isolated Gradle probes
@@ -461,14 +516,22 @@ jobs:
           if-no-files-found: error
 
   android-concurrent:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 2
       matrix:
         scenario: [edit-delete, cloud-reset]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -476,16 +539,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install minimum Android image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build real apps and backend harness
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
       - name: Prepare two independent Android installations
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_online_a --package 'system-images;android-30;default;x86_64' --device pixel_2
-          echo no | avdmanager create avd --name xallor_ci_online_b --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_online_a 'system-images;android-30;default;x86_64' pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_online_b 'system-images;android-30;default;x86_64' pixel_2
       - name: Simultaneously online edits and offline edit versus deletion
         run: python3 scripts/android-concurrent-tests.py --avd-a xallor_ci_online_a --avd-b xallor_ci_online_b --scenario '${{ matrix.scenario }}' --memory 1536 --reset-test-data --output evidence/local/concurrent
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -499,10 +564,17 @@ jobs:
           if-no-files-found: error
 
   android-sync-process-death:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -510,15 +582,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install minimum Android image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build app and real backend response barrier
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:test --tests com.xallor.server.HeldHeadProxyTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:test --tests com.xallor.server.HeldHeadProxyTest :server:deviceHarnessClasspath --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_sync_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_sync_death 'system-images;android-30;default;x86_64' pixel_2
       - name: Kill after committed upload before acknowledgement and verify exact replay
         run: python3 scripts/android-sync-crash-tests.py --avd xallor_ci_sync_death --gpu swiftshader --reset-test-data --output evidence/local/sync-process-death
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -533,15 +607,23 @@ jobs:
           if-no-files-found: error
 
   android-recovery-process-death:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 3
       matrix:
         cut: [before, after]
         selector_state: [legacy, damaged, missing]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -549,15 +631,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install minimum Android image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build app and test-only recovery gates
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_recovery_death --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_recovery_death 'system-images;android-30;default;x86_64' pixel_2
       - name: Kill immediately before or after real atomic recovery selection
         run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_recovery_death --cut '${{ matrix.cut }}' --selector-state '${{ matrix.selector_state }}' --gpu swiftshader --reset-test-data --output evidence/local/recovery-process-death
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -571,10 +655,14 @@ jobs:
           if-no-files-found: error
 
   android-cloud-recovery-cut:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
-      fail-fast: false
+      # 24 cells: cap concurrency so Maven is not thrashed, and cancel siblings
+      # on the first red instead of burning 20+ minutes after failure.
+      fail-fast: true
+      max-parallel: 4
       matrix:
         cut: [before, after]
         sync: [enabled, disabled]
@@ -582,6 +670,12 @@ jobs:
         selector: [legacy, damaged, missing]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -589,15 +683,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install minimum Android image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build real app and backend fixture
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
       - name: Prepare dedicated Android installation
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_cloud_cut --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_cloud_cut 'system-images;android-30;default;x86_64' pixel_2
       - name: Cloud account and baseline atomic recovery interruption
         run: python3 scripts/android-recovery-crash-tests.py --avd xallor_ci_cloud_cut --recovery-source cloud --selector-state '${{ matrix.selector }}' --cloud-method '${{ matrix.method }}' --cloud-sync '${{ matrix.sync }}' --cut '${{ matrix.cut }}' --gpu swiftshader --reset-test-data --output evidence/local/cloud-recovery-cut
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -611,10 +707,12 @@ jobs:
           if-no-files-found: error
 
   android-two-device:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 2
       matrix:
         include:
           - api: 30
@@ -625,6 +723,12 @@ jobs:
             device: pixel_6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -632,17 +736,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install Android SDK components
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           image='${{ matrix.image }}'
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' "${image//;/\/}"
+          . scripts/ci-android-path.sh
       - name: Build application and actual device tests
-        run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict --max-workers=2 --no-parallel :app:assembleDebug :app:assembleDebugAndroidTest :server:deviceHarnessClasspath --console=plain
       - name: Create independent device data disks
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_a --package '${{ matrix.image }}' --device '${{ matrix.device }}'
-          echo no | avdmanager create avd --name xallor_ci_b --package '${{ matrix.image }}' --device '${{ matrix.device }}'
+          bash scripts/ci-create-avd.sh xallor_ci_a '${{ matrix.image }}' '${{ matrix.device }}'
+          bash scripts/ci-create-avd.sh xallor_ci_b '${{ matrix.image }}' '${{ matrix.device }}'
       - name: Real two-device recovery and cold-start convergence
         run: python3 scripts/android-two-device-tests.py --avd-a xallor_ci_a --avd-b xallor_ci_b --reset-test-data
       - name: Upload actual two-device evidence
@@ -666,10 +772,17 @@ jobs:
           if-no-files-found: error
 
   android:
-    runs-on: ubuntu-latest
+    needs: [gradle-plugins]
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install hash-pinned acceptance dependencies
+        run: >-
+          python -m pip --isolated install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r scripts/requirements-crypto.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -677,10 +790,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install Android SDK components
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-35/google_apis/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build real APKs and lint
-        run: bash ./gradlew --dependency-verification strict :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:lintDebug :app:testDebugUnitTest :server:deviceHarnessClasspath --console=plain
+        run: bash scripts/ci-gradle-retry.sh --dependency-verification strict :app:assembleDebug :app:assembleDebugAndroidTest :device-tests:assembleDebug :app:lintDebug :app:testDebugUnitTest :server:deviceHarnessClasspath --console=plain
       - name: Verify enabled optional modules are packaged
         run: python3 scripts/audit-profile-artifact.py --mode enabled app/build/outputs/apk/debug/app-debug.apk
       - name: Release build daemon memory before device tests
@@ -689,7 +804,7 @@ jobs:
         shell: bash
         run: |
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci --package 'system-images;android-35;google_apis;x86_64'
+          bash scripts/ci-create-avd.sh xallor_ci 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -avd xallor_ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 > emulator.log 2>&1 &
           booted=false
           for attempt in $(seq 1 90); do

@@ -38,6 +38,9 @@ class ClipboardProcessTest {
     private fun copyUri() {
         phase="open-details";find(By.text("GitHub")).click()
         phase="open-transfer";find(By.desc("迁移此账号")).click()
+        // QR generation replaces a small spinner with a 240dp image. Wait for
+        // this public fixture's image before locating/clicking the URI below it.
+        phase="wait-transfer-image";find(By.desc("账号迁移二维码"))
         phase="copy-uri-card"
         val selector=By.textContains("otpauth://totp/")
         repeat(4) {

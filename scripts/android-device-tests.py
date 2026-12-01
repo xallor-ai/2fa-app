@@ -16,9 +16,28 @@ from diagnostic_artifacts import permission_artifact,decode_artifact,verify_imag
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.xallor.app.debug"
 CLICK_READINESS_ARTIFACTS = {
-    "local": ("physical-click-local-first-save.json", "physical-click-backup-home.json"),
+    "local": ("physical-click-local-first-save.json", "physical-click-backup-home.json", "physical-click-backup-restore.json"),
     "copy": ("physical-click-local-first-save.json",),
 }
+
+
+def read_health_events(adb, serial, output, name):
+    """Retry only the read-only log transport; retain every attempt and fail closed."""
+    for attempt in range(1, 4):
+        result = subprocess.run([adb, '-s', serial, 'logcat', '-b', 'events', '-d'],
+                                capture_output=True, text=True, encoding='utf-8',
+                                errors='replace', timeout=30)
+        (output / f'{name}.attempt-{attempt}.stdout').write_text(result.stdout, encoding='utf-8')
+        (output / f'{name}.attempt-{attempt}.stderr').write_text(result.stderr, encoding='utf-8')
+        (output / f'{name}.attempt-{attempt}.status').write_text(str(result.returncode), encoding='ascii')
+        # A partial failed read can already prove an unhealthy device.
+        assert not re.search(r'\bam_(anr|crash)\s*:', result.stdout), 'Android ANR/crash invalidates device acceptance'
+        if result.returncode == 0:
+            (output / name).write_text(result.stdout, encoding='utf-8')
+            return
+        if attempt < 3:
+            time.sleep(1)
+    raise RuntimeError('ADB events log remained unreadable after 3 attempts; device health is unverified')
 
 
 def verify_token_copy_proof(report):
@@ -98,9 +117,7 @@ def main():
     assert run("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Target is not an emulator"
     assert run("shell", "id", "-u").strip() == "2000", "Acceptance requires non-root adb"
     def health(name):
-        events=run("logcat", "-b", "events", "-d")
-        (output/name).write_text(events,encoding="utf-8")
-        assert not re.search(r"\bam_(anr|crash)\s*:",events), "Android ANR/crash invalidates device acceptance"
+        read_health_events(adb, args.serial, output, name)
     health("events-before.log")
     apks = [args.app_apk.resolve(),
             ROOT / "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"]
@@ -173,6 +190,7 @@ def main():
             for name in ("brand-assets-light.png", "brand-assets-dark.png", "brand-assets.json", "brand-detail.png", "brand-home.png", "brand-flow.json"):
                 try: collect_fixture(name)
                 except Exception as error: (output/(name+".collection-error")).write_text(str(error),encoding="utf-8")
+        print(log[-4000:], flush=True)
         raise RuntimeError(f"Device tests did not pass; inspect {output / 'instrumentation.log'}")
     if args.suite == "architecture":
         summary=dict(passed=True,tests=3,failures=0,suite="architecture",apkSha256=hashes,
@@ -233,7 +251,9 @@ def main():
         privacy=run('shell','am','instrument','-w','-r','-e','class','com.xallor.app.PermissionDiagnosticPrivacyTest',
                     f'{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner',timeout=90)
         (output/'permission-privacy-instrumentation.log').write_text(privacy,encoding='utf-8')
-        assert re.search(r'OK \(1 test\)',privacy) and 'FAILURES' not in privacy and 'INSTRUMENTATION_FAILED' not in privacy
+        if not (re.search(r'OK \(1 test\)',privacy) and 'FAILURES' not in privacy and 'INSTRUMENTATION_FAILED' not in privacy):
+            print(privacy[-4000:], flush=True)
+            raise AssertionError('PermissionDiagnosticPrivacyTest failed; inspect permission-privacy-instrumentation.log')
         collect_fixture('permission-redaction.json');collect_fixture('permission-redaction.xml')
         assert json.loads((output/'permission-redaction.json').read_text(encoding='utf-8'))['passed']
         privacy_tests=1

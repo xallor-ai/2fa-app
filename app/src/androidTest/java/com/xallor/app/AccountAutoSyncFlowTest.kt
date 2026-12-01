@@ -60,7 +60,10 @@ class AccountAutoSyncFlowTest {
         rule.onNodeWithText("设置",useUnmergedTree=true).performClick(); tap("登录/注册")
         waitFor { model.accounts.state.value.ready }
         field("邮箱",fixture.getValue("email").jsonPrimitive.content)
-        field("密码",fixture.getValue("password").jsonPrimitive.content); tap("登录")
+        field("密码",fixture.getValue("password").jsonPrimitive.content)
+        PhysicalClickReadiness(rule, "physical-click-auto-sync-login.json").click(
+            rule.onNode(hasText("登录") and hasClickAction()), scrollOnce = true,
+            imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         waitFor { model.accounts.state.value.unlocked && model.accounts.state.value.syncStatus=="current" }
         rule.onNodeWithText("已同步").assertExists()
         val password=fixture.getValue("password").jsonPrimitive.content.toCharArray()
@@ -99,7 +102,12 @@ class AccountAutoSyncFlowTest {
                     home()
                     waitFor { rule.onAllNodesWithText("peer-auto-alias").fetchSemanticsNodes().isNotEmpty() }
                     assertEquals(2,model.state.value.tokens.size)
-                    account(); tap("退出登录")
+                    account()
+                    // Account details scroll independently of Home. On short
+                    // displays logout is below the viewport; performClick alone
+                    // does not scroll or prove that a real user can reach it.
+                    rule.onNode(hasText("退出登录") and hasClickAction())
+                        .performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
                     waitFor { model.accounts.state.value.ready && model.accounts.state.value.info==null }
                     assertEquals(2,model.state.value.tokens.size)
                     peer.logout(session.accessToken).execute()

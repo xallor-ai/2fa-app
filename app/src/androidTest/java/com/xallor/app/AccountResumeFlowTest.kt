@@ -21,6 +21,12 @@ class AccountResumeFlowTest {
         val directory=context.testEvidenceDirectory()
         val fixture=Json.parseToJsonElement(directory.resolve("account-resume-fixture.json").readText()).jsonObject
         assertNotEquals(fixture.getValue("pid").jsonPrimitive.int,android.os.Process.myPid())
+        // Cold launch opens the encrypted journal on IO before navigation is
+        // composed. Compose idleness alone does not wait for that work.
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithText("设置",useUnmergedTree=true)
+                .fetchSemanticsNodes(atLeastOneRootRequired=false).size == 1
+        }
         rule.onNodeWithText("设置",useUnmergedTree=true).performClick()
         rule.waitUntil(15_000) { rule.onAllNodesWithText("UI Registered").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("UI Registered").performClick()

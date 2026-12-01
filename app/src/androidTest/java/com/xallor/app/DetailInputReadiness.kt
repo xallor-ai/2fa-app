@@ -38,7 +38,9 @@ internal fun AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActi
             // Preserve the original sequence as an independently runnable boundary.
             // No IME observation or extra wait before the original actions.
             field.performTextReplacement(value)
-            onNodeWithText("保存更改").performScrollTo().assertIsDisplayed().performClick()
+            val save = onNodeWithText("保存更改")
+            save.performScrollTo()
+            save.assertIsDisplayed().performClick()
             report.put("saveClicks",1).put("inputAndClickPerformed",true)
             return
         }

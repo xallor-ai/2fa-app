@@ -110,7 +110,15 @@ class TwoDeviceRecoveryTest {
         waitFor { !model.state.value.busy && model.state.value.tokens.any { it.account==name } && rule.onAllNodesWithContentDescription("添加令牌").fetchSemanticsNodes().isNotEmpty() }
     }
     internal fun assertTokens(names:Set<String>) {
-        waitFor { model.state.value.tokens.map { it.account }.toSet()==names }
+        // After login/sync the vault document can be replaced; wait until live secrets are readable.
+        waitFor {
+            if(model.state.value.tokens.map { it.account }.toSet()!=names) return@waitFor false
+            model.state.value.tokens.all { row ->
+                val token=model.token(row.id) ?: return@all false
+                try { token.secret.useBytes { it.size in 10..128 }; true }
+                catch(_: IllegalStateException) { false }
+            }
+        }
         val expectedIds=fixture["ids"]?.jsonObject
         for(row in model.state.value.tokens) {
             expectedIds?.get(row.issuer)?.let { assertEquals(it.jsonPrimitive.content,row.id) }

@@ -128,7 +128,27 @@ class ReleaseSmokeTest : ReleaseUiDriver() {
         config.waitForIdleTimeout = 100
         try {
             start(report, "initialLaunch")
-            text("设置").click()
+            // am start -W can return before the bottom navigation has settled.
+            // Observe a fresh clickable target, then inject exactly one tap.
+            val navigationDeadline = SystemClock.elapsedRealtime() + 5000
+            var previousBounds: android.graphics.Rect? = null
+            var stableSince = 0L
+            var settingsTarget: UiObject2? = null
+            while (SystemClock.elapsedRealtime() < navigationDeadline) {
+                var target = device.findObject(By.pkg(app).text("设置"))
+                while (target != null && !target.isClickable) target = target.parent
+                val bounds = target?.visibleBounds
+                val now = SystemClock.elapsedRealtime()
+                if (target != null && target.isEnabled && bounds != null &&
+                    bounds.width() > 0 && bounds.height() > 0) {
+                    if (bounds != previousBounds) { previousBounds = bounds; stableSince = now }
+                    if (now - stableSince >= 250) { settingsTarget = target; break }
+                } else { previousBounds = null; stableSince = now }
+                SystemClock.sleep(50)
+            }
+            val settings = checkNotNull(settingsTarget) { "Settings navigation did not settle" }
+            report.put("settingsBounds", settings.visibleBounds.toShortString()).put("settingsClickAttempts", 1)
+            settings.click()
             val lock = appLockSwitch()
             report.put("initialAppLock", lock.isChecked)
             assertTrue("Fresh installation should start with application lock enabled", lock.isChecked)

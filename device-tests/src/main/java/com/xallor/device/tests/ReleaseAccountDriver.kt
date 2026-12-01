@@ -18,7 +18,7 @@ abstract class ReleaseAccountDriver:ReleaseUiDriver() {
         return try {JSONObject(file.readText())} catch (_:Exception) {error("Invalid private fixture input")}
     }
     protected fun button(label:String) {
-        repeat(7) {
+        repeat(12) {
             val texts=device.findObjects(By.pkg(app).text(label))
             val targets=texts.mapNotNull { text ->
                 var node:UiObject2?=text
@@ -33,6 +33,8 @@ abstract class ReleaseAccountDriver:ReleaseUiDriver() {
             check(targets.size<=1) {"Ambiguous public account action"}
             if(targets.size==1) {targets.single().click();return}
             device.swipe(device.displayWidth/2,device.displayHeight*4/5,device.displayWidth/2,device.displayHeight/3,15)
+            device.waitForIdle()
+            SystemClock.sleep(150)
         }
         error("Missing public account action: $label")
     }

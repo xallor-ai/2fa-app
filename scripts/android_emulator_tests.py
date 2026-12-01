@@ -108,7 +108,8 @@ def run_suite(args, adb, emulator, output, flags):
         if check and result.returncode: raise RuntimeError(f'Command failed: {items[:3]}')
         return result.stdout
 
-    assert args.avd in command(emulator, '-list-avds').splitlines()
+    listed = command(emulator, '-list-avds').splitlines()
+    assert args.avd in listed, f'AVD {args.avd!r} missing from emulator -list-avds: {listed!r}'
     assert 'emulator-5554' not in command(adb, 'devices'), 'Port is already occupied'
     serial = 'emulator-5554'
     def device(*items, **kwargs): return command(adb, '-s', serial, *items, **kwargs)
@@ -202,7 +203,11 @@ def run_suite(args, adb, emulator, output, flags):
                 result = subprocess.run([sys.executable, str(ROOT/child[0]), *child[1:],
                     '--serial', serial, '--reset-test-data', '--output', str(output/'flow')],
                     stdout=log, stderr=subprocess.STDOUT, creationflags=flags, cwd=ROOT)
-            assert result.returncode==0, 'Device harness failed; inspect harness.log'
+            if result.returncode!=0:
+                log_path=output/'harness.log'
+                try:print(log_path.read_text(encoding='utf-8',errors='replace')[-4000:],flush=True)
+                except OSError:pass
+                raise AssertionError('Device harness failed; inspect harness.log')
             if offline is not None:
                 offline.check('afterTests')
                 receipt['offlineCheckpointsPassed'] = True

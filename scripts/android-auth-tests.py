@@ -152,6 +152,7 @@ def main():
         health('events-after-tests.log')
         match = re.search(r"OK \((\d+) tests?\)", log)
         if not match or int(match[1]) != 1 or "FAILURES" in log or "INSTRUMENTATION_FAILED" in log:
+            print(log[-4000:], flush=True)
             raise RuntimeError(f"System credential test failed; inspect {output / 'instrumentation.log'}")
         if args.setup_pin:
             collect('key-recovery-pin-setup.json')

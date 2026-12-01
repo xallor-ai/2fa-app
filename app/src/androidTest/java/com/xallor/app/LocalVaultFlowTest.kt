@@ -41,7 +41,11 @@ class LocalVaultFlowTest {
         rule.onNodeWithText("手动输入").performClick()
         rule.onNodeWithContentDescription("服务名称").performTextInput("GitHub")
         rule.onNodeWithContentDescription("账号名称").performTextInput("local-test-user")
-        rule.onNodeWithContentDescription("密钥").performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        val secretField = rule.onNodeWithContentDescription("密钥")
+        // Establish a real editing gesture before the physical-click gate;
+        // performTextInput alone can leave the field focused while the IME is
+        // still hidden on API 35 hardware-keyboard images.
+        secretField.performClick().performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
         PhysicalClickReadiness(rule, "physical-click-local-first-save.json").click(
             rule.onNodeWithText("保存令牌"), scrollOnce = true, imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         rule.awaitHomeToken("local-test-user")
@@ -119,6 +123,10 @@ class LocalVaultFlowTest {
         rule.waitForIdle()
         rule.onNodeWithText("GitHub").performClick()
         rule.onNodeWithContentDescription("迁移此账号").performClick()
+        // QR bitmap is encoded off the UI thread; wait for the ready semantics node.
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithContentDescription("账号迁移二维码").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithContentDescription("账号迁移二维码").assertExists()
         rule.onNodeWithText("复制", useUnmergedTree = true).performClick()
         rule.onNodeWithText("已复制", useUnmergedTree = true).assertExists()

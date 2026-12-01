@@ -27,7 +27,8 @@ internal class PhysicalClickReadiness(
     enum class ImePhase { EDITING, HIDDEN }
     private val calls = JSONArray()
     init {
-        require(receiptName in setOf("physical-click-local-first-save.json", "physical-click-backup-home.json"))
+        require(receiptName in setOf("physical-click-local-first-save.json", "physical-click-backup-home.json",
+            "physical-click-backup-restore.json", "physical-click-auto-sync-login.json", "physical-click-account-ui.json"))
     }
     private data class Viewport(val focused: Boolean, val otherFocusable: Boolean, val ime: Boolean, val imeBottom: Int,
         val width: Int, val height: Int, val decorLeft: Int, val decorTop: Int,
@@ -85,18 +86,10 @@ internal class PhysicalClickReadiness(
                 val current = viewport(); lastViewport = current
                 val now = SystemClock.elapsedRealtime()
                 val windowReady = current.focused && !current.otherFocusable && current.width > 0 && current.height > 0 &&
-                    if (expectIme) current.ime && current.imeBottom > 0 else !current.ime && current.imeBottom == 0
+                    if (expectIme) current.ime && current.imeBottom > 0
+                    else !current.ime && current.imeBottom == 0
                 if (!windowReady) {
                     previousViewport = null; previousGeometry = null; viewportStableMillis = 0; geometryStableMillis = 0
-                    false
-                } else if (scrollOnce && scrollToCalls == 0) {
-                    if (current != previousViewport) { previousViewport = current; viewportSince = now }
-                    viewportStableMillis = now - viewportSince
-                    if (viewportStableMillis >= 250) {
-                        scrollToCalls++
-                        node.performScrollTo()
-                        previousGeometry = null; geometryStableMillis = 0
-                    }
                     false
                 } else {
                     val target = node.fetchSemanticsNode()
@@ -115,7 +108,17 @@ internal class PhysicalClickReadiness(
                         centerX >= current.frameLeft && centerX < current.frameRight &&
                         centerY >= current.frameTop && centerY < current.safeBottom
                     receipt.put("targetEnabled", enabled).put("clippedCenterSafe", centerSafe)
-                    if (!enabled || !centerSafe) {
+                    // Keep scrolling while IME covers the clipped center; one pass is not enough on short emulators.
+                    if (scrollOnce && !centerSafe && scrollToCalls < 4) {
+                        if (current != previousViewport) { previousViewport = current; viewportSince = now }
+                        viewportStableMillis = now - viewportSince
+                        if (viewportStableMillis >= 250) {
+                            scrollToCalls++
+                            node.performScrollTo()
+                            previousGeometry = null; geometryStableMillis = 0
+                        }
+                        false
+                    } else if (!enabled || !centerSafe) {
                         previousGeometry = null; geometryStableMillis = 0
                         false
                     } else {

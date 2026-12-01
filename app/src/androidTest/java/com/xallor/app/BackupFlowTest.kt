@@ -137,7 +137,9 @@ class BackupFlowTest {
         rule.onNodeWithContentDescription("服务名称").performTextInput("GitHub")
         rule.onNodeWithContentDescription("账号名称").performTextInput("backup-user")
         rule.onNodeWithContentDescription("密钥").performTextInput("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
-        rule.onNodeWithText("保存令牌").performScrollTo().performClick()
+        homeClicks.click(
+            rule.onNodeWithText("保存令牌"), scrollOnce = true,
+            imePhase = PhysicalClickReadiness.ImePhase.EDITING)
         rule.awaitHomeToken("backup-user")
         rule.onNodeWithContentDescription("管理分组").performClick()
         rule.onNodeWithContentDescription("新增分组").performClick()
@@ -198,7 +200,11 @@ class BackupFlowTest {
         rule.onNodeWithText("从备份恢复").performClick()
         selectFile(); decrypt(password)
         visible("可恢复 1 · 已存在 0")
-        rule.onNodeWithText("恢复所选令牌").performClick()
+        // The password editor has just left composition. Wait for its real IME
+        // viewport to settle before the single restore tap; keep the result deadline.
+        PhysicalClickReadiness(rule, "physical-click-backup-restore.json").click(
+            rule.onNodeWithText("恢复所选令牌"), scrollOnce = false,
+            imePhase = PhysicalClickReadiness.ImePhase.HIDDEN)
         visible("已恢复 1 个令牌")
         rule.onNodeWithText("完成").performClick()
         rule.onNodeWithText("backup-alias").assertExists()

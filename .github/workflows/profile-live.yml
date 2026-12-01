@@ -9,10 +9,15 @@ on:
         default: false
 permissions:
   contents: read
+env:
+  ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_SDK_ROOT: ${{ github.workspace }}/.tools/android-sdk
+  ANDROID_USER_HOME: ${{ github.workspace }}/.tools/android-user
+  ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd
 jobs:
   public-profile-lock:
     if: ${{ inputs.allow_public_github }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -29,15 +34,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d
       - name: Install explicit AOSP test image
         run: |
+          mkdir -p "$ANDROID_HOME"
           python3 scripts/bootstrap-tools.py --android-cli-only
           .tools/android-cli-23/cmdline-tools/bin/android --no-metrics --sdk="$ANDROID_HOME" sdk install 'platforms/android-37.0' 'build-tools/36.0.0' 'platform-tools' 'emulator' 'system-images/android-30/default/x86_64'
+          . scripts/ci-android-path.sh
       - name: Build production modules and lifecycle tests
         run: bash ./gradlew --dependency-verification strict --max-workers=2 --no-parallel :core:account-client:test :provider:github:test :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :server:deviceHarnessClasspath --console=plain
       - name: Prepare one dedicated emulator
         run: |
           bash ./gradlew --dependency-verification strict --stop
           sudo chmod 666 /dev/kvm
-          echo no | avdmanager create avd --name xallor_ci_public_profile --package 'system-images;android-30;default;x86_64' --device pixel_2
+          bash scripts/ci-create-avd.sh xallor_ci_public_profile 'system-images;android-30;default;x86_64' pixel_2
       - name: Real public TLS pool close on Main
         run: python3 scripts/android_emulator_tests.py --avd xallor_ci_public_profile --suite http-close --allow-public-github --gpu swiftshader --memory 2048 --cores 4 --reset-test-data --output evidence/local/public-http-close
       - name: Real public profile reply and storage versus system PIN lock

@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import time
-from android_test_resources import Device, OwnedHostProcess
+from android_test_resources import Device, OwnedHostProcess, clear_debug_application
 from android_backend_fixture import BackendFixture
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +88,7 @@ def main():
     for apk in apks:
         assert 'Success' in run('install', '-r', str(apk)), 'APK installation failed'
     if args.ui or args.auto or args.conflicts or args.cloud or args.cloud_recovery or args.profile or args.lock_sync or secure_recovery:
-        assert 'Success' in run('shell', 'pm', 'clear', PACKAGE), 'Dedicated debug data reset failed'
+        clear_debug_application(adb, args.serial, PACKAGE)
     port = None
     created_reverse = []
     remote = f'{fixture_root}/account-http-input.json'
@@ -151,8 +151,22 @@ def main():
                 run('pull', f'{fixture_root}/test-evidence/account-ui-failure.json', str(output/'ui-failure.json'))
             except RuntimeError:
                 pass  # The failing assertion may precede any diagnostic file; preserve the original result.
+        if args.cloud and not re.search(r'OK \(1 test\)', result):
+            try:
+                run('pull', f'{fixture_root}/test-evidence/cloud-copy-failure.json', str(output/'cloud-copy-failure.json'))
+            except RuntimeError:
+                pass  # A failure before account initialization has no state receipt.
+        if args.auto or args.ui:
+            click_receipt = 'physical-click-auto-sync-login.json' if args.auto else 'physical-click-account-ui.json'
+            try:
+                run('pull', f'{fixture_root}/test-evidence/{click_receipt}', str(output/click_receipt))
+            except RuntimeError:
+                pass  # Preserve the original instrumentation failure if setup failed first.
         expected_result = r'OK \(4 tests\)' if args.auto else r'OK \(1 test\)'
-        assert re.search(expected_result, result) and 'FAILURES' not in result and 'INSTRUMENTATION_FAILED' not in result
+        if not (re.search(expected_result, result) and 'FAILURES' not in result and 'INSTRUMENTATION_FAILED' not in result):
+            # Keep the raw runner transcript in the step log; CI artifact may be too large to fetch quickly.
+            print(result[-4000:], flush=True)
+            raise AssertionError(f'instrumentation did not pass; expected {expected_result!r}')
         result_name = 'cloud-copies.json' if args.cloud else ('account-ui.json' if args.ui else ('auto-sync.json' if args.auto else ('sync-runner.json' if args.runner else ('sync-http.json' if args.sync else 'account-http.json'))))
         if args.conflicts: result_name = 'conflict-ui.json'
         if args.cloud_recovery: result_name = 'cloud-recovery.json'

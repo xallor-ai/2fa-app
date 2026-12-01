@@ -74,15 +74,19 @@ class OwnedProcessTree:
     def _await(self,seconds):
         deadline=time.monotonic()+seconds
         while time.monotonic()<deadline:
+            # Shutdown itself can spawn helpers. Capture while their verified
+            # parent still lives, rather than rediscovering orphan PIDs later.
+            self.capture()
             self.process.poll()
             if not any(self._active(x) for x in self.identities.values()):return
             time.sleep(min(.05,max(0,deadline-time.monotonic())))
     def close(self,grace_seconds=3,kill_seconds=3):
         if grace_seconds<0 or kill_seconds<0:raise ValueError('Invalid shutdown bounds')
         self.capture();errors=list(self.discovery_errors)
-        ordered=list(self.identities.values())
-        if self.root is not None:ordered=[x for x in ordered if x!=self.root]+[self.root]
         for method in ('terminate','kill'):
+            self.capture()
+            ordered=list(self.identities.values())
+            if self.root is not None:ordered=[x for x in ordered if x!=self.root]+[self.root]
             for identity in ordered:
                 try:
                     if self._active(identity):getattr(checked_process(identity),method)()
@@ -90,6 +94,8 @@ class OwnedProcessTree:
                 except (psutil.AccessDenied,ValueError) as error:errors.append(type(error).__name__)
             try:self._await(grace_seconds if method=='terminate' else kill_seconds)
             except (psutil.AccessDenied,ValueError) as error:errors.append(type(error).__name__)
+        ordered=list(self.identities.values())
+        errors.extend(x for x in self.discovery_errors if x not in errors)
         remaining=[]
         for identity in ordered:
             try:

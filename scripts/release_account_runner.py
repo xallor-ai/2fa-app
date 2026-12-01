@@ -339,5 +339,10 @@ def main(argv=None):
     except BaseException as error:run.report.update(passed=False,failureType=type(error).__name__,failurePhase=run.phase)
     finally:run.close()
     code=finish_report(run.report,output)
-    print(json.dumps(dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False)))
+    summary=dict(passed=run.report['passed'],report=str(output/'report.json'),wholeGoalComplete=False,
+                 failurePhase=run.report.get('failurePhase'),failureType=run.report.get('failureType'))
+    # Surface a short, non-secret failure hint in the step log without dumping credentials.
+    for key in ('hostStepFailureType','hostStepFailureStage','cleanupErrors'):
+        if run.report.get(key) not in (None,[],''): summary[key]=run.report.get(key)
+    print(json.dumps(summary))
     return code

@@ -94,7 +94,7 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
         self.assertTrue(consumers, 'R8 packaged notice verification must remain enabled')
         for consumer in consumers:
             self.assertTrue(any(required(step) and any(
-                re.match(r'bash ./gradlew\s', cmd)
+                re.match(r'bash (?:./gradlew|scripts/ci-gradle-retry\.sh)\s', cmd)
                 and 'thirdPartyInventory' in shlex.split(cmd) for cmd in commands(step))
                 for step in steps[:consumer]),
                 'R8 notice verifier needs an unconditional prior thirdPartyInventory task in its own job')
@@ -126,6 +126,33 @@ class WorkflowPrerequisitesTest(unittest.TestCase):
                         for step in prior[:installs[0]]),
                         'Pinned Python 3.12 setup must precede dependency installation')
         self.assertTrue(callers, 'Expected workflow callers of the emulator runner')
+
+    def test_android_sdk_install_exports_cli_path_for_avdmanager(self):
+        """Issue #6: ubuntu-latest may omit ANDROID_HOME/avdmanager; CI must self-contain."""
+        path = ROOT / '.github/workflows/verify.yml'
+        text = path.read_text(encoding='utf-8')
+        self.assertIn('ANDROID_HOME: ${{ github.workspace }}/.tools/android-sdk', text)
+        self.assertIn('ANDROID_AVD_HOME: ${{ github.workspace }}/.tools/android-user/avd', text)
+        self.assertTrue((ROOT / 'scripts/ci-android-path.sh').is_file())
+        self.assertTrue((ROOT / 'scripts/ci-create-avd.sh').is_file())
+        for job, steps in jobs(path):
+            if not job.startswith('android'):
+                continue
+            installs = [step for step in steps if any(
+                'android-cli-23/cmdline-tools/bin/android' in cmd and 'sdk install' in cmd
+                for cmd in commands(step))]
+            if not installs:
+                continue
+            with self.subTest(job=job):
+                self.assertTrue(any('. scripts/ci-android-path.sh' in cmd
+                                    for step in installs for cmd in commands(step)),
+                                'SDK install must export pinned cmdline-tools for later avdmanager steps')
+        creates = [cmd for _, steps in jobs(path) for step in steps for cmd in commands(step)
+                   if 'avdmanager create' in cmd or 'ci-create-avd.sh' in cmd]
+        self.assertTrue(creates, 'Expected AVD create steps')
+        self.assertTrue(all('ci-create-avd.sh' in cmd for cmd in creates),
+                        'AVD create must go through scripts/ci-create-avd.sh')
+        self.assertFalse(any('echo no | avdmanager create' in cmd for cmd in creates))
 
 
 if __name__ == '__main__':

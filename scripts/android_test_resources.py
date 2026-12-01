@@ -8,6 +8,7 @@ import hashlib
 import os
 import re
 import subprocess
+import time
 import uuid
 from owned_process_tree import OwnedProcessTree
 from android_reverse import ReverseLease
@@ -88,6 +89,62 @@ class Device:
         return self.reverse_lease.close(device_port)
 
 
+def bind_owned_emulator_tree(process, wait=1.5):
+    """Own a spawned emulator under the current process model.
+
+    Current Google emulator packages often keep one long-lived process instead
+    of a launcher+qemu tree. Require a descendant when one appears; otherwise
+    own the surviving root. Later capture() still tracks children that spawn.
+    """
+    tree=OwnedProcessTree(process,require_descendant=True)
+    deadline=time.monotonic()+wait
+    while time.monotonic()<deadline:
+        if process.poll() is not None:break
+        tree.capture()
+        if any(pid!=process.pid for pid in tree.identities):
+            break
+        time.sleep(.05)
+    else:
+        if process.poll() is None and tree.root is not None and not any(pid!=process.pid for pid in tree.identities):
+            tree.require_descendant=False
+    return tree
+
+
+def clear_debug_application(adb, serial, package, timeout=15):
+    """Force-stop then pm clear, and wait until no_backup is actually empty.
+
+    Current emulator userdata persists across -no-snapshot boots of the same AVD,
+    and API 35 can leave credential-encrypted files after pm clear while the old
+    process is still dying. UI tests that require a dedicated empty vault must
+    observe that emptiness, not only the pm clear Success token.
+    """
+    if package not in Device.PACKAGES:raise ValueError('Invalid scoped package')
+    if not re.fullmatch(r'emulator-\d+', serial):raise ValueError('Dedicated emulator required')
+    def shell(*args, command_timeout=30):
+        return subprocess.run([str(adb),'-s',serial,'shell',*args],capture_output=True,
+                              text=True,encoding='utf-8',errors='replace',timeout=command_timeout,
+                              creationflags=FLAGS)
+    shell('am','force-stop',package)
+    cleared=shell('pm','clear',package)
+    if cleared.returncode != 0 or (cleared.stdout or '').strip() != 'Success':
+        raise RuntimeError(f'pm clear failed for {package}: {((cleared.stdout or "")+(cleared.stderr or ""))[:400]}')
+    deadline=time.monotonic()+timeout
+    leftover=''
+    while time.monotonic()<deadline:
+        listing=shell('run-as',package,'ls','-A','no_backup')
+        leftover=((listing.stdout or '')+(listing.stderr or '')).strip()
+        # Only the precise missing-directory response is an empty-state result.
+        # Offline devices, run-as denial and permission failures are not evidence.
+        missing = listing.returncode != 0 and re.fullmatch(
+            r"ls: no_backup: No such file or directory", leftover) is not None
+        if listing.returncode != 0 and not missing:
+            raise RuntimeError(f'Cannot inspect private storage for {package}: {leftover[:400]}')
+        if missing or not leftover:
+            return
+        time.sleep(.2)
+    raise RuntimeError(f'Dedicated reset left app files for {package}: {leftover[:400]}')
+
+
 class OwnedEmulator:
     def __init__(self):
         self.process=None
@@ -98,7 +155,7 @@ class OwnedEmulator:
         if self.process is not None:raise RuntimeError('Emulator owner cannot be reused')
         self.process=subprocess.Popen(list(map(str,command)),stdout=stream,stderr=subprocess.STDOUT,creationflags=flags)
         # Keep the original handle even if tracker initialization throws.
-        self.tree=OwnedProcessTree(self.process,require_descendant=True)
+        self.tree=bind_owned_emulator_tree(self.process)
         return self.tree
 
     def close(self):

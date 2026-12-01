@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CloudCopyFlowTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    private val clicks by lazy { PhysicalClickReadiness(rule, "physical-click-account-ui.json") }
     companion object { lateinit var fixture: JsonObject
         @JvmStatic @BeforeClass fun setup() { val c=InstrumentationRegistry.getInstrumentation().targetContext
             check(c.packageName=="com.xallor.app.debug" && !c.noBackupFilesDir.resolve("vault-state").exists())
@@ -25,11 +26,29 @@ class CloudCopyFlowTest {
         }
     }
     private lateinit var model: VaultViewModel
-    private fun waitFor(condition:()->Boolean)=rule.waitUntil(45000,condition)
+    private fun waitFor(condition:()->Boolean) {
+        try { rule.waitUntil(45000,condition) }
+        catch (failure: Throwable) {
+            runCatching {
+                val state=model.accounts.state.value
+                val report=buildJsonObject {
+                    put("route",state.route);put("ready",state.ready);put("busy",state.busy)
+                    put("hasIdentity",state.info!=null);put("unlocked",state.unlocked)
+                    put("syncEnabled",state.syncEnabled);put("syncStatus",state.syncStatus)
+                    put("errorPresent",state.error!=null)
+                }
+                InstrumentationRegistry.getInstrumentation().targetContext.testEvidenceDirectory()
+                    .resolve("cloud-copy-failure.json").writeText(report.toString())
+            }.exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
+        }
+    }
     private fun tap(text:String) {
         val matcher=hasText(text) and hasClickAction()
         waitFor { rule.onAllNodes(matcher).fetchSemanticsNodes().size==1 }
-        rule.onNode(matcher).let {if(text=="保存令牌") it.performScrollTo() else it}.performClick()
+        rule.onNode(matcher).let {
+            if (text == "保存令牌" || text == "登录") it.performScrollTo() else it
+        }.assertIsDisplayed().assertIsEnabled().performClick()
     }
     private fun field(name:String,value:String)=rule.onNodeWithContentDescription(name).performScrollTo().performTextReplacement(value)
     private fun add(name:String,secret:String) { rule.onNodeWithContentDescription("添加令牌").performClick();tap("手动输入");field("服务名称","GitHub");field("账号名称",name);field("密钥",secret);tap("保存令牌");waitFor { model.state.value.tokens.any { it.account==name } && rule.onAllNodesWithContentDescription("添加令牌").fetchSemanticsNodes().isNotEmpty() } }
@@ -56,7 +75,9 @@ class CloudCopyFlowTest {
         field("服务名称","GitHub Cloud");field("显示名称","cloud-edited")
         rule.onNodeWithContentDescription("图标").performScrollTo().performClick()
         rule.onNode(hasText("Google") and hasClickAction()).performScrollTo().performClick()
-        rule.onNode(hasText("保存更改") and hasClickAction()).performScrollTo().performClick()
+        val editing = rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        clicks.click(rule.onNode(hasText("保存更改") and hasClickAction()), scrollOnce = true,
+            imePhase = if (editing) PhysicalClickReadiness.ImePhase.EDITING else PhysicalClickReadiness.ImePhase.HIDDEN)
         waitFor { !model.accounts.state.value.busy && model.accounts.state.value.cloud.any { it.issuer=="GitHub Cloud" } }
         assertEquals("google",model.accounts.state.value.cloud.single {it.issuer=="GitHub Cloud"}.icon)
         rule.onNodeWithContentDescription("返回").performClick();tap("云端副本")

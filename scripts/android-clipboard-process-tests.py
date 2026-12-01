@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import time
+from android_test_resources import clear_debug_application
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE='com.xallor.app.debug';DRIVER='com.xallor.device.tests'
@@ -49,7 +50,7 @@ def main():
         assert text('shell','getprop','ro.kernel.qemu').strip()=='1' and text('shell','id','-u').strip()=='2000'
         health('events-before.log')
         for apk in apks:assert 'Success' in text('install','-r',apk,timeout=120)
-        for package in [PACKAGE,DRIVER]:assert 'Success' in text('shell','pm','clear',package)
+        for package in [PACKAGE,DRIVER]:clear_debug_application(adb,args.serial,package)
         for name,runner,klass,boundary in [('prepare',PACKAGE+'.test','com.xallor.app.ClipboardProcessPrepareTest',None),
                                   ('driver-death',DRIVER,'com.xallor.device.tests.ClipboardProcessTest','death'),
                                   ('driver-background',DRIVER,'com.xallor.device.tests.ClipboardProcessTest','background')]:

@@ -3,8 +3,7 @@ from pathlib import Path
 import hashlib,json,os,re,socket,subprocess,time
 from android_boot import wait_for_boot
 from android_release_tls import system_ca_path
-from owned_process_tree import OwnedProcessTree
-from android_test_resources import OwnedHostProcess
+from android_test_resources import OwnedHostProcess, bind_owned_emulator_tree
 from android_account_audit import exit_observation
 
 def digest(path):
@@ -51,7 +50,7 @@ class AccountEnvironment:
         self.process=subprocess.Popen([str(self.emulator),'-avd',self.avd,'-port','5554','-no-window','-no-audio',
             '-no-boot-anim','-no-snapshot','-gpu','swiftshader','-memory','2048','-cores','4'],
             stdout=self.stream,stderr=subprocess.STDOUT,creationflags=self.device.flags)
-        self.tree=OwnedProcessTree(self.process,require_descendant=True)
+        self.tree=bind_owned_emulator_tree(self.process)
         wait_for_boot(self.tree,lambda timeout:self.device.call('shell','getprop','sys.boot_completed',timeout=timeout,check=False))
         if self.avd not in self.device.call('emu','avd','name').splitlines():raise RuntimeError('Wrong AVD')
         if self.device.call('shell','getprop','ro.build.version.sdk').strip()!='30':raise RuntimeError('Wrong Android API')
@@ -61,12 +60,26 @@ class AccountEnvironment:
     def wait_uid(self,uid):
         deadline=time.monotonic()+20
         while time.monotonic()<deadline:
-            self.device.call('wait-for-device',timeout=10)
-            if self.device.uid()==str(uid):return
+            try:
+                self.device.call('wait-for-device',timeout=10)
+                if self.device.uid()==str(uid):return
+            except RuntimeError:
+                # adbd restarts during root/unroot. Keep observing the same
+                # owned emulator instead of treating the reconnect as a new
+                # device or failing before the requested UID is visible.
+                pass
             time.sleep(.2)
         raise RuntimeError('Expected ADB identity not observed')
     def unroot(self):
-        if self.device.uid()!='2000':self.device.call('unroot');self.wait_uid(2000)
+        for attempt in range(3):
+            try:
+                if self.device.uid()=='2000':break
+            except RuntimeError:
+                pass
+            self.device.call('unroot',check=False)
+            try:self.wait_uid(2000);break
+            except RuntimeError:
+                if attempt==2:raise
         if self.device.uid()!='2000':raise RuntimeError('Acceptance requires shell UID')
     def health(self,label):
         data=self.device.call('logcat','-b','events','-d')

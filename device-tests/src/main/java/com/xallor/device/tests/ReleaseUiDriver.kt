@@ -139,19 +139,38 @@ abstract class ReleaseUiDriver {
         return text(value)
     }
     protected fun fill(label: String, value: String) {
-        var node: UiObject2? = find(By.desc(label))
-        while (node != null) {
-            val edits = if (node.className == "android.widget.EditText") listOf(node)
-                else node.findObjects(By.clazz("android.widget.EditText"))
-            check(edits.size <= 1) { "Ambiguous editor for $label" }
-            if (edits.size == 1) {
-                edits.single().click()
-                edits.single().text = value
-                return
+        // Off-screen Compose editors are absent from the UiAutomator tree until scrolled.
+        // SMTP/code delivery also recomposes and can invalidate UiObject2 mid-walk.
+        repeat(4) { attempt ->
+            try {
+                if (device.findObject(By.desc(label)) == null) {
+                    runCatching {
+                        UiScrollable(UiSelector().scrollable(true)).scrollIntoView(UiSelector().description(label))
+                    }
+                    repeat(4) {
+                        if (device.findObject(By.desc(label)) != null) return@repeat
+                        device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5,
+                            device.displayWidth / 2, device.displayHeight / 3, 15)
+                    }
+                }
+                var node: UiObject2? = find(By.desc(label))
+                while (node != null) {
+                    val edits = if (node.className == "android.widget.EditText") listOf(node)
+                        else node.findObjects(By.clazz("android.widget.EditText"))
+                    check(edits.size <= 1) { "Ambiguous editor for $label" }
+                    if (edits.size == 1) {
+                        edits.single().click()
+                        edits.single().text = value
+                        return
+                    }
+                    node = node.parent
+                }
+                error("No editable control associated with $label")
+            } catch (stale: StaleObjectException) {
+                if (attempt == 3) throw stale
+                SystemClock.sleep(150)
             }
-            node = node.parent
         }
-        error("No editable control associated with $label")
     }
     protected fun appLockSwitch(): UiObject2 {
         var node = find(By.desc("应用锁"))
