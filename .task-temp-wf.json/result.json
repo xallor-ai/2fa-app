@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "shellCommandsExecuted": false,
+  "remoteJobsExecuted": false,
+  "files": [
+    {
+      "path": "C:\\Users\\andy\\Desktop\\repo\\2fa\\.github\\workflows\\profile-live.yml",
+      "sha256": "ce9398b3c37aecca3196c365e701a4201e26921db9f949f14ab63069f6676995"
+    },
+    {
+      "path": "C:\\Users\\andy\\Desktop\\repo\\2fa\\.github\\workflows\\verify.yml",
+      "sha256": "e94db19c193be748c69e48713059c9070e52c3d9f9447965b28c0df64ce5cf61"
+    },
+    {
+      "path": "C:\\Users\\andy\\Desktop\\repo\\2fa\\.github\\workflows\\workflow-lint.yml",
+      "sha256": "16f0592a3f7f593119df964d4f424d9c372210155cb3a88b65b4eb26122e99e7"
+    }
+  ],
+  "tool": {
+    "version": "1.7.7",
+    "archiveUrl": "https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_windows_amd64.zip",
+    "archiveSha256": "7f12f1801bca3d480d67aaf7774f4c2a6359a3ca8eebe382c95c10c9704aa731",
+    "executableSha256": "6d470a52039a433bccdf57bd65170885a5b23e511155d0de587c2c3ce0eb1c24"
+  },
+  "exitCode": 0
+}

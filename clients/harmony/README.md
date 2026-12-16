@@ -45,7 +45,7 @@ hvigorw assembleHar --mode module -p product=default -p module=xallor_core@defau
 可移植核心不需要设备，只需 Node 24（`node:crypto` 的 `argon2Sync` 与原生类型剥离）：
 
 ```powershell
-python scripts/harmony-vectors.py          # 独立 Python 重算并校验 protocol/vectors（仅标准库）
+python scripts/harmony-vectors.py          # 独立 Python 重算并校验 protocol/vectors（需 scripts/requirements-crypto.txt 中固定版本的 cryptography）
 cd clients/harmony/core
 node --import ./test/register.mjs --test test/*.test.ts
 ```

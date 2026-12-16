@@ -15,7 +15,7 @@
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | ArkTS 可移植核心：SHA-1/256/512、HMAC、HKDF、PBKDF2、AES-256-GCM、scrypt、BLAKE2b、Argon2id、XALE 信封、账号密钥协议、同步文档解析/编码、`CloudVaultReader`、RFC 6238 TOTP、严格 Base32 | **已实现并验证**（Node 24 下 39 项测试，不涉及设备） | `clients/harmony/core/test/*.test.ts`；与 `node:crypto` 逐字节对照；复现 `account-key-v1.json`（含 Argon2id、两种解封、管理证明、快照逐字节重封） |
-| 跨端 Golden Vectors：TOTP 54 例、XALE raw/password/拒绝例 | **已加入并双重验证** | `protocol/vectors/{otp,crypto}/`，由独立 Python 重算（`scripts/harmony-vectors.py`，无第三方依赖）与 ArkTS 核心同时通过 |
+| 跨端 Golden Vectors：TOTP 54 例、XALE raw/password/拒绝例 | **已加入并双重验证** | `protocol/vectors/{otp,crypto}/`，由独立 Python 重算（`scripts/harmony-vectors.py`：`hmac`/`hashlib.scrypt` + 固定版本 `cryptography` 的 AES-GCM，依赖见 `scripts/requirements-crypto.txt`）与 ArkTS 核心同时通过 |
 | DevEco 工程（`entry` HAP + `core` HAR）、hvigor 6 / SDK API 26.0.1 | **已构建**：`assembleHap`（debug/release）与 `assembleHar` 成功 | 本机 `hvigorw` 构建输出；HAP 未签名 |
 | 平台适配：HUKS 密封（KeyProtection）、原子文件存储（VaultStorage）、HTTPS Transport（`@ohos.net.http`）、剪贴板（仅本机 + 到期条件清除）、系统 PIN/生物识别（UserPresence）、taskpool 上的 Argon2id、前后台锁定 | **仅编译通过，未在设备上运行** | 同上；应用内「设备自检」按钮在真机/模拟器上核对 RFC 6238 向量、Argon2id 账号向量、HUKS 往返与篡改拒绝、原子文件存储 |
 
