@@ -1,7 +1,7 @@
 # Golden Vectors 现状清单
 
 更新：2026-11-29。  
-状态：盘点现有落点与缺口；**本阶段不搬迁文件**。跨平台原则见 [cross-platform-architecture](cross-platform-architecture.md)。
+状态：盘点现有落点与缺口；既有夹具**未搬迁**，Harmony spike（Issue #8）新增的语言无关夹具放在 `protocol/vectors/`。跨平台原则见 [cross-platform-architecture](cross-platform-architecture.md)。
 
 ## 定位
 
@@ -29,7 +29,9 @@ Golden Vectors 是**跨平台一致性验证基准**：
 | 领域 | 形态 | 源路径 | 现有校验入口 | 覆盖与局限 |
 |------|------|--------|--------------|------------|
 | Account key / 包装 / 快照密文 | 固定互操作夹具 | `core/account/src/test/resources/account-key-v1.json` | `python scripts/account-key-vectors.py`（`cryptography==49.0.0` / `scripts/requirements-crypto.txt`；默认复算，`--write` 仅再生）。JVM：`./gradlew :core:account:test`（可用 `-PcoreOnly`）。消费者：`AccountKeysTest.kt`、`scripts/tests/test_release_account_enrollment.py`、`test_release_account_oracle.py`。 | Argon2id/HKDF/包装/管理证明/固定公开 `plaintext` 快照；见 [account-key-protocol](../account-key-protocol.md)。**不**证明 SyncDocument 合并或备份互操作。 |
-| OTP (RFC 6238) | 代码内嵌参考向量 | `core/otp/src/test/kotlin/com/xallor/otp/TotpTest.kt`（附录 B **18** 组，含 >32-bit epoch）；另有同目录 `Base32Test.kt` | `./gradlew :core:otp:test`（可用 `-PcoreOnly`）。无跨语言 runner。 | JVM 已有 RFC 参考用例；缺的是语言无关夹具/runner，不是「没有 OTP 向量」。 |
+| OTP (RFC 6238) 跨语言夹具 | 固定互操作夹具 | `protocol/vectors/otp/totp-v1.json`（TOTP 54 例：RFC 6238 附录 B 三种哈希、边界时间、>32-bit epoch、位数/周期；`remainingSeconds`；Base32 合法/畸形；被拒参数与负时间） | `python scripts/harmony-vectors.py`（仅标准库；默认复算，`--write` 仅再生）。消费者：ArkTS `clients/harmony/core/test/otp-vectors.test.ts`。CI：`harmony-core` job。 | 独立 Python 重算与 ArkTS 同时通过。**尚无** Kotlin 消费者（JVM 仍用下行内嵌向量）。 |
+| XALE v1 信封（raw / password） | 固定互操作夹具 | `protocol/vectors/crypto/xale-v1.json`（固定 nonce 的 raw-key 与 scrypt N=32768,r=8,p=1 密码信封，逐字节重封；一组必须以通用错误拒绝的篡改/截断/上下文错配例） | 同上脚本。消费者：`clients/harmony/core/test/xale-vectors.test.ts`。 | 固定 nonce 只用于测试（`sealInternal` 不对外导出）。**尚无** Kotlin 消费者。 |
+| OTP (RFC 6238) | 代码内嵌参考向量 | `core/otp/src/test/kotlin/com/xallor/otp/TotpTest.kt`（附录 B **18** 组，含 >32-bit epoch）；另有同目录 `Base32Test.kt` | `./gradlew :core:otp:test`（可用 `-PcoreOnly`）。无跨语言 runner。 | JVM 已有 RFC 参考用例；语言无关夹具见上行（Kotlin 侧消费待做）。 |
 | Import / otpauth | 行为测试 | `OtpUriTest.kt`、`GoogleMigrationTest.kt`、`DuplicateDetectorTest.kt`、`PendingImportTest.kt`、`ManualTokenTest.kt`（`core/import/src/test/kotlin/com/xallor/importer/`） | `./gradlew :core:import:test` | 无独立跨语言夹具。 |
 | Sync merge / journal | 行为测试 | `VaultMergeTest.kt`、`SyncDocumentTest.kt`、`SyncJournalStoreTest.kt`、`JournalRecordTest.kt`（均在 `core/sync/src/test/kotlin/com/xallor/sync/`） | `./gradlew :core:sync:test` | 代码内断言；**无**统一向量包。 |
 | Backup envelope | 行为测试 | `core/backup/src/test/kotlin/com/xallor/backup/BackupTest.kt`、`ProfileBackupTest.kt`；设备专项 [release-backup-validation](../release-backup-validation.md) | `./gradlew :core:backup:test` | 无跨端向量目录。 |
@@ -67,7 +69,7 @@ protocol/vectors/          # 或 docs 旁同等 SSOT，由工程选定一处
 ## 本阶段明确不做
 
 - 不移动 `account-key-v1.json`  
-- 不新建空的 `protocol/vectors/**` 目录充门面  
+- 不新建空的 `protocol/vectors/**` 目录充门面（`otp/`、`crypto/` 现已有真实夹具与消费者，其余子目录仍不预建）  
 - 不宣称「全领域向量已齐备」  
 - 不把 account-key 夹具的固定 `plaintext` 表述为 sync/backup 互操作已覆盖  
 
@@ -75,4 +77,4 @@ protocol/vectors/          # 或 docs 旁同等 SSOT，由工程选定一处
 
 1. OTP 虽有 RFC 内嵌向量，仍缺少与 account-key 同级的**可独立运行**跨语言夹具；import / sync / backup 同样缺少。  
 2. 向量与平台实现的**统一校验入口**（文档级命令 + CI job）未单列。  
-3. 各端（含未来 Harmony）强制跑同一套向量的门禁未建立。  
+3. Harmony 已有门禁（CI `harmony-core`：`scripts/harmony-vectors.py` + ArkTS 核心测试，含 `account-key-v1.json`）；Android/JVM 尚未消费 `protocol/vectors/`，其余平台门禁未建立。  

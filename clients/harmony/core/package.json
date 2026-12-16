@@ -1,0 +1,9 @@
+{
+  "name": "xallor-harmony-core-tests",
+  "private": true,
+  "type": "module",
+  "description": "Node test harness for the portable HarmonyOS core. Not used by hvigor/ohpm; contains no dependencies.",
+  "scripts": {
+    "test": "node --import ./test/register.mjs --test test/*.test.ts"
+  }
+}

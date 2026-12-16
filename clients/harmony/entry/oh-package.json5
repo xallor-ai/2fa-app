@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "Xallor Authenticator HarmonyOS entry module (spike).",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "xallor_core": "file:../core"
+  }
+}

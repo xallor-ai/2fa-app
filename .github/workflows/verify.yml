@@ -756,3 +756,22 @@ jobs:
             emulator.log
           if-no-files-found: error
 
+  harmony-core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.14.1'
+      - name: Golden vectors equal the independent Python recomputation
+        run: python scripts/harmony-vectors.py
+      - name: Portable ArkTS core reproduces the Golden Vectors
+        working-directory: clients/harmony/core
+        run: node --import ./test/register.mjs --test test/*.test.ts

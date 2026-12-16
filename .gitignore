@@ -30,3 +30,13 @@ runtime/
 deliverables/
 __pycache__/
 
+# HarmonyOS/DevEco build output and signing material (clients/harmony)
+oh_modules/
+.hvigor/
+.preview/
+.cxx/
+*.hap
+*.hsp
+*.p7b
+*.cer
+*.csr

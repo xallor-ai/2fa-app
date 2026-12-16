@@ -10,7 +10,7 @@
 模块可移植性审查表：**[architecture/platform-dependency-matrix.md](architecture/platform-dependency-matrix.md)**（`model`/`otp`/`crypto` 已有 Phase 2 证据：[phase2-portability-otp-model-crypto](architecture/phase2-portability-otp-model-crypto.md)；其余模块结论仍待审查）。  
 Golden Vectors 落点与缺口：**[architecture/golden-vectors-inventory.md](architecture/golden-vectors-inventory.md)**。
 
-架构定位可以先调整；**不得**在文档中宣称尚未实现的 Harmony/Web 客户端或跨语言共享源码已经存在。下表「跨平台层次」是意图分类，不是已验证可移植性，也不替换本文件的生产依赖图。
+架构定位可以先调整；**不得**在文档中宣称尚未实现的 Web/macOS/小程序客户端、完整 Harmony 客户端或 KMP 式跨语言共享源码已经存在（Harmony 现仅有只读 spike，见 [clients/harmony](../clients/harmony/README.md)）。下表「跨平台层次」是意图分类，不是已验证可移植性，也不替换本文件的生产依赖图。
 
 ## 实施范围
 
@@ -19,7 +19,8 @@ Golden Vectors 落点与缺口：**[architecture/golden-vectors-inventory.md](ar
 - 后端为Kotlin/Ktor与单实例SQLite事务存储，部署使用持久卷；多实例须另行迁移数据库并验证并发，不支持多个实例共享网络SQLite文件。
 - OTP、URI/QR解析、保险库和备份加解密全部在客户端完成。服务器不提供明文OTP服务、不持有保险库根钥；相机只本地解析，可选GitHub查询具有独立网络边界。
 - target37发布包使用精确NSC显式禁止localhost与其他目标的明文网络，保留系统信任根/CT/ECH默认值；debug仅保留127.0.0.1模拟器例外。实际APK检查与账号测试准入共用资源ID绑定和策略检查，不能以源码XML或manifest文本检查替代。迁移及新包验收见[升级记录](dependency-target-upgrade-2026-11-18.md)。
-- Web、macOS、鸿蒙、小程序及完整跨平台UI/SDK按用户决定仍为 **deferred**（实现未启动）。现有JVM reader与 Kotlin `core:*` 不代表上述客户端已实现，也不代表已完成 KMP / 跨语言源码共享。跨平台准备仅限架构文档与后续专项 Issue。
+- Web、macOS、小程序及完整跨平台UI/SDK按用户决定仍为 **deferred**（实现未启动）。现有JVM reader与 Kotlin `core:*` 不代表上述客户端已实现，也不代表已完成 KMP / 跨语言源码共享。
+- 鸿蒙：`clients/harmony` 是只读适配验证版（Issue #8）。它**不**复用 Kotlin 模块，而是用 ArkTS 按协议与 Golden Vectors 独立实现 OTP/XALE/账号密钥/云端读取（DevEco 工程，hvigor 不进入 Gradle 模块图，因此 `settings.gradle.kts` 与上方生产依赖图不变）。设备运行未验证，能力边界见 [current-state](current-state.md)。
 
 ## 模块与直接生产依赖
 

@@ -2,7 +2,7 @@
 
 Android 16 前台认证修复与新 R8 设备回归见[专项记录](docs/android-api36-entry-auth.md)。各候选结果单独记账，代码治理已闭合，完整发布验收保留独立边界。
 
-现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/鸿蒙/小程序按用户决定延后（实现未启动）；跨平台仓库定位与准备见[跨平台架构原则](docs/architecture/cross-platform-architecture.md)。历史交付包不会随当前源码自动更新。
+现有实现治理已完成（2026-11-19）；[维护升级记录](docs/dependency-target-upgrade-2026-11-18.md)记录本轮依赖、target37、测试框架和设备边界，[闭合审查](docs/reviews/2026-11-18-resource-governance-closure.md)记录前一轮独立验证，[当前状态](docs/current-state.md)是唯一当前入口。新Web/macOS/小程序按用户决定延后（实现未启动）；鸿蒙已有只读适配验证版（[clients/harmony](clients/harmony/README.md)，DevEco 工程可构建，设备运行未验证，iOS 不在范围内）；跨平台仓库定位与准备见[跨平台架构原则](docs/architecture/cross-platform-architecture.md)。历史交付包不会随当前源码自动更新。
 
 Android 优先的独立验证器项目。原生应用、本地加密保险库和真实账号/加密同步后端已实现主体功能，本轮提供有边界的内测候选。真机、生物识别、物理相机、TalkBack、公网SMTP、远端CI和正式发布仍是外部验收项；它们不会被模拟器结果替代。当前R8与debug结果均按APK/driver哈希分别记账，不应当作正式发布包或已完成全平台交付。
 
@@ -11,6 +11,7 @@ Android 优先的独立验证器项目。原生应用、本地加密保险库和
 11-19维护收口：[升级记录](docs/dependency-target-upgrade-2026-11-18.md)、[lint历史与当前处置](docs/lint-review-2026-11-18.md)和[当前架构总览](docs/architecture.md)反映维护后的源码；原交付包继续冻结，不自动更新。
 
 - [工程架构](docs/architecture.md)
+- [鸿蒙（HarmonyOS）适配验证版](clients/harmony/README.md)：用 DevEco Studio 打开 `clients/harmony`；ArkTS 可移植核心对照 Golden Vectors，只读云端保险库；构建、测试、自检与未验证边界。
 - [当前状态与下一里程碑](docs/current-state.md)：区分实现、历史验证及未完成验收。
 - [独立源码与R8复验](docs/independent-source-build.md)：新目录实际重编译、361项核心/两种App单测、长路径修复及当前release本地设备边界。
 - [依赖版本与文件完整性](docs/dependency-integrity.md)：双变体严格锁、SHA256/POM校验、既有运行依赖复核及真实拒绝探针。
@@ -142,8 +143,9 @@ HTML 原型只使用演示数据，请勿输入真实密钥。URI / 二维码复
 - `work/migration-manifest.json`：本次迁移的 84 个原始文件及 SHA-256 校验值。
 - `core/`：正式应用的 Kotlin 核心模块与测试。
 - `app/`：Android Compose 应用、Keystore 平台实现及设备测试。
+- `clients/harmony/`：HarmonyOS 适配验证版（DevEco 工程：`entry` HAP + `core` HAR 可移植 ArkTS 核心）。
 - `device-tests/`：独立进程 UI 驱动，可在目标应用 force-stop 时继续运行；不包含产品功能。
-- `protocol/`：共享账号协议 DTO 和有界密钥包格式。
+- `protocol/`：共享账号协议 DTO 和有界密钥包格式；`protocol/vectors/` 为语言无关 Golden Vectors（OTP、XALE）。
 - `server/`：Ktor/SQLite/SMTP 账号服务、独立运维命令及真实集成测试。
 - `docs/`：工程架构、格式、验收与实施记录。
 - `scripts/`：工具安装、会话环境、测试报告汇总。

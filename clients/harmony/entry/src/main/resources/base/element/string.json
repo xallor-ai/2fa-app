@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Xallor Authenticator (HarmonyOS spike)" },
+    { "name": "EntryAbility_desc", "value": "Xallor Authenticator" },
+    { "name": "EntryAbility_label", "value": "Xallor" }
+  ]
+}

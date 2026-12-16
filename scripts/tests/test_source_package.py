@@ -46,6 +46,25 @@ class SourcePackageTest(unittest.TestCase):
                     pack.package(root, root/'bad.zip')
                 self.assertFalse((root/'bad.zip').exists()); path.unlink()
 
+    def test_harmony_generated_output_is_excluded_and_signing_material_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); self.fixture(root)
+            harmony = root/'clients/harmony'
+            for name in ['oh_modules/dep', '.hvigor/cache', 'entry/build/outputs', '.preview/x']:
+                (harmony/name).mkdir(parents=True)
+                (harmony/name/'generated.txt').write_text('not source')
+            (harmony/'core').mkdir(); (harmony/'core/BuildProfile.ets').write_text('generated')
+            (harmony/'entry').mkdir(exist_ok=True); (harmony/'entry/oh-package-lock.json5').write_text('generated')
+            (harmony/'entry/oh-package.json5').write_text('{}')
+            names = [p.relative_to(root).as_posix() for p in pack.select_sources(root)]
+            self.assertIn('clients/harmony/entry/oh-package.json5', names)
+            self.assertFalse(any('generated' in n or n.endswith(('BuildProfile.ets', 'oh-package-lock.json5')) for n in names))
+            for name in ['entry-default-signed.hap', 'debug.p7b', 'debug.cer', 'request.csr']:
+                path = harmony/name; path.write_bytes(b'fixture')
+                with self.assertRaisesRegex(ValueError, 'credential/runtime'):
+                    pack.select_sources(root)
+                path.unlink()
+
     def test_missing_source_or_existing_export_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder); self.fixture(root)
