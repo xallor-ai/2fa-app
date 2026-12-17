@@ -48,7 +48,7 @@ class SourcePackageTest(unittest.TestCase):
 
     def test_harmony_generated_output_is_excluded_and_signing_material_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder); self.fixture(root)
+            root = Path(folder).resolve(); self.fixture(root)
             harmony = root/'clients/harmony'
             for name in ['oh_modules/dep', '.hvigor/cache', 'entry/build/outputs', '.preview/x']:
                 (harmony/name).mkdir(parents=True)
