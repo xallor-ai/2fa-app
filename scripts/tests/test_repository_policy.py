@@ -71,5 +71,35 @@ class RepositoryPolicyTest(unittest.TestCase):
             (root/'.gitignore').write_text('runtime/\nsource.kt\n')
             self.assertIn('Source hidden from Git: source.kt', policy.check_git(root, source))
 
+    def harmony_fixture(self, root):
+        base = root/policy.HARMONY
+        for name in policy.HARMONY_REQUIRED:
+            (base/name).parent.mkdir(parents=True, exist_ok=True)
+            (base/name).write_text('{}', encoding='utf-8')
+        (base/'build-profile.json5').write_text('{ "app": { "signingConfigs": [], "products": [] } }', encoding='utf-8')
+        (base/'core/src/main/ets').mkdir(parents=True, exist_ok=True)
+        (base/'core/src/main/ets/ok.ts').write_text("import { x } from './util/bytes';\n// import { hilog } from '@kit.PerformanceAnalysisKit'", encoding='utf-8')
+
+    def test_harmony_client_layout_is_accepted_and_absent_client_is_ignored(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertEqual([], policy.check_harmony(root))
+            self.harmony_fixture(root)
+            self.assertEqual([], policy.check_harmony(root))
+
+    def test_harmony_core_must_stay_platform_free_and_unsigned(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); self.harmony_fixture(root)
+            base = root/policy.HARMONY
+            for index, line in enumerate(["import { hilog } from '@kit.PerformanceAnalysisKit';", "import fs from '@ohos.file.fs';",
+                                          "export { x } from '@system.router';", "import fs from 'node:fs';", "const m = require('@ohos.net.http');"]):
+                (base/f'core/src/main/ets/bad{index}.ts').write_text(line, encoding='utf-8')
+            (base/'entry/src/main/ets').mkdir(parents=True)
+            (base/'entry/src/main/ets/Page.ets').write_text("import { hilog } from '@kit.PerformanceAnalysisKit';", encoding='utf-8')
+            self.assertEqual(5, len([i for i in policy.check_harmony(root) if 'platform import' in i]))
+            (base/'build-profile.json5').write_text('{ "app": { "signingConfigs": [ { "name": "x", "material": { "storePassword": "p" } } ] } }', encoding='utf-8')
+            self.assertTrue(any('signing material' in i for i in policy.check_harmony(root)))
+            (base/'core/Index.ets').unlink()
+            self.assertTrue(any('missing core/Index.ets' in i for i in policy.check_harmony(root)))
 
 if __name__ == '__main__': unittest.main()

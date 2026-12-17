@@ -1,0 +1,6 @@
+{
+  "modelVersion": "5.0.0",
+  "description": "Xallor Authenticator for HarmonyOS (spike): project-level package.",
+  "dependencies": {},
+  "devDependencies": {}
+}

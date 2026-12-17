@@ -6,9 +6,22 @@
 
 源码交付、冻结提交与独立解压构建结果：11-18冻结包从[11-18交付入口](source-handoff-2026-11-18.md)读取，当前维护源码归档从[2026-11-19升级记录](dependency-target-upgrade-2026-11-18.md)及 `deliverables/2026-11-19-dependency-upgrade/MANIFEST.json` 读取；下面11-16及更早内容均为对应日期的历史候选，不表示当前未完成项。
 
-治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/鸿蒙/小程序和完整多端 UI/SDK 按用户决定仍为 **deferred（实现未启动）**。
+治理以[架构治理计划](superpowers/plans/2026-11-17-client-architecture-refactor.md)逐项跟踪。E2EE、密文格式、令牌稳定 ID、幂等与取消/提交门禁保留；Web/macOS/小程序和完整多端 UI/SDK 按用户决定仍为 **deferred（实现未启动）**；鸿蒙已由 [Issue #8](https://github.com/xallor-ai/2fa-app/issues/8) 启动**适配验证版（spike）**，范围与证据边界见下节「鸿蒙适配验证版」，它不是完整客户端，iOS 不在范围内。
 
-跨平台**仓库定位与治理准备**（仅文档：原则、模块层次、依赖审查表、Golden Vectors 清单；不搬迁目录、不引入 KMP、不创建空 Harmony 工程）见 [cross-platform-architecture](architecture/cross-platform-architecture.md)、[platform-dependency-matrix](architecture/platform-dependency-matrix.md)、[golden-vectors-inventory](architecture/golden-vectors-inventory.md)。`model`/`otp`/`crypto` 最小可移植性评估见 [phase2-portability-otp-model-crypto](architecture/phase2-portability-otp-model-crypto.md)：语义可跨端对齐，当前 Kotlin/JVM 源码不可直接非 JVM 复用；不改变「多端客户端尚未实现」的事实。
+## 鸿蒙适配验证版（2026-12-17，`clients/harmony`）
+
+这是 Phase 4 的最小 spike：**只读**云端保险库（密码登录 → 客户端解密 → 本地计算 TOTP），不写云端，不做注册/改密/恢复密钥登录/同步写入。工程可被 DevEco Studio 作为 HarmonyOS 工程打开；构建与使用说明见 [clients/harmony/README.md](../clients/harmony/README.md)。
+
+| 能力 | 状态 | 证据 |
+|---|---|---|
+| ArkTS 可移植核心：SHA-1/256/512、HMAC、HKDF、PBKDF2、AES-256-GCM、scrypt、BLAKE2b、Argon2id、XALE 信封、账号密钥协议、同步文档解析/编码、`CloudVaultReader`、RFC 6238 TOTP、严格 Base32 | **已实现并验证**（Node 24 下 39 项测试，不涉及设备） | `clients/harmony/core/test/*.test.ts`；与 `node:crypto` 逐字节对照；复现 `account-key-v1.json`（含 Argon2id、两种解封、管理证明、快照逐字节重封） |
+| 跨端 Golden Vectors：TOTP 54 例、XALE raw/password/拒绝例 | **已加入并双重验证** | `protocol/vectors/{otp,crypto}/`，由独立 Python 重算（`scripts/harmony-vectors.py`：`hmac`/`hashlib.scrypt` + 固定版本 `cryptography` 的 AES-GCM，依赖见 `scripts/requirements-crypto.txt`）与 ArkTS 核心同时通过 |
+| DevEco 工程（`entry` HAP + `core` HAR）、hvigor 6 / SDK API 26.0.1 | **已构建**：`assembleHap`（debug/release）与 `assembleHar` 成功 | 本机 `hvigorw` 构建输出；HAP 未签名 |
+| 平台适配：HUKS 密封（KeyProtection）、原子文件存储（VaultStorage）、HTTPS Transport（`@ohos.net.http`）、剪贴板（仅本机 + 到期条件清除）、系统 PIN/生物识别（UserPresence）、taskpool 上的 Argon2id、前后台锁定 | **仅编译通过，未在设备上运行** | 同上；应用内「设备自检」按钮在真机/模拟器上核对 RFC 6238 向量、Argon2id 账号向量、HUKS 往返与篡改拒绝、原子文件存储 |
+
+明确**未验证/未完成**：真机或模拟器运行（本机未安装系统镜像）；HUKS AES-GCM 的 tag 约定、剪贴板清除与系统认证流程均需设备自检确认；`@ohos.net.http` 的 `maxRedirects` 自 API 23 起生效，更低系统可能跟随重定向；无窗口防截屏、无 cryptoFramework 加速（核心使用可移植实现，Argon2id 64 MiB 在设备上的耗时未知）；无 ArkTS 侧单元测试（ohpm 的 hypium 需联网）；未签名、未上架。正式客户端能力（写入、同步、导入导出、注册与恢复）仍是 Phase 5。
+
+跨平台**仓库定位与治理准备**（仅文档：原则、模块层次、依赖审查表、Golden Vectors 清单；不搬迁目录、不引入 KMP；其后的 Harmony spike 见上节）见 [cross-platform-architecture](architecture/cross-platform-architecture.md)、[platform-dependency-matrix](architecture/platform-dependency-matrix.md)、[golden-vectors-inventory](architecture/golden-vectors-inventory.md)。`model`/`otp`/`crypto` 最小可移植性评估见 [phase2-portability-otp-model-crypto](architecture/phase2-portability-otp-model-crypto.md)：语义可跨端对齐，当前 Kotlin/JVM 源码不可直接非 JVM 复用；不改变「多端客户端尚未实现」的事实。
 
 测试资源修复与有限闭合清单见[11-18 资源审查](reviews/2026-11-18-resource-governance-closure.md)：普通 Device harness 已从并发 CLI 提取，sync/recovery 普通导入；通用 AVD runner 复用 OwnedEmulator；debug 与独立 release driver 共用 ReverseLease。后端异常清理、false tree 回执传播、root 身份前置、拒绝非空 runtime 后保留他人输入，以及 release 三处有界异常升级均有负向 UT。资源候选 `9901419` 已通过独立全量302项与 sync-crash（88.64s）/双AVD cloud-reset（343.06s）。最终 `67148a5` 仅移除重复日志句柄，再次独立全量302项（301通过/1主机symlink权限skip）及 sync-crash（96.41s）退出0；共享资源与 cloud-reset 源码未变。原始业务/清理回执核验通过，本次有限测试资源治理清单已闭合。
 
@@ -24,7 +37,7 @@ Android 与 SDK 的已完成治理：typed 导航；AccountController/AutoSyncCo
 
 2026-11-16最新：同9e5产品/ff0生产分发、新f89d独立驱动在干净AOSP30 AVD完成full-03全部12业务native+4环境控制，退出0、cleanup=[]；真实SMTP/三种空安装恢复/独立云解密与JVM重启/同包证书负例与正常重试/host精确响应控制/四取消窗口全部通过。26次系统启动均Status:ok；不证明旧timeout唯一根因已解决。当前工程脚本262项261pass/1权限skip，独立只读复核无阻断发现，CI只static。旧失败与下方历史结果各保留原范围，详见[本轮完整扩展矩阵](release-account-full.md)。
 
-第一阶段整改后的多端基础：`CloudVaultReader` 在 JVM 侧读取稳定的整库密文快照并二次校验 head，仍由客户端根钥解密；跨平台契约见 `docs/client-sdk-contract.md`。Web、macOS、鸿蒙、小程序尚未实现。
+第一阶段整改后的多端基础：`CloudVaultReader` 在 JVM 侧读取稳定的整库密文快照并二次校验 head，仍由客户端根钥解密；跨平台契约见 `docs/client-sdk-contract.md`。Web、macOS、小程序尚未实现；鸿蒙只有只读 spike（见上文「鸿蒙适配验证版」）。
 
 wire contract 补充治理：`SyncVersion` epoch/revision 限制在9007199254740991以内，新增 protocol/account-client 边界测试，防止JS Number精度丢失；完整跨语言schema与客户端SDK仍待实现。
 

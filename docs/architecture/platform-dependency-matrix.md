@@ -41,4 +41,5 @@
 ## 与目录策略
 
 - **不**因本表去搬迁 `app/` 或新建空 `clients/`。
-- Harmony / Web 工程仅在对应 Phase 启动时进入仓库；归属可为未来的 `clients/<platform>`。
+- Harmony 工程已随 Issue #8 进入 `clients/harmony`（有消费者的 spike，不是空目录）；Web 等其他平台仅在对应 Phase 启动时进入 `clients/<platform>`。
+- Harmony 不引用本表中的任何 Gradle 模块；`otp`/`model`/`crypto`/`account`/`sync` 的语义由 ArkTS 独立实现并以 Golden Vectors 对齐。

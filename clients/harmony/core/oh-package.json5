@@ -1,0 +1,9 @@
+{
+  "name": "xallor_core",
+  "version": "1.0.0",
+  "description": "Portable Xallor authenticator core: RFC 6238 TOTP, XALE envelopes, account key protocol and the cloud vault reader. No platform dependencies.",
+  "main": "Index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {}
+}

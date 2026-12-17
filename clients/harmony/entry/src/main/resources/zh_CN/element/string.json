@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Xallor 验证器(鸿蒙适配验证版)" },
+    { "name": "EntryAbility_desc", "value": "Xallor 验证器" },
+    { "name": "EntryAbility_label", "value": "Xallor" }
+  ]
+}

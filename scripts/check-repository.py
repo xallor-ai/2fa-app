@@ -106,6 +106,28 @@ def check_structure(root):
         visit(module)
     return issues, {key: sorted(value) for key, value in sorted(graph.items())}
 
+HARMONY = 'clients/harmony'
+HARMONY_REQUIRED = ('build-profile.json5', 'hvigorfile.ts', 'oh-package.json5', 'hvigor/hvigor-config.json5', 'AppScope/app.json5',
+                    'core/oh-package.json5', 'core/Index.ets', 'core/src/main/module.json5',
+                    'entry/oh-package.json5', 'entry/src/main/module.json5')
+# The portable core must stay free of platform APIs (kits, @ohos.*, @system.*), mirroring the Android-import
+# ban on the JVM core modules: only the entry module may touch the operating system.
+HARMONY_PLATFORM = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"](?:@kit\.|@ohos\.|@system\.|@hms\.|node:)""")
+HARMONY_SIGNING = re.compile(r'"(?:signingConfigs|storePassword|keyPassword|keyAlias|storeFile|certpath|profile)"\s*:\s*(?!\[\s*\])\S')
+
+
+def check_harmony(root):
+    base = root/HARMONY
+    if not base.is_dir():
+        return []
+    issues = [f'{HARMONY}: missing {name}' for name in HARMONY_REQUIRED if not (base/name).is_file()]
+    profile = base/'build-profile.json5'
+    if profile.is_file() and HARMONY_SIGNING.search(profile.read_text(encoding='utf-8')):
+        issues.append(f'{HARMONY}/build-profile.json5: signing material must not be committed')
+    for path in sorted((base/'core'/'src').rglob('*')):
+        if path.suffix in {'.ts', '.ets'} and HARMONY_PLATFORM.search(uncomment(path.read_text(encoding='utf-8'))):
+            issues.append(f'{path.relative_to(root).as_posix()}: platform import in portable core')
+    return issues
 
 def check_git(root, sources):
     process = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
@@ -122,6 +144,7 @@ def inspect(root):
     rows = [dict(path=p.relative_to(root).as_posix(), bytes=p.stat().st_size,
                  sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in paths]
     issues, graph = check_structure(root)
+    issues += check_harmony(root)
     issues += check_git(root, {row['path'] for row in rows})
     return dict(format=1, passed=not issues, scope='Static declared module/import and Git/source boundary checks only',
                 secretScanPerformed=False, functionalAcceptance=False, modules=graph, issues=issues,

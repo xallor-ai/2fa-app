@@ -1,0 +1,629 @@
+{
+  "format": 1,
+  "generator": "scripts/harmony-vectors.py (Python hmac/hashlib; RFC 6238 appendix B plus edge cases); all inputs public",
+  "totp": [
+    {
+      "id": "rfc6238-sha1-59-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 59,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "94287082"
+    },
+    {
+      "id": "rfc6238-sha1-59-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 59,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "287082"
+    },
+    {
+      "id": "rfc6238-sha1-1111111109-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "07081804"
+    },
+    {
+      "id": "rfc6238-sha1-1111111109-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "081804"
+    },
+    {
+      "id": "rfc6238-sha1-1111111111-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "14050471"
+    },
+    {
+      "id": "rfc6238-sha1-1111111111-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "050471"
+    },
+    {
+      "id": "rfc6238-sha1-1234567890-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "89005924"
+    },
+    {
+      "id": "rfc6238-sha1-1234567890-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "005924"
+    },
+    {
+      "id": "rfc6238-sha1-2000000000-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "69279037"
+    },
+    {
+      "id": "rfc6238-sha1-2000000000-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "279037"
+    },
+    {
+      "id": "rfc6238-sha1-20000000000-8d",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "65353130"
+    },
+    {
+      "id": "rfc6238-sha1-20000000000-6d",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "353130"
+    },
+    {
+      "id": "rfc6238-sha256-59-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 59,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "46119246"
+    },
+    {
+      "id": "rfc6238-sha256-59-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 59,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "119246"
+    },
+    {
+      "id": "rfc6238-sha256-1111111109-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "68084774"
+    },
+    {
+      "id": "rfc6238-sha256-1111111109-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "084774"
+    },
+    {
+      "id": "rfc6238-sha256-1111111111-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "67062674"
+    },
+    {
+      "id": "rfc6238-sha256-1111111111-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "062674"
+    },
+    {
+      "id": "rfc6238-sha256-1234567890-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "91819424"
+    },
+    {
+      "id": "rfc6238-sha256-1234567890-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "819424"
+    },
+    {
+      "id": "rfc6238-sha256-2000000000-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "90698825"
+    },
+    {
+      "id": "rfc6238-sha256-2000000000-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "698825"
+    },
+    {
+      "id": "rfc6238-sha256-20000000000-8d",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "77737706"
+    },
+    {
+      "id": "rfc6238-sha256-20000000000-6d",
+      "algorithm": "SHA256",
+      "digits": 6,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "737706"
+    },
+    {
+      "id": "rfc6238-sha512-59-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 59,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "90693936"
+    },
+    {
+      "id": "rfc6238-sha512-59-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 59,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "693936"
+    },
+    {
+      "id": "rfc6238-sha512-1111111109-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "25091201"
+    },
+    {
+      "id": "rfc6238-sha512-1111111109-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111109,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "091201"
+    },
+    {
+      "id": "rfc6238-sha512-1111111111-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "99943326"
+    },
+    {
+      "id": "rfc6238-sha512-1111111111-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 1111111111,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "943326"
+    },
+    {
+      "id": "rfc6238-sha512-1234567890-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "93441116"
+    },
+    {
+      "id": "rfc6238-sha512-1234567890-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 1234567890,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "441116"
+    },
+    {
+      "id": "rfc6238-sha512-2000000000-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "38618901"
+    },
+    {
+      "id": "rfc6238-sha512-2000000000-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 2000000000,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "618901"
+    },
+    {
+      "id": "rfc6238-sha512-20000000000-8d",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "47863826"
+    },
+    {
+      "id": "rfc6238-sha512-20000000000-6d",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "time": 20000000000,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "863826"
+    },
+    {
+      "id": "edge-sha1-p60-t119",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 60,
+      "time": 119,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "94287082"
+    },
+    {
+      "id": "edge-sha1-p1-t0",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 1,
+      "time": 0,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "84755224"
+    },
+    {
+      "id": "edge-sha1-p1-t1099511640121",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 1,
+      "time": 1099511640121,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "46856491"
+    },
+    {
+      "id": "edge-sha1-p86400-t86399",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 86400,
+      "time": 86399,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "84755224"
+    },
+    {
+      "id": "edge-sha1-p86400-t86400",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 86400,
+      "time": 86400,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "94287082"
+    },
+    {
+      "id": "edge-sha1-p45-t8589934599",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 45,
+      "time": 8589934599,
+      "secretHex": "3132333435363738393031323334353637383930",
+      "expected": "54784097"
+    },
+    {
+      "id": "edge-sha256-p60-t119",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "time": 119,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "46119246"
+    },
+    {
+      "id": "edge-sha256-p1-t0",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 1,
+      "time": 0,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "18920136"
+    },
+    {
+      "id": "edge-sha256-p1-t1099511640121",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 1,
+      "time": 1099511640121,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "73158619"
+    },
+    {
+      "id": "edge-sha256-p86400-t86399",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 86400,
+      "time": 86399,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "18920136"
+    },
+    {
+      "id": "edge-sha256-p86400-t86400",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 86400,
+      "time": 86400,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "46119246"
+    },
+    {
+      "id": "edge-sha256-p45-t8589934599",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 45,
+      "time": 8589934599,
+      "secretHex": "3132333435363738393031323334353637383930313233343536373839303132",
+      "expected": "99506064"
+    },
+    {
+      "id": "edge-sha512-p60-t119",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 60,
+      "time": 119,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "90693936"
+    },
+    {
+      "id": "edge-sha512-p1-t0",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 1,
+      "time": 0,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "53550594"
+    },
+    {
+      "id": "edge-sha512-p1-t1099511640121",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 1,
+      "time": 1099511640121,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "93661101"
+    },
+    {
+      "id": "edge-sha512-p86400-t86399",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 86400,
+      "time": 86399,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "53550594"
+    },
+    {
+      "id": "edge-sha512-p86400-t86400",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 86400,
+      "time": 86400,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "90693936"
+    },
+    {
+      "id": "edge-sha512-p45-t8589934599",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 45,
+      "time": 8589934599,
+      "secretHex": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+      "expected": "47458962"
+    }
+  ],
+  "remainingSeconds": [
+    {
+      "period": 30,
+      "time": 0,
+      "expected": 30
+    },
+    {
+      "period": 30,
+      "time": 29,
+      "expected": 1
+    },
+    {
+      "period": 30,
+      "time": 30,
+      "expected": 30
+    },
+    {
+      "period": 30,
+      "time": 20000000020,
+      "expected": 20
+    },
+    {
+      "period": 60,
+      "time": 59,
+      "expected": 1
+    },
+    {
+      "period": 1,
+      "time": 5,
+      "expected": 1
+    },
+    {
+      "period": 86400,
+      "time": 86399,
+      "expected": 1
+    }
+  ],
+  "base32": {
+    "valid": [
+      {
+        "plainHex": "66",
+        "encoded": "MY======",
+        "canonical": "MY"
+      },
+      {
+        "plainHex": "666f",
+        "encoded": "MZXQ====",
+        "canonical": "MZXQ"
+      },
+      {
+        "plainHex": "666f6f",
+        "encoded": "MZXW6===",
+        "canonical": "MZXW6"
+      },
+      {
+        "plainHex": "666f6f62",
+        "encoded": "MZXW6YQ=",
+        "canonical": "MZXW6YQ"
+      },
+      {
+        "plainHex": "666f6f6261",
+        "encoded": "MZXW6YTB",
+        "canonical": "MZXW6YTB"
+      },
+      {
+        "plainHex": "666f6f626172",
+        "encoded": "MZXW6YTBOI======",
+        "canonical": "MZXW6YTBOI"
+      },
+      {
+        "plainHex": "00356a9fd4093e73a8dd",
+        "encoded": "AA2WVH6UBE7HHKG5",
+        "canonical": "AA2WVH6UBE7HHKG5"
+      },
+      {
+        "plainHex": "00356a9fd4093e73a8dd12477cb1e61b5085baef",
+        "encoded": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXP",
+        "canonical": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXP"
+      },
+      {
+        "plainHex": "00356a9fd4093e73a8dd12477cb1e61b5085baef24598ec3f82d6297cc01366b",
+        "encoded": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZVQ====",
+        "canonical": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZVQ"
+      },
+      {
+        "plainHex": "00356a9fd4093e73a8dd12477cb1e61b5085baef24598ec3f82d6297cc01366ba0d50a3f74a9de13487db2e71c5186bbf0255a8fc4f92e6398cd02376ca1d60b",
+        "encoded": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZV2BVIKH52KTXQTJB63FZY4KGDLX4BFLKH4J6JOMOMM2ARXNSQ5MCY=",
+        "canonical": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZV2BVIKH52KTXQTJB63FZY4KGDLX4BFLKH4J6JOMOMM2ARXNSQ5MCY"
+      },
+      {
+        "plainHex": "00356a9fd4093e73a8dd12477cb1e61b5085baef24598ec3f82d6297cc01366ba0d50a3f74a9de13487db2e71c5186bbf0255a8fc4f92e6398cd02376ca1d60b4075aadf14497eb3e81d5287bcf1265b90c5fa2f6499ce03386da2d70c4176abe0154a7fb4e91e5388bdf2275c91c6fb30659acf04396ea3d80d4277ace1164b",
+        "encoded": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZV2BVIKH52KTXQTJB63FZY4KGDLX4BFLKH4J6JOMOMM2ARXNSQ5MC2AOWVN6FCJP2Z6QHKSQ66PCJS3SDC7UL3ETHHAGODNULLQYQLWVPQBKST7WTUR4U4IXXZCOXERY35TAZM2Z4CDS3VD3AGUE55M4ELEW===",
+        "canonical": "AA2WVH6UBE7HHKG5CJDXZMPGDNIILOXPERMY5Q7YFVRJPTABGZV2BVIKH52KTXQTJB63FZY4KGDLX4BFLKH4J6JOMOMM2ARXNSQ5MC2AOWVN6FCJP2Z6QHKSQ66PCJS3SDC7UL3ETHHAGODNULLQYQLWVPQBKST7WTUR4U4IXXZCOXERY35TAZM2Z4CDS3VD3AGUE55M4ELEW"
+      }
+    ],
+    "malformed": [
+      "",
+      "A",
+      "AAA",
+      "AAAAAA",
+      "MZ",
+      "MY=",
+      "MY======A",
+      "MY=======",
+      "M0======",
+      "MY ======",
+      "MY======\n",
+      "ＡＡ",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "MZXW6YTBOI====="
+    ]
+  },
+  "rejectedParameters": [
+    {
+      "algorithm": "SHA1",
+      "digits": 7,
+      "period": 30
+    },
+    {
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 0
+    },
+    {
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 86401
+    },
+    {
+      "algorithm": "MD5",
+      "digits": 6,
+      "period": 30
+    }
+  ],
+  "rejectedTimes": [
+    -1
+  ]
+}

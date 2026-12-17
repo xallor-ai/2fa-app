@@ -14,12 +14,12 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = ('.gitignore', '.gitattributes', 'README.md', 'build.gradle.kts', 'settings.gradle.kts',
               'gradle.properties', 'gradlew', 'gradlew.bat')
-SOURCE_DIRS = ('.github', 'app', 'core', 'device-tests', 'docs', 'extension', 'gradle',
+SOURCE_DIRS = ('.github', 'app', 'clients', 'core', 'device-tests', 'docs', 'extension', 'gradle',
                'outputs', 'protocol', 'provider', 'scripts', 'server', 'third-party')
 EXCLUDED_DIRS = {'.git', '.gradle', '.kotlin', '.tools', '.idea', 'build', 'runtime',
-                 'node_modules', '__pycache__'}
+                 'node_modules', '__pycache__', 'oh_modules', '.hvigor', '.preview', '.cxx'}
 FORBIDDEN_SUFFIXES = {'.jks', '.keystore', '.p12', '.pfx', '.pem', '.key', '.secret', '.db',
-                      '.sqlite', '.sqlite3', '.apk', '.aab'}
+                      '.sqlite', '.sqlite3', '.apk', '.aab', '.hap', '.hsp', '.app', '.p7b', '.cer', '.csr'}
 
 
 def select_sources(root):
@@ -45,7 +45,7 @@ def select_sources(root):
                 if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root):
                     raise ValueError('Linked or non-regular source requires explicit review')
                 lower = entry.lower()
-                if lower in ('local.properties', '.ds_store') or lower.endswith(('.pyc', '.iml')):
+                if lower in ('local.properties', '.ds_store', 'buildprofile.ets', 'oh-package-lock.json5') or lower.endswith(('.pyc', '.iml')):
                     continue
                 if lower == '.env' or lower.startswith('.env.') or path.suffix.lower() in FORBIDDEN_SUFFIXES:
                     raise ValueError(f'Unexpected credential/runtime file in source: {path.relative_to(root).as_posix()}')

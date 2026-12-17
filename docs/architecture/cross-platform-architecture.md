@@ -1,7 +1,7 @@
 # 跨平台架构原则（产品仓库定位）
 
 更新：2026-11-29。  
-状态：**架构定位与治理约束**；不表示 Harmony / Web / macOS / 小程序客户端或跨语言共享源码已实现。实现仍按 [current-state](../current-state.md) **deferred**，除非后续 Issue 明确启动。
+状态：**架构定位与治理约束**；不表示 Web / macOS / 小程序客户端、完整 Harmony 客户端或跨语言共享源码已实现。Harmony 自 Issue #8 起有**只读适配验证版**（`clients/harmony`，Phase 4 spike，ArkTS 按协议与 Golden Vectors 独立实现，设备运行未验证），其余实现仍按 [current-state](../current-state.md) **deferred**，除非后续 Issue 明确启动。
 
 本文回答：如何把本仓从「Android App + Server」治理成「多平台可自然加入、核心语义不分叉」的产品仓库——**不是**先伪装成已支持多平台的 Monorepo。
 
@@ -91,14 +91,16 @@ Platform Clients → Platform Adapters → Shared Domain Core
 | 跨语言共享协议 | Kotlin 与 ArkTS/TS 各自实现，靠契约 + Golden Vectors | **必须具备的兜底** |
 | TypeScript 作为唯一核心 | Android/Harmony 再接入 | **不作为默认选择** |
 
-Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protocol`）可被直接引用。后续单独 Issue 做最小可移植性评估（优先 `otp` / `model` / `crypto` 相关切片）；**暂不**改 `account`/`sync` 生产实现。
+Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protocol`）可被直接引用。实际选择的是上表第三行：`clients/harmony/core` 用 ArkTS/TypeScript 子集**独立实现**协议（SHA-2/HMAC/HKDF/AES-GCM/scrypt/Argon2id、XALE、账号密钥协议、同步文档、只读 `CloudVaultReader`、TOTP/Base32），平台相关代码只在 `clients/harmony/entry`（由 `scripts/check-repository.py` 强制：核心不得导入 `@kit.*`/`@ohos.*`/`@system.*`/`node:`）。`account`/`sync` 的 Kotlin 生产实现未改动。
+
+Harmony 端 `CryptoProvider` 的熵源来自 `cryptoFramework`，其余原语使用与向量一同验证的可移植实现；Argon2id（64 MiB）在 taskpool 工作线程执行，由 `CloudVaultReader` 的 `PasswordDeriver` 钩子注入。cryptoFramework 加速尚未做，做时必须通过同一批向量。
 
 ## Golden Vectors
 
 跨平台一致性的验证基准，不是「某个平台自己的单测数据」。
 
 当前落点与覆盖清单见 [golden-vectors-inventory](golden-vectors-inventory.md)。  
-未来可将权威夹具收敛到 `protocol/vectors/`（或同等单点）；**本阶段不搬迁文件**，只定位与缺口。
+语言无关的新夹具放在 `protocol/vectors/`（目前：`otp/totp-v1.json`、`crypto/xale-v1.json`，由 `scripts/harmony-vectors.py` 独立重算并被 ArkTS 核心消费）；既有夹具（如 `account-key-v1.json`）**未搬迁**，由 Harmony 测试按原路径读取。
 
 ## 工程约束（Do / Do not）
 
@@ -113,7 +115,7 @@ Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protoc
 
 - 全量迁移 KMP、创建空 Harmony SDK / 无消费者的 ports 包。
 - 为整齐把 `app/` 迁到 `clients/android/`。
-- 提前创建完整 `clients/harmony` 工程或用 ArkTS 重写全部 Kotlin core。
+- 用 ArkTS 重写全部 Kotlin core（`clients/harmony` 目前只覆盖只读路径所需的最小切片）。
 - 先做 Harmony UI、后补安全与向量对齐。
 - 在文档中宣称多端客户端或共享 KMP 核心「已经完成」。
 
@@ -124,7 +126,7 @@ Harmony 以 ArkTS 为主时，不能假设现有 Gradle JVM 模块（含 `protoc
 1. **Phase 1（本文）**：架构定位、原则、矩阵占位、向量清单。  
 2. **Phase 2**：`otp`/`model`/`crypto` 可移植性评估 — 见 [phase2-portability-otp-model-crypto](phase2-portability-otp-model-crypto.md)（Issue #3）。  
 3. **Phase 3**：向量提升为跨平台工程基础设施 + CI 入口。  
-4. **Phase 4**：最小 Harmony spike（安全存储 / OTP / 生命周期）。  
+4. **Phase 4**：最小 Harmony spike（安全存储 / OTP / 生命周期）— 已按 Issue #8 落地为 `clients/harmony`（DevEco 工程可构建；适配器仅编译验证，设备运行待验证）。  
 5. **Phase 5**：正式 Harmony 客户端功能。
 
 ## 相关文档
